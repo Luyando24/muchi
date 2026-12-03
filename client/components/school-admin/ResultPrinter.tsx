@@ -758,7 +758,11 @@ export default function ResultPrinter() {
                                     <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
                                         Report Card Calculation Progress
                                     </h2>
-                                    {precomputeStatus?.isCompleted ? (
+                                    {precomputeStatus?.comboError ? (
+                                        <Badge className="bg-red-100 text-red-800 border-red-300 dark:bg-red-950 dark:text-red-300 font-bold px-2.5 py-0.5">
+                                            <AlertCircle className="h-3.5 w-3.5 mr-1 text-red-600" /> Calculation Error
+                                        </Badge>
+                                    ) : precomputeStatus?.isCompleted ? (
                                         <Badge className="bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-950 dark:text-emerald-300 font-bold px-2.5 py-0.5">
                                             <CheckCircle2 className="h-3.5 w-3.5 mr-1 text-emerald-600" /> All Classes Ready
                                         </Badge>
@@ -775,6 +779,11 @@ export default function ResultPrinter() {
                                 <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
                                     Background pre-computation across all terms for <span className="font-semibold text-slate-800 dark:text-slate-200">{precomputeStatus?.schoolName || 'your school'}</span>
                                 </p>
+                                {precomputeStatus?.comboError && (
+                                    <p className="text-xs text-red-600 dark:text-red-400 mt-1 max-w-xl">
+                                        Unable to read submitted grades: {precomputeStatus.comboError}
+                                    </p>
+                                )}
                             </div>
                         </div>
 

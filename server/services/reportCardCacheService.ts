@@ -694,6 +694,7 @@ interface SchoolCombosResult {
   combos: (CacheKey & { className: string })[];
   classNameMap: Map<string, string>;
   schoolName: string;
+  comboError?: string | null;
 }
 
 const STATUS_TTL_MS = 10_000; // 10 seconds — matches the client polling interval
@@ -791,7 +792,9 @@ async function getSchoolCombos(schoolId: string): Promise<SchoolCombosResult> {
 
       if (comboErr) {
         console.warn('[ReportCardCache] get_school_grade_combos RPC error:', comboErr.message);
-        return { combos: [], classNameMap, schoolName };
+        // Do not mask a broken RPC as "no work to do" — the caller surfaces this
+        // to the progress UI so an empty combo set is never shown as complete.
+        return { combos: [], classNameMap, schoolName, comboError: comboErr.message };
       }
 
       if (!comboRows || comboRows.length === 0) {
@@ -832,7 +835,7 @@ export async function getSchoolPrecomputeStatus(schoolId: string, skipActiveMetr
     return cached.data;
   }
   try {
-    const { combos, schoolName } = await getSchoolCombos(schoolId);
+    const { combos, schoolName, comboError } = await getSchoolCombos(schoolId);
 
     // 5. Fetch existing cache entries
     const { data: existingCache, error: cacheErr } = await supabaseAdmin
@@ -1093,6 +1096,7 @@ export async function getSchoolPrecomputeStatus(schoolId: string, skipActiveMetr
     const result = {
       schoolId,
       schoolName,
+      comboError: comboError ?? null,
       totalClasses,
       calculatedClasses,
       remainingClasses,
@@ -1135,6 +1139,7 @@ export async function getSchoolPrecomputeStatus(schoolId: string, skipActiveMetr
     return {
       schoolId,
       schoolName: 'School',
+      comboError: err.message,
       totalClasses: 0,
       calculatedClasses: 0,
       remainingClasses: 0,
