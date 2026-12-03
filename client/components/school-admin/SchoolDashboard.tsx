@@ -118,9 +118,21 @@ export default function SchoolDashboard({ onRelaunchTutorial }: SchoolDashboardP
   useEffect(() => {
     fetchDashboardData();
 
-    // Auto-refresh every 30 seconds
-    const interval = setInterval(fetchDashboardData, 30000);
-    return () => clearInterval(interval);
+    // The dashboard aggregates large term-wide scans; polling it every 30s
+    // saturated database I/O. Refresh every 5 minutes and only while visible.
+    const interval = setInterval(() => {
+      if (document.visibilityState === 'visible') fetchDashboardData();
+    }, 5 * 60 * 1000);
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') fetchDashboardData();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
   }, []);
 
   useEffect(() => {

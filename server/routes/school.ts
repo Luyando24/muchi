@@ -75,6 +75,18 @@ async function fetchAll(queryBuilder: any, limit = 1000) {
   return allData;
 }
 
+// ─── Dashboard response cache ───────────────────────────────────────────────
+// The dashboard runs several aggregate scans (attendance, grades, finance) and
+// is polled by open dashboards. Serve a short-lived per-school snapshot so those
+// scans run at most once per minute instead of once per request.
+const DASHBOARD_TTL_MS = 60_000;
+const dashboardCache = new Map<string, { data: any; expiresAt: number }>();
+
+function invalidateDashboardCache(schoolId?: string) {
+  if (schoolId) dashboardCache.delete(schoolId);
+  else dashboardCache.clear();
+}
+
 // ─── Ranking Helpers ────────────────────────────────────────────────────────
 
 /** Returns true if the class level is senior secondary (Grade 8–12 or Form classes). */
@@ -787,6 +799,11 @@ router.get(
     );
 
     try {
+      const cached = dashboardCache.get(schoolId);
+      if (cached && Date.now() < cached.expiresAt) {
+        return res.json(cached.data);
+      }
+
       // Parallel fetch for counts
       const [students, teachers, classes] = await Promise.all([
         supabaseAdmin
@@ -979,11 +996,14 @@ router.get(
         }
       }
 
-      // 7. Academic Performance (Last 3 terms)
+      // 7. Academic Performance (terms within the current academic year)
+      // Previously this scanned every grade the school had ever recorded and
+      // merged terms across years; scope it to the requested year.
       const { data: academicData } = await supabaseAdmin
         .from("student_grades")
         .select("term, percentage")
         .eq("school_id", schoolId)
+        .eq("academic_year", currentYear)
         .order("term", { ascending: true });
 
       const performanceMap: Record<string, { sum: number; count: number }> = {};
@@ -1085,10 +1105,10 @@ router.get(
         teacherProfilesCompletion,
       };
 
-      console.log(
-        "Sending dashboard data:",
-        JSON.stringify(responseData, null, 2),
-      );
+      dashboardCache.set(schoolId, {
+        data: responseData,
+        expiresAt: Date.now() + DASHBOARD_TTL_MS,
+      });
       res.json(responseData);
     } catch (error: any) {
       console.error("Get Dashboard Stats Error:", error);
@@ -9220,6 +9240,7 @@ router.post(
         .single();
 
       if (error) throw error;
+      invalidateDashboardCache(schoolId);
       res.status(201).json(data);
 
       // Async email sending to all valid teacher emails
@@ -9334,6 +9355,7 @@ router.delete(
         .eq("school_id", schoolId);
 
       if (error) throw error;
+      invalidateDashboardCache(schoolId);
       res.json({ message: "Announcement deleted successfully" });
     } catch (error: any) {
       console.error("Delete Announcement Error:", error);

@@ -104,17 +104,15 @@ export async function ensureSchoolSettings(schoolId: string) {
     updated = true;
   }
 
-  const hasExactExamTypes = school.exam_types && 
-    school.exam_types.length === 2 && 
-    school.exam_types.includes('Mid Term') && 
-    school.exam_types.includes('End of Term');
-
-  if (!hasExactExamTypes) {
+  // Never overwrite an admin-configured list. Schools may add, remove or reorder
+  // exam/test types, and the previous "exactly two defaults" check rewrote the
+  // row on every request (silent config loss + continuous writes).
+  if (!Array.isArray(school.exam_types) || school.exam_types.length === 0) {
     updates.exam_types = ['Mid Term', 'End of Term'];
     updated = true;
   }
 
-  if (!school.test_types || school.test_types.length === 0) {
+  if (!Array.isArray(school.test_types)) {
     updates.test_types = ['Test 1', 'Test 2', 'Test 3'];
     updated = true;
   }
@@ -129,17 +127,19 @@ export async function ensureSchoolSettings(schoolId: string) {
     updated = true;
   }
 
-  if (!school.school_type) {
+  if (school.school_type == null) {
     updates.school_type = 'Secondary';
     updated = true;
   }
 
-  if (!school.compulsory_subjects_secondary || school.compulsory_subjects_secondary.length === 0) {
+  // Empty arrays are a deliberate admin choice (no compulsory subjects) and must
+  // be preserved; only seed the column when it has never been set.
+  if (school.compulsory_subjects_secondary == null) {
     updates.compulsory_subjects_secondary = ['English'];
     updated = true;
   }
 
-  if (!school.compulsory_subjects_primary || school.compulsory_subjects_primary.length === 0) {
+  if (school.compulsory_subjects_primary == null) {
     updates.compulsory_subjects_primary = ['Special Paper 1', 'Special Paper 2'];
     updated = true;
   }

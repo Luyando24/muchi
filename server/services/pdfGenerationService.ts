@@ -153,9 +153,28 @@ export async function ensurePdfStorageBucket(): Promise<void> {
   return bucketReady;
 }
 
+// Storage listings are used by 10s status polls. Cache them briefly so each
+// open report-card screen does not re-list the whole school folder on every tick.
+const PDF_LIST_TTL_MS = 20_000;
+const readyPdfCache = new Map<string, { paths: Set<string>; expiresAt: number }>();
+
+export function invalidateReadyPdfCache(schoolId?: string): void {
+  if (!schoolId) {
+    readyPdfCache.clear();
+    return;
+  }
+  readyPdfCache.delete(sanitize(schoolId));
+}
+
 export async function listReadyClassPdfPaths(schoolId: string): Promise<Set<string>> {
   await ensurePdfStorageBucket();
   const folder = sanitize(schoolId);
+
+  const cached = readyPdfCache.get(folder);
+  if (cached && Date.now() < cached.expiresAt) {
+    return cached.paths;
+  }
+
   const ready = new Set<string>();
   const limit = 1_000;
   let offset = 0;
@@ -174,6 +193,8 @@ export async function listReadyClassPdfPaths(schoolId: string): Promise<Set<stri
     if (!result.data || result.data.length < limit) break;
     offset += limit;
   }
+
+  readyPdfCache.set(folder, { paths: ready, expiresAt: Date.now() + PDF_LIST_TTL_MS });
   return ready;
 }
 
@@ -199,6 +220,7 @@ export async function deleteClassPdf(key: PdfKey): Promise<void> {
     .from(PDF_STORAGE_BUCKET)
     .remove([getPdfStorageObjectPath(key)]);
   if (result.error && !/not found/i.test(result.error.message)) throw result.error;
+  invalidateReadyPdfCache(key.schoolId);
 }
 
 export async function createClassPdfDownloadUrl(key: PdfKey, filename: string): Promise<string> {
@@ -261,6 +283,7 @@ export async function uploadPdfObject(
   if (buffer.length <= MIN_PDF_BYTES) throw new Error(`Invalid PDF (${buffer.length} bytes).`);
   if (buffer.length > LARGE_UPLOAD_BYTES) {
     await uploadLargePdf(path, buffer, metadata);
+    invalidateReadyPdfCache(path.split('/')[0]);
     return;
   }
   const result = await supabaseAdmin.storage.from(PDF_STORAGE_BUCKET).upload(path, buffer, {
@@ -270,6 +293,7 @@ export async function uploadPdfObject(
     metadata,
   });
   if (result.error) throw new Error(`Unable to upload PDF: ${result.error.message}`);
+  invalidateReadyPdfCache(path.split('/')[0]);
 }
 
 export async function queueSchoolPdfBuild(schoolId: string): Promise<void> {
