@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { standardizeSubjectName, standardizeClassName, standardizeDepartmentName } from '@shared/name-standardization';
-import { Plus, Trash2, Edit, Save, Search, Settings, BookOpen, Calculator, CheckCircle2, AlertTriangle, Loader2, ClipboardList, Send, ArrowRightLeft, Download, Layers, Building, Calendar, Printer, FileSpreadsheet, Lock, ShieldAlert, GraduationCap, UserMinus } from 'lucide-react';
+import { Plus, Trash2, Edit, Save, Search, Settings, BookOpen, Calculator, CheckCircle2, AlertTriangle, Loader2, ClipboardList, Send, ArrowRightLeft, Download, Layers, Building, Calendar, Printer, FileSpreadsheet, Lock, ShieldAlert, GraduationCap, UserMinus, UserPlus } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { SubmitButton } from '@/components/ui/submit-button';
@@ -326,6 +326,9 @@ export default function AcademicManagement() {
   const [isAddAllocationOpen, setIsAddAllocationOpen] = useState(false);
   const [allocationForm, setAllocationForm] = useState<{ subjectId: string; teacherId: string; classSubjectId?: string }>({ subjectId: '', teacherId: '' });
   const [removingTeacherAllocationId, setRemovingTeacherAllocationId] = useState<string | null>(null);
+  const [addTeacherTarget, setAddTeacherTarget] = useState<ClassSubjectSummary | null>(null);
+  const [addTeacherSelection, setAddTeacherSelection] = useState('');
+  const [isAddingTeacher, setIsAddingTeacher] = useState(false);
 
   // Confirmation State
   const [confirmState, setConfirmState] = useState<{
@@ -533,6 +536,43 @@ export default function AcademicManagement() {
       toast({ title: "Error", description: error?.message || "Failed to remove teacher assignment", variant: "destructive" });
     } finally {
       setRemovingTeacherAllocationId(null);
+    }
+  };
+
+  const handleAddTeacherToSubject = async () => {
+    if (!allocationClassId || !addTeacherTarget || !addTeacherSelection) return;
+
+    setIsAddingTeacher(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) return;
+
+      const result = await syncFetch(`/api/school/classes/${allocationClassId}/subjects/assign`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session.access_token}`
+        },
+        body: JSON.stringify({
+          subjectId: addTeacherTarget.id,
+          teacherId: addTeacherSelection,
+          addAllocation: true,
+        })
+      });
+
+      if (result.offline) {
+        toast({ title: "Offline Mode", description: "Teacher assignment queued for sync." });
+      } else {
+        toast({ title: "Success", description: "Teacher added to subject" });
+      }
+      setAddTeacherTarget(null);
+      setAddTeacherSelection('');
+      fetchAllocations(allocationClassId);
+    } catch (error: any) {
+      console.error('Failed to add teacher to subject:', error);
+      toast({ title: "Error", description: error?.message || "Failed to add teacher", variant: "destructive" });
+    } finally {
+      setIsAddingTeacher(false);
     }
   };
 
@@ -1844,7 +1884,7 @@ export default function AcademicManagement() {
                   <DialogContent>
                     <DialogHeader>
                       <DialogTitle>Assign Subject to Class</DialogTitle>
-                      <DialogDescription>Select a subject and a teacher.</DialogDescription>
+                      <DialogDescription>Select a subject and a teacher. To give a subject more than one teacher, use "Add teacher" on its row.</DialogDescription>
                     </DialogHeader>
                     <div className="space-y-4">
                       <div className="space-y-2">
@@ -1903,7 +1943,7 @@ export default function AcademicManagement() {
                       <TableHead>Subject Code</TableHead>
                       <TableHead>Subject Name</TableHead>
                       <TableHead>Department</TableHead>
-                      <TableHead>Assigned Teacher</TableHead>
+                      <TableHead>Assigned Teachers</TableHead>
                       <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -1993,6 +2033,30 @@ export default function AcademicManagement() {
                                 )}
                               </div>
                             ))}
+                            {(() => {
+                              const allocatedIds = new Set(
+                                getClassSubjectAllocations(cs)
+                                  .map((allocation) => allocation.teacherId)
+                                  .filter((id): id is string => Boolean(id)),
+                              );
+                              const hasAvailableTeachers = teachers.some((t) => !allocatedIds.has(t.id));
+                              return (
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-8 w-fit text-xs"
+                                  disabled={!hasAvailableTeachers}
+                                  title={hasAvailableTeachers ? undefined : 'All teachers are already assigned to this subject'}
+                                  onClick={() => {
+                                    setAddTeacherTarget(cs);
+                                    setAddTeacherSelection('');
+                                  }}
+                                >
+                                  <UserPlus className="mr-1 h-3.5 w-3.5" /> Add teacher
+                                </Button>
+                              );
+                            })()}
                           </div>
                         </TableCell>
                         <TableCell className="text-right">
@@ -2012,6 +2076,49 @@ export default function AcademicManagement() {
               )}
             </CardContent>
           </Card>
+
+          <Dialog
+            open={!!addTeacherTarget}
+            onOpenChange={(open) => {
+              if (!open) {
+                setAddTeacherTarget(null);
+                setAddTeacherSelection('');
+              }
+            }}
+          >
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Add Teacher to {addTeacherTarget?.name}</DialogTitle>
+                <DialogDescription>
+                  Assign an additional teacher to this subject. Existing teachers are kept.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="space-y-2">
+                <Label>Teacher</Label>
+                <Combobox
+                  options={addTeacherTarget
+                    ? teachers
+                        .filter((t) =>
+                          !getClassSubjectAllocations(addTeacherTarget).some((a) => a.teacherId === t.id),
+                        )
+                        .map((t) => ({ label: t.fullName, value: t.id }))
+                    : []}
+                  value={addTeacherSelection}
+                  onValueChange={setAddTeacherSelection}
+                  placeholder="Select Teacher"
+                />
+              </div>
+              <DialogFooter>
+                <Button
+                  onClick={handleAddTeacherToSubject}
+                  disabled={!addTeacherSelection || isAddingTeacher}
+                >
+                  {isAddingTeacher && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  {isAddingTeacher ? 'Adding...' : 'Add Teacher'}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
         </TabsContent>
 
         <TabsContent value="timetable" className="space-y-4 mt-4">

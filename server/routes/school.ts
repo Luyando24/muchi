@@ -7133,6 +7133,77 @@ router.post(
         teacherName = teacherProfile?.full_name || null;
       }
 
+      // Explicit "add another teacher" path: append a new allocation instead of
+      // overwriting the subject's existing teacher. A subject may legitimately
+      // have several teachers (unique on class/subject/teacher).
+      if (req.body?.addAllocation === true && subjectId) {
+        if (!validTeacherId) {
+          return res.status(400).json({ message: "Select a teacher to add." });
+        }
+
+        const { data: duplicate, error: duplicateError } = await supabaseAdmin
+          .from("class_subjects")
+          .select("*")
+          .eq("class_id", id)
+          .eq("subject_id", subjectId)
+          .eq("teacher_id", validTeacherId)
+          .maybeSingle();
+
+        if (duplicateError) throw duplicateError;
+        if (duplicate) {
+          return res.json({
+            ...duplicate,
+            message: "Teacher is already assigned to this subject in this class.",
+          });
+        }
+
+        // Reuse an existing unassigned slot rather than leaving a ghost row.
+        const { data: unassigned, error: unassignedError } = await supabaseAdmin
+          .from("class_subjects")
+          .select("id")
+          .eq("class_id", id)
+          .eq("subject_id", subjectId)
+          .is("teacher_id", null)
+          .limit(1)
+          .maybeSingle();
+
+        if (unassignedError) throw unassignedError;
+
+        if (unassigned) {
+          const { data, error } = await supabaseAdmin
+            .from("class_subjects")
+            .update({ teacher_id: validTeacherId, teacher_name: teacherName })
+            .eq("id", unassigned.id)
+            .select()
+            .maybeSingle();
+
+          if (error) throw error;
+          return res.json(data);
+        }
+
+        const { data, error } = await supabaseAdmin
+          .from("class_subjects")
+          .insert({
+            class_id: id,
+            subject_id: subjectId,
+            teacher_id: validTeacherId,
+            teacher_name: teacherName,
+          })
+          .select()
+          .single();
+
+        if (error) {
+          if (error.code === "23505") {
+            return res.status(400).json({
+              message: "This teacher is already assigned to this subject in this class.",
+            });
+          }
+          throw error;
+        }
+
+        return res.json(data);
+      }
+
       let rowId: string | null = classSubjectId || null;
 
       if (!rowId && subjectId) {
