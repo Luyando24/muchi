@@ -27,6 +27,7 @@ import {
   isClassPdfReady,
   getPdfStorageObjectPath,
   listReadyClassPdfPaths,
+  invalidateReadyPdfCache,
   queueSchoolPdfBuild,
   getQueuedPdfSchoolIds,
   dequeueSchoolPdfBuild,
@@ -160,6 +161,56 @@ export function invalidateAndRecomputeSchool(schoolId: string): void {
   invalidateStatusCache(schoolId);
   prioritizeSchool(schoolId);
   triggerSchedulerWake();
+}
+
+/**
+ * Purges the derived report-card cache and pre-built PDFs for a school so the
+ * next computation picks up the latest school settings (letterhead, logo,
+ * signature, headteacher, and the "Generated on" date printed in the footer).
+ *
+ * Only derived artifacts are removed — submitted marks in student_grades are
+ * never touched. Recomputation is then prioritised in the background, and the
+ * live batch endpoint still falls back to on-demand computation in the meantime.
+ */
+export async function refreshSchoolReportCards(schoolId: string): Promise<{
+  clearedCacheRows: number;
+  removedPdfs: number;
+}> {
+  let clearedCacheRows = 0;
+  let removedPdfs = 0;
+
+  try {
+    // 1. Drop cached card payloads — each one embeds a snapshot of the school row.
+    const { count, error } = await supabaseAdmin
+      .from('report_card_cache')
+      .delete({ count: 'exact' })
+      .eq('school_id', schoolId);
+    if (error) throw error;
+    clearedCacheRows = count ?? 0;
+
+    // 2. Remove the pre-built PDFs so they are rebuilt with the new letterhead.
+    //    Bust the listing cache first so we see every object, then delete in
+    //    chunks to stay within Storage request limits.
+    invalidateReadyPdfCache(schoolId);
+    const readyPaths = await listReadyClassPdfPaths(schoolId).catch(() => new Set<string>());
+    const paths = Array.from(readyPaths);
+    for (let i = 0; i < paths.length; i += 100) {
+      const chunk = paths.slice(i, i + 100);
+      const { error: removeError } = await supabaseAdmin.storage
+        .from(PDF_STORAGE_BUCKET)
+        .remove(chunk);
+      if (removeError && !/not found/i.test(removeError.message)) throw removeError;
+      removedPdfs += chunk.length;
+    }
+  } finally {
+    // 3. Prioritise the school so fresh cards/PDFs are produced promptly.
+    invalidateStatusCache(schoolId);
+    prioritizeSchool(schoolId);
+    await queueSchoolPdfBuild(schoolId).catch(() => {});
+    triggerSchedulerWake();
+  }
+
+  return { clearedCacheRows, removedPdfs };
 }
 
 /**

@@ -28,6 +28,7 @@ import {
   getActiveWorkerProgress,
   getSchedulerQueueInfo,
   invalidateAndRecomputeSchool,
+  refreshSchoolReportCards,
   computeBatchReportCards,
 } from "../services/reportCardCacheService.js";
 import {
@@ -5054,6 +5055,31 @@ router.post(
   },
 );
 
+// POST /api/school/results/refresh-report-cards
+// Purges this school's derived report-card cache + pre-built PDFs and queues a
+// rebuild, so printed cards reflect the latest school data/date stamp.
+router.post(
+  "/results/refresh-report-cards",
+  requireSchoolRole(ADMIN_ROLES),
+  async (req: Request, res: Response) => {
+    const profile = (req as any).profile;
+    const schoolId = profile.school_id;
+
+    if (!schoolId) {
+      return res.status(400).json({ message: "School ID not found on profile" });
+    }
+
+    try {
+      const result = await refreshSchoolReportCards(schoolId);
+      const status = await getSchoolPrecomputeStatus(schoolId);
+      res.json({ success: true, ...result, ...status });
+    } catch (error: any) {
+      console.error("Refresh report cards error:", error);
+      res.status(500).json({ message: error.message });
+    }
+  },
+);
+
 // GET /api/school/results/scheduler-queue
 // Returns the scheduler queue, priority list, and all schools
 router.get(
@@ -9693,6 +9719,31 @@ router.get(
   },
 );
 
+// Fields that are printed on (or otherwise change the layout of) report cards.
+// When any of these change we must rebuild the cached cards and pre-built PDFs.
+const REPORT_CARD_AFFECTING_FIELDS = [
+  "name", "address", "email", "phone", "website",
+  "logo_url", "signature_url", "seal_url", "coat_of_arms_url",
+  "school_type", "headteacher_name", "headteacher_title",
+  "show_teacher_on_report_card", "simplified_assessment_mode",
+  "test_types", "test_types_enabled",
+  "compulsory_subjects_primary", "compulsory_subjects_secondary",
+] as const;
+
+function reportCardFieldsChanged(before: any, after: any): boolean {
+  if (!before || !after) return false;
+  const norm = (value: any) => (value === undefined ? null : value);
+  return REPORT_CARD_AFFECTING_FIELDS.some((field) => {
+    const a = norm(before[field]);
+    const b = norm(after[field]);
+    if (a === b) return false;
+    if (a && b && typeof a === "object" && typeof b === "object") {
+      return JSON.stringify(a) !== JSON.stringify(b);
+    }
+    return true;
+  });
+}
+
 // PUT /api/school/settings
 router.put(
   "/settings",
@@ -9848,6 +9899,22 @@ router.put(
       }
       
       res.json(data);
+
+      // Report cards embed a snapshot of the school row plus a build-time date.
+      // If any report-card-visible field changed, rebuild the cached cards and
+      // pre-built PDFs so printed copies no longer show the stale data/date stamp.
+      if (reportCardFieldsChanged(oldSchool, data)) {
+        refreshSchoolReportCards(schoolId)
+          .then((result) =>
+            console.log(
+              `[SchoolSettings] Refreshed report cards for ${schoolId} ` +
+                `(cache rows cleared: ${result.clearedCacheRows}, PDFs removed: ${result.removedPdfs})`,
+            ),
+          )
+          .catch((err) =>
+            console.error(`[SchoolSettings] Report-card refresh failed for ${schoolId}:`, err.message),
+          );
+      }
 
       const newPercent = calculateCompletion(data);
       const transitionedToComplete = oldPercent < 90 && newPercent >= 90;
