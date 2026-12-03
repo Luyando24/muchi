@@ -118,6 +118,7 @@ export default function SchoolAdminPortal() {
   const [schoolNameForReminder, setSchoolNameForReminder] = useState("");
   const [schoolIdForReminder, setSchoolIdForReminder] = useState("");
   const [subscriptionVariant, setSubscriptionVariant] = useState<'renew' | 'onboarding'>('renew');
+  const [hasEverLicensed, setHasEverLicensed] = useState(false);
   const [schoolSettings, setSchoolSettings] = useState<any>(null);
   const [ictForm, setIctForm] = useState({ ict_name: '', ict_email: '', ict_phone: '' });
   const [isSavingIct, setIsSavingIct] = useState(false);
@@ -195,16 +196,26 @@ export default function SchoolAdminPortal() {
               const setupDaysApplied = school.setup_reward_days_applied || 0;
               const trialPeriod = 30 + setupDaysApplied;
               
-              // A. Fetch license status if registration is older than trialPeriod
+              // A. Fetch license status if registration is older than trialPeriod.
+              // Use the service-role endpoint because RLS on school_licenses only
+              // exposes rows to primary school admins; a client query can wrongly
+              // report "no license" and show the trial modal for licensed schools.
               let hasLicense = false;
+              let hasEverHadLicense = false;
               if (daysSinceReg > trialPeriod) {
-                const { data: licenses } = await supabase
-                  .from('school_licenses')
-                  .select('id')
-                  .eq('school_id', schoolId)
-                  .eq('status', 'active')
-                  .gt('end_date', new Date().toISOString());
-                hasLicense = licenses && licenses.length > 0;
+                try {
+                  const licenseRes = await fetch('/api/school/license-status', {
+                    headers: { Authorization: `Bearer ${session.access_token}` },
+                  });
+                  if (licenseRes.ok) {
+                    const licenseStatus = await licenseRes.json();
+                    hasLicense = !!licenseStatus.hasValidLicense;
+                    hasEverHadLicense = !!licenseStatus.hasAnyLicense;
+                    setHasEverLicensed(hasEverHadLicense);
+                  }
+                } catch (licenseErr) {
+                  console.error('Failed to load license status', licenseErr);
+                }
               }
 
               // B. Fetch setup completion counts
@@ -286,7 +297,7 @@ export default function SchoolAdminPortal() {
                     isOnboarded = teacherCount > 20 && studentCount > 500;
                   }
 
-                  setSubscriptionVariant(isOnboarded ? 'renew' : 'onboarding');
+                  setSubscriptionVariant(hasEverHadLicense || isOnboarded ? 'renew' : 'onboarding');
                   setShowSubscriptionReminder(true);
                   showingLicenseReminder = true;
                 }
@@ -513,14 +524,6 @@ export default function SchoolAdminPortal() {
       console.error('Error logging out:', error);
       navigate('/login');
     }
-  };
-
-  const handleSnoozeReminder = () => {
-    if (schoolIdForReminder) {
-      const snoozeUntil = Date.now() + 3 * 24 * 60 * 60 * 1000; // 3 days
-      localStorage.setItem(`school_license_reminder_dismissed_until_${schoolIdForReminder}`, snoozeUntil.toString());
-    }
-    setShowSubscriptionReminder(false);
   };
 
   const handleCloseReminder = () => {
@@ -855,9 +858,9 @@ export default function SchoolAdminPortal() {
       <SubscriptionReminder
         isOpen={showSubscriptionReminder}
         onClose={handleCloseReminder}
-        onSnooze={handleSnoozeReminder}
         schoolName={schoolNameForReminder}
         variant={subscriptionVariant}
+        hadLicense={hasEverLicensed}
         setupProgress={Math.round(
           (Math.min((setupStats.classes / 5) * 100, 100) +
            Math.min((setupStats.subjects / 5) * 100, 100) +

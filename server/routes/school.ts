@@ -1142,6 +1142,53 @@ router.get(
   }
 );
 
+// GET /api/school/license-status
+// Resolved with the service role: RLS on school_licenses only exposes rows to
+// primary school admins, so a client-side query can wrongly report "no license"
+// (and surface the trial modal) for secondary admins or licensed schools.
+router.get(
+  "/license-status",
+  requireSchoolRole([...ADMIN_ROLES, "teacher"]),
+  async (req: Request, res: Response) => {
+    const profile = (req as any).profile;
+    const schoolId = profile.school_id;
+
+    if (!schoolId) {
+      return res.json({ hasValidLicense: false, hasAnyLicense: false });
+    }
+
+    try {
+      const { data, error } = await supabaseAdmin
+        .from("school_licenses")
+        .select("id, status, plan, end_date")
+        .eq("school_id", schoolId)
+        .order("end_date", { ascending: false });
+
+      if (error) throw error;
+
+      const licenses = data || [];
+      const now = Date.now();
+      const current = licenses.find(
+        (license: any) =>
+          license.status === "active" &&
+          license.end_date &&
+          new Date(license.end_date).getTime() > now,
+      );
+
+      res.json({
+        hasValidLicense: !!current,
+        hasAnyLicense: licenses.length > 0,
+        plan: current?.plan ?? licenses[0]?.plan ?? null,
+        status: current?.status ?? licenses[0]?.status ?? null,
+        endDate: current?.end_date ?? null,
+      });
+    } catch (error: any) {
+      console.error("Get License Status Error:", error);
+      res.status(500).json({ message: error.message });
+    }
+  },
+);
+
 // --- STUDENT MANAGEMENT ENDPOINTS ---
 
 // GET /api/school/students

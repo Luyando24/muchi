@@ -1,14 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { MessageCircle, Clock, Loader2, CheckCircle2 } from 'lucide-react';
+import { MessageCircle, Phone, Loader2, CheckCircle2 } from 'lucide-react';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 
 interface SubscriptionReminderProps {
   isOpen: boolean;
   onClose: () => void;
-  onSnooze: () => void;
   schoolName: string;
   variant?: 'renew' | 'onboarding';
+  hadLicense?: boolean;
   setupProgress?: number;
   rewardDays?: number;
   rewardClaimed?: boolean;
@@ -19,9 +19,9 @@ interface SubscriptionReminderProps {
 export default function SubscriptionReminder({ 
   isOpen, 
   onClose, 
-  onSnooze, 
   schoolName, 
   variant = 'renew',
+  hadLicense = false,
   setupProgress = 0,
   rewardDays = 30,
   rewardClaimed = false,
@@ -32,6 +32,7 @@ export default function SubscriptionReminder({
   const [loading, setLoading] = useState(false);
 
   const isOnboarding = variant === 'onboarding';
+  const supportNumber = (whatsappNumber || '260570260374').replace(/\D/g, '') || '260570260374';
 
   useEffect(() => {
     const fetchSettings = async () => {
@@ -74,7 +75,11 @@ export default function SubscriptionReminder({
               {isOnboarding ? 'Onboarding & Support' : 'Subscription Status'}
             </span>
             <h3 className="text-xl sm:text-2xl font-black text-slate-950 mt-1">
-              {isOnboarding ? 'Complete School Setup' : 'Renew School Subscription'}
+              {isOnboarding
+                ? 'Complete School Setup'
+                : hadLicense
+                  ? 'Renew School Subscription'
+                  : 'Activate Your School Subscription'}
             </h3>
           </div>
 
@@ -106,8 +111,12 @@ export default function SubscriptionReminder({
                 </>
               ) : (
                 <>
-                  Thank you for trying out the MUCHI system! Your trial period for <strong className="text-slate-900 font-bold">{schoolName}</strong> has completed.
-                  {!rewardClaimed && (
+                  {hadLicense ? (
+                    <>Your subscription for <strong className="text-slate-900 font-bold">{schoolName}</strong> has expired.</>
+                  ) : (
+                    <>Your free trial for <strong className="text-slate-900 font-bold">{schoolName}</strong> has ended.</>
+                  )}
+                  {!hadLicense && !rewardClaimed && (
                     <div className={`my-3 border rounded-xl p-4 text-sm font-semibold ${
                       setupProgress === 100 
                         ? 'bg-emerald-50 border-emerald-100 text-emerald-900' 
@@ -125,7 +134,9 @@ export default function SubscriptionReminder({
                     </div>
                   )}
                   <p className="mt-3">
-                    To ensure uninterrupted access to the admin dashboard, gradebooks, financial records, and reports for all your teachers and students, please activate a license.
+                    {hadLicense
+                      ? 'To restore uninterrupted access to the admin dashboard, gradebooks, financial records, and reports for all your teachers and students, please renew your license.'
+                      : 'To ensure uninterrupted access to the admin dashboard, gradebooks, financial records, and reports for all your teachers and students, please activate a license.'}
                   </p>
                 </>
               )}
@@ -211,19 +222,19 @@ export default function SubscriptionReminder({
                 ) : (
                   <MessageCircle className="h-5 w-5 group-hover:scale-110 transition-transform" />
                 )}
-                {isOnboarding ? 'Contact Support for Setup Help' : 'Contact Support to Renew'}
+                {isOnboarding ? 'Contact Support for Setup Help' : 'Talk to Service Provider'}
               </Button>
             )}
-            {!isMandatory && (
-              <Button
-                variant="ghost"
-                className="w-full sm:w-auto hover:bg-slate-100 text-slate-500 hover:text-slate-800 font-medium py-6 text-sm rounded-xl"
-                onClick={onSnooze}
-              >
-                <Clock className="h-4 w-4 mr-2" />
-                Remind me in 3 days
-              </Button>
-            )}
+            <Button
+              asChild
+              variant="ghost"
+              className="w-full sm:w-auto hover:bg-slate-100 text-slate-600 hover:text-slate-900 font-medium py-6 text-sm rounded-xl"
+            >
+              <a href={`tel:+${supportNumber}`}>
+                <Phone className="h-4 w-4 mr-2" />
+                Call +{supportNumber}
+              </a>
+            </Button>
           </div>
         </div>
       </DialogContent>
