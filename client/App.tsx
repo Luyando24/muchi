@@ -35,6 +35,7 @@ import EnterResults from "./pages/results/EnterResults";
 import ResultsAnalysis from "./pages/results/ResultsAnalysis";
 import MasterSheet from "./pages/results/MasterSheet";
 import RenderClassReportCards from "./pages/RenderClassReportCards";
+import { DowntimeNotice } from "./components/shared/DowntimeNotice";
 import { getSubdomain } from "./lib/subdomain";
 
 /** Shared providers wrapper */
@@ -43,7 +44,10 @@ const Providers = ({ children }: { children: React.ReactNode }) => (
     <Toaster />
     <Sonner />
     <ThemeProvider attribute="class" defaultTheme="light">
-      <BrowserRouter>{children}</BrowserRouter>
+      <BrowserRouter>
+        <DowntimeNotice />
+        {children}
+      </BrowserRouter>
     </ThemeProvider>
   </TooltipProvider>
 );
