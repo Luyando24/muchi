@@ -7,7 +7,7 @@ import { WhatsAppService } from '../services/whatsappService.js';
 import { notifySystemAdmins } from '../services/emailService.js';
 import { checkIncompleteSchoolOnboardings } from '../services/onboardingReminderService.js';
 import { sendSchoolUsageSubscriptionReminders } from '../services/schoolReminderService.js';
-import { acquirePdfWorkerLease, releasePdfWorkerLease } from '../services/pdfGenerationService.js';
+import { acquirePdfWorkerLease, releasePdfWorkerLease, getQueuedPdfSchoolIds } from '../services/pdfGenerationService.js';
 import {
   triggerFullSystemPrecompute,
   getSystemPrecomputeSummary,
@@ -3524,6 +3524,14 @@ router.get('/cron/report-card-pdfs', async (req: Request, res: Response) => {
   }
   let leaseOwner: string | null = null;
   try {
+    // Do nothing until a user explicitly requests a build. Reading the queue is
+    // the only cost of an idle run; we never touch the lease, bucket create, or
+    // puppeteer unless real work is waiting.
+    const queued = await getQueuedPdfSchoolIds().catch(() => [] as string[]);
+    if (queued.length === 0) {
+      return res.status(200).json({ success: true, skipped: true, message: 'No report-card build requests queued.' });
+    }
+
     leaseOwner = await acquirePdfWorkerLease();
     if (!leaseOwner) {
       return res.status(202).json({ success: true, skipped: true, message: 'PDF worker is already running.' });

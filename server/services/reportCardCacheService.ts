@@ -1,7 +1,7 @@
 /**
  * reportCardCacheService.ts
  *
- * Background pre-computation cache for bulk report cards.
+ * On-demand report-card cache & PDF generation.
  *
  * Flow:
  *  1. Teacher submits or admin publishes a subject → route calls schedulePrecompute()
@@ -12,11 +12,12 @@
  *     instantly (~50ms). On miss it falls through to live computation.
  *  5. Any grade edit/delete calls invalidateCache() to remove the stale row.
  *
- * Backfill:
- *  startBackfillScheduler() is called once at server start.  It iterates all schools,
- *  then all distinct (class, term, examType, year) combos that have ≥1 grade but no
- *  cache entry, and pre-computes them — one combo at a time, with a small delay between
- *  each to avoid hammering the DB.
+ * On-demand only:
+ *  Nothing here runs on its own. Cache rows and PDFs are produced either when a
+ *  teacher/admin opens or downloads a specific class (live compute) or when a
+ *  user explicitly requests a compile (which queues that school for the worker).
+ *  The scheduler/cron never sweeps all schools looking for missing work — that
+ *  autonomous behaviour saturated the database under load.
  */
 
 import { supabaseAdmin } from '../lib/supabase.js';
@@ -28,7 +29,8 @@ import {
   getPdfStorageObjectPath,
   listReadyClassPdfPaths,
   invalidateReadyPdfCache,
-  queueSchoolPdfBuild,
+  type QueuedPdfBuildRequest,
+  getQueuedPdfBuildRequests,
   getQueuedPdfSchoolIds,
   dequeueSchoolPdfBuild,
   getPdfWorkerState,
@@ -55,6 +57,14 @@ export const PDF_JOBS_PER_CRON = Math.min(
 const PDF_CRON_BUDGET_MS = Math.min(
   270_000,
   Math.max(60_000, Number.parseInt(process.env.PDF_CRON_BUDGET_MS || '270000', 10) || 270_000),
+);
+
+// A queued build is only honoured while a user is plausibly still waiting on it.
+// Older markers (left over from an earlier session/script) are discarded instead
+// of triggering a large historical rebuild nobody asked for.
+const STALE_QUEUE_MS = Math.max(
+  60_000,
+  Number.parseInt(process.env.PDF_QUEUE_STALE_MS || String(60 * 60_000), 10) || 60 * 60_000,
 );
 
 export interface ReportCardJobResult {
@@ -146,7 +156,9 @@ export async function invalidateCache(key: Omit<CacheKey, 'schoolId'> & { school
         examType: key.examType || '',
         academicYear: key.academicYear,
       });
-      await queueSchoolPdfBuild(key.schoolId);
+      // Deliberately do NOT queue a school-wide rebuild here. The next time this
+      // class is viewed or downloaded it is computed on demand; rebuilding every
+      // PDF for the school on each grade edit is heavy background work.
     }
   } catch (e: any) {
     console.warn('[ReportCardCache] invalidate error:', e.message);
@@ -154,13 +166,15 @@ export async function invalidateCache(key: Omit<CacheKey, 'schoolId'> & { school
 }
 
 /**
- * Call this when a teacher submits/publishes a gradebook or edits marks:
- * Invalidates and re-triggers background calculation and PDF updates for the school.
+ * Call this when a teacher submits/publishes a gradebook or edits marks.
+ * Drops the school's in-memory status caches so the next read recomputes.
+ *
+ * It deliberately does NOT queue or wake a school-wide background rebuild:
+ * the specific class is recomputed by schedulePrecompute(), and any other
+ * class is rebuilt on demand when it is next opened or downloaded.
  */
 export function invalidateAndRecomputeSchool(schoolId: string): void {
   invalidateStatusCache(schoolId);
-  prioritizeSchool(schoolId);
-  triggerSchedulerWake();
 }
 
 /**
@@ -169,8 +183,9 @@ export function invalidateAndRecomputeSchool(schoolId: string): void {
  * signature, headteacher, and the "Generated on" date printed in the footer).
  *
  * Only derived artifacts are removed — submitted marks in student_grades are
- * never touched. Recomputation is then prioritised in the background, and the
- * live batch endpoint still falls back to on-demand computation in the meantime.
+ * never touched. Nothing is queued: cards and PDFs are rebuilt on demand the
+ * next time a teacher or admin opens or downloads that class, so a settings
+ * change never kicks off a large background rebuild.
  */
 export async function refreshSchoolReportCards(schoolId: string): Promise<{
   clearedCacheRows: number;
@@ -203,11 +218,8 @@ export async function refreshSchoolReportCards(schoolId: string): Promise<{
       removedPdfs += chunk.length;
     }
   } finally {
-    // 3. Prioritise the school so fresh cards/PDFs are produced promptly.
+    // Refresh the in-memory status caches so polling reflects the purge at once.
     invalidateStatusCache(schoolId);
-    prioritizeSchool(schoolId);
-    await queueSchoolPdfBuild(schoolId).catch(() => {});
-    triggerSchedulerWake();
   }
 
   return { clearedCacheRows, removedPdfs };
@@ -685,8 +697,7 @@ async function getClassRankings(classId: string, term: string, examType: string,
 
 // ─── Backfill Scheduler & Queue Management ─────────────────────────────────────
 
-const BACKFILL_DELAY_MS = 600; // 600ms between each class computation during backfill
-const SCHOOL_DELAY_MS   = 1000; // 1 s between schools
+const BACKFILL_DELAY_MS = 600; // 600ms between each class computation during a requested build
 
 function sleep(ms: number) {
   return new Promise(resolve => setTimeout(resolve, ms));
@@ -1219,78 +1230,56 @@ export async function getSchoolPrecomputeStatus(schoolId: string, skipActiveMetr
 }
 
 /**
- * Called once at server start (in server/index.ts).
- * Runs continuously in background:
- *  - Iterates schools one-by-one, checking priority queue first
- *  - Pre-computes classes one-by-one with delays to prevent DB spikes
- *  - Responds immediately to prioritization or grade submissions
+ * Called once at server start (in server/index.ts, non-Vercel only).
+ * On-demand only: it idles until something explicitly requests a school
+ * (e.g. an admin pressing "Compile report cards"), then processes just that
+ * school. It never iterates the whole school list on its own.
  */
 export async function startBackfillScheduler(): Promise<void> {
   // Initial startup delay
   await sleep(8000);
-  console.log('[ReportCardCache] Backfill scheduler loop active');
+  console.log('[ReportCardCache] Scheduler loop active (on-demand only)');
 
   while (true) {
     try {
-      // 1. Fetch active schools
-      const { data: schools, error } = await supabaseAdmin
-        .from('schools')
-        .select('id, name')
-        .order('name');
-
-      if (error || !schools || schools.length === 0) {
-        await waitForWake(30000);
+      // Idle until a user explicitly requests a school; no autonomous scan.
+      if (schedulerState.priorityQueue.length === 0) {
+        await waitForWake(300000);
         continue;
       }
 
-      schedulerState.schoolQueue = schools.map((s: any) => ({ id: s.id, name: s.name }));
+      const targetSchoolId = schedulerState.priorityQueue.shift()!;
+      let targetSchoolName = 'Prioritized School';
+      try {
+        const { data: match } = await supabaseAdmin
+          .from('schools')
+          .select('name')
+          .eq('id', targetSchoolId)
+          .maybeSingle();
+        if (match?.name) targetSchoolName = match.name;
+      } catch (_) {
+        // Fall back to the generic label; processing still proceeds.
+      }
+      console.log(`[ReportCardCache] Executing PRIORITY backfill for: ${targetSchoolName}`);
 
-      // 2. Loop through schools (checking priority queue first at each iteration)
-      let index = 0;
-      while (index < schools.length || schedulerState.priorityQueue.length > 0) {
-        let targetSchoolId: string;
-        let targetSchoolName: string;
-        let isNormalPass = false;
+      schedulerState.currentSchoolId = targetSchoolId;
+      schedulerState.currentSchoolName = targetSchoolName;
+      schedulerState.isCalculating = true;
 
-        // Check if there is an explicit priority request
-        if (schedulerState.priorityQueue.length > 0) {
-          targetSchoolId = schedulerState.priorityQueue.shift()!;
-          const match = schools.find((s: any) => s.id === targetSchoolId);
-          targetSchoolName = match?.name || 'Prioritized School';
-          isNormalPass = false;
-          console.log(`[ReportCardCache] Executing PRIORITY backfill for: ${targetSchoolName}`);
-        } else {
-          const current = schools[index];
-          targetSchoolId = current.id;
-          targetSchoolName = current.name;
-          isNormalPass = true;
-          index++;
-        }
-
-        schedulerState.currentSchoolId = targetSchoolId;
-        schedulerState.currentSchoolName = targetSchoolName;
-        schedulerState.isCalculating = true;
-
-        try {
-          await processSchoolBackfill(targetSchoolId, targetSchoolName, isNormalPass);
-        } catch (schoolErr: any) {
-          console.warn(`[ReportCardCache] Error processing ${targetSchoolName}:`, schoolErr.message);
-        }
-
-        schedulerState.currentSchoolId = null;
-        schedulerState.currentSchoolName = null;
-        schedulerState.currentClassLabel = null;
-        schedulerState.isCalculating = false;
-        // Bust the TTL cache so the next client poll sees fresh post-calculation data
-        invalidateStatusCache(targetSchoolId);
-
-        await sleep(SCHOOL_DELAY_MS);
+      try {
+        await processSchoolBackfill(targetSchoolId, targetSchoolName, false);
+      } catch (schoolErr: any) {
+        console.warn(`[ReportCardCache] Error processing ${targetSchoolName}:`, schoolErr.message);
       }
 
-      // Completed full pass — wait 5 minutes before checking again, or wake immediately on priority
-      await waitForWake(300000);
+      schedulerState.currentSchoolId = null;
+      schedulerState.currentSchoolName = null;
+      schedulerState.currentClassLabel = null;
+      schedulerState.isCalculating = false;
+      // Bust the TTL cache so the next client poll sees fresh post-calculation data
+      invalidateStatusCache(targetSchoolId);
     } catch (err: any) {
-      console.error('[ReportCardCache] Backfill scheduler loop error:', err.message);
+      console.error('[ReportCardCache] Scheduler loop error:', err.message);
       schedulerState.currentSchoolId = null;
       schedulerState.currentSchoolName = null;
       schedulerState.currentClassLabel = null;
@@ -1424,28 +1413,59 @@ async function processSchoolBackfill(schoolId: string, schoolNameFallback: strin
  * Processes one durable unit of report-card work for a serverless cron run.
  * Supabase cache rows, Storage PDFs, and Storage queue markers survive between
  * invocations, so no in-memory scheduler state is required on Vercel.
+ *
+ * Crucially, this only ever works on schools a user explicitly queued (e.g. by
+ * pressing "Compile report cards"). It never scans the whole school list for
+ * missing work — that autonomous behaviour saturated the database. When nothing
+ * fresh is queued it returns immediately.
  */
 export async function processNextPendingReportCardJob(
   getBrowser?: () => Promise<Browser>,
 ): Promise<ReportCardJobResult> {
+  const queued = await getQueuedPdfBuildRequests().catch(() => [] as QueuedPdfBuildRequest[]);
+  if (queued.length === 0) {
+    return { processed: false, message: 'No report-card build requests are queued.' };
+  }
+
+  // Discard only clearly-stale markers so an old request never triggers a large
+  // rebuild. If a marker's age can't be determined, treat it as fresh (process it)
+  // rather than silently dropping a build a user may be waiting on.
+  const now = Date.now();
+  const fresh: QueuedPdfBuildRequest[] = [];
+  for (const request of queued) {
+    const queuedAtMs = Date.parse(request.queuedAt);
+    const isStale = Number.isFinite(queuedAtMs) && now - queuedAtMs > STALE_QUEUE_MS;
+    if (isStale) {
+      await dequeueSchoolPdfBuild(request.schoolId).catch(() => {});
+    } else {
+      fresh.push(request);
+    }
+  }
+  if (fresh.length === 0) {
+    return { processed: false, message: 'No active report-card build requests are queued.' };
+  }
+
+  const queuedIds = fresh.map((request) => request.schoolId);
   const { data: schools, error } = await supabaseAdmin
     .from('schools')
     .select('id, name')
-    .order('name');
-  if (error) throw new Error(`Unable to load schools for PDF worker: ${error.message}`);
-  if (!schools?.length) return { processed: false, message: 'No schools found.' };
+    .in('id', queuedIds);
+  if (error) throw new Error(`Unable to load queued schools for PDF worker: ${error.message}`);
+  const schoolById = new Map<string, { id: string; name: string }>();
+  for (const school of (schools || []) as { id: string; name: string }[]) {
+    schoolById.set(school.id, school);
+  }
 
-  const queuedIds = await getQueuedPdfSchoolIds().catch(() => [] as string[]);
-  const schoolById = new Map(schools.map((school: any) => [school.id, school]));
-  const orderedSchools = [
-    ...queuedIds.map(id => schoolById.get(id)).filter(Boolean),
-    ...schools.filter((school: any) => !queuedIds.includes(school.id)),
-  ] as { id: string; name: string }[];
+  for (const schoolId of queuedIds) {
+    const school = schoolById.get(schoolId);
+    if (!school) {
+      await dequeueSchoolPdfBuild(schoolId).catch(() => {});
+      continue;
+    }
 
-  for (const school of orderedSchools) {
     const { combos } = await getSchoolCombos(school.id);
     if (combos.length === 0) {
-      if (queuedIds.includes(school.id)) await dequeueSchoolPdfBuild(school.id);
+      await dequeueSchoolPdfBuild(school.id);
       continue;
     }
 
@@ -1482,7 +1502,7 @@ export async function processNextPendingReportCardJob(
     });
 
     if (pendingPdfs.length === 0) {
-      if (queuedIds.includes(school.id)) await dequeueSchoolPdfBuild(school.id);
+      await dequeueSchoolPdfBuild(school.id);
       continue;
     }
 
@@ -1492,7 +1512,7 @@ export async function processNextPendingReportCardJob(
     if (!(await isClassPdfReady(combo))) {
       throw new Error(`PDF upload verification failed for ${classLabel}.`);
     }
-    if (pendingPdfs.length === 1 && queuedIds.includes(school.id)) {
+    if (pendingPdfs.length === 1) {
       await dequeueSchoolPdfBuild(school.id);
     }
     return {
@@ -1505,7 +1525,7 @@ export async function processNextPendingReportCardJob(
     };
   }
 
-  return { processed: false, message: 'All report-card calculations and PDFs are ready.' };
+  return { processed: false, message: 'Queued report-card work is ready.' };
 }
 
 export async function processPendingReportCardBatch(): Promise<{

@@ -50,16 +50,19 @@ router.post('/resolve-identifier', async (req: Request, res: Response) => {
 
     const cleanIdentifier = identifier.trim();
 
-    // 1. Search in profiles by email, staff_number, student_number, or username
+    // 1. Search in profiles by email, staff_number, student_number, username, or phone.
+    //    This runs only when the client's RPC lookup did not resolve the identifier,
+    //    so it stays a fallback — keep the projection minimal and limited to one row.
     const { data: profiles, error: profileError } = await supabaseAdmin
       .from('profiles')
-      .select('id, email, staff_number, student_number, username')
-      .or(`email.ilike.${cleanIdentifier},staff_number.ilike.${cleanIdentifier},student_number.ilike.${cleanIdentifier},username.ilike.${cleanIdentifier}`)
+      .select('id, email, staff_number, student_number, username, phone_number')
+      .or(`email.ilike.${cleanIdentifier},staff_number.ilike.${cleanIdentifier},student_number.ilike.${cleanIdentifier},username.ilike.${cleanIdentifier},phone_number.ilike.${cleanIdentifier}`)
       .limit(1);
 
     if (!profileError && profiles && profiles.length > 0) {
       const matchedProfile = profiles[0];
-      // Fetch the Auth user to get the true auth email (even if it's a generated staff email or changed email)
+      // Fetch the Auth user to get the true auth email — profile.email may be a
+      // placeholder or have diverged from the record used to sign in.
       const { data: authUser } = await supabaseAdmin.auth.admin.getUserById(matchedProfile.id);
       if (authUser?.user?.email) {
         return res.json({ email: authUser.user.email, found: true });

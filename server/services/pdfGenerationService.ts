@@ -319,6 +319,32 @@ export async function getQueuedPdfSchoolIds(): Promise<string[]> {
     .map((file: any) => file.name.slice(0, -5));
 }
 
+export interface QueuedPdfBuildRequest {
+  schoolId: string;
+  /** Timestamp the queue marker was last written; used to drop stale requests. */
+  queuedAt: string;
+}
+
+/**
+ * Reads the durable build queue together with each request's age. Callers use the
+ * age to discard requests nobody is waiting for any more instead of silently
+ * kicking off a large historical rebuild in the background.
+ */
+export async function getQueuedPdfBuildRequests(): Promise<QueuedPdfBuildRequest[]> {
+  await ensurePdfStorageBucket();
+  const result = await supabaseAdmin.storage.from(PDF_STORAGE_BUCKET).list(QUEUE_FOLDER, {
+    limit: 1_000,
+    sortBy: { column: 'created_at', order: 'asc' },
+  });
+  if (result.error) throw new Error(`Unable to read PDF queue: ${result.error.message}`);
+  return (result.data || [])
+    .filter((file: any) => file.name.endsWith('.json'))
+    .map((file: any) => ({
+      schoolId: String(file.name).slice(0, -5),
+      queuedAt: String(file.updated_at || file.created_at || ''),
+    }));
+}
+
 export async function dequeueSchoolPdfBuild(schoolId: string): Promise<void> {
   await ensurePdfStorageBucket();
   const result = await supabaseAdmin.storage

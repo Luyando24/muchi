@@ -39,7 +39,7 @@
     },
     {
       "path": "/api/admin/cron/report-card-pdfs",
-      "schedule": "* * * * *"
+      "schedule": "*/2 * * * *"
     }
   ]
 }
