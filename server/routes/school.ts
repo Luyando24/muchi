@@ -134,10 +134,11 @@ async function getClassRankings(classId: string, term: string, examType: string,
 
   const { data: school } = schoolId ? await supabaseAdmin
     .from('schools')
-    .select('test_types, test_types_enabled, school_type, compulsory_subjects_secondary')
+    .select('*')
     .eq('id', schoolId)
     .single() : { data: null };
   const activeTestTypes = school?.test_types_enabled ? (school?.test_types || []) : [];
+  const finalScoreMode = school?.final_score_mode === 'latest' ? 'latest' : 'average';
 
   // Determine ranking mode: ECZ best-6 for senior secondary, average for all others
   const seniorSec = isSeniorSecondaryLevel(classLevel);
@@ -208,7 +209,10 @@ async function getClassRankings(classId: string, term: string, examType: string,
         hasActiveTest2 ? test2Grade?.percentage : null,
         hasActiveTest3 ? test3Grade?.percentage : null,
       ].filter(t => t !== null && t !== undefined && t !== '') as number[];
-      if (scores.length > 0) {
+      if (finalScoreMode === 'latest') {
+        // Use only the most recently configured test that has a score.
+        percentage = scores.length > 0 ? Number(scores[scores.length - 1]) : null;
+      } else if (scores.length > 0) {
         percentage = scores.reduce((sum, s) => sum + Number(s), 0) / scores.length;
       }
     } else {
@@ -4647,9 +4651,7 @@ router.get(
       // 4. Fetch School Details
       const { data: schoolDetails } = await supabaseAdmin
         .from("schools")
-        .select(
-          "name, address, email, phone, website, logo_url, signature_url, seal_url, coat_of_arms_url, school_type, headteacher_name, headteacher_title, compulsory_subjects_primary, compulsory_subjects_secondary, test_types, test_types_enabled, show_teacher_on_report_card",
-        )
+        .select("*")
         .eq("id", schoolId)
         .single();
 
@@ -4798,9 +4800,7 @@ router.get(
       // 1. Fetch shared data (school + grading scales + enrollments + subjects)
       const { data: schoolDetails } = await supabaseAdmin
         .from("schools")
-        .select(
-          "name, address, email, phone, website, logo_url, signature_url, seal_url, coat_of_arms_url, school_type, headteacher_name, headteacher_title, compulsory_subjects_primary, compulsory_subjects_secondary, test_types, test_types_enabled, show_teacher_on_report_card",
-        )
+        .select("*")
         .eq("id", schoolId)
         .single();
 
@@ -8642,11 +8642,12 @@ router.get(
     // Fetch school type and test types for grade-aware logic
     const { data: school } = await supabaseAdmin
       .from("schools")
-      .select("name, school_type, test_types, test_types_enabled, gender_composition")
+      .select("*")
       .eq("id", schoolId)
       .single();
     const schoolType = school?.school_type || "Secondary";
     const activeTestTypes = school?.test_types_enabled ? (school?.test_types || []) : [];
+    const finalScoreMode = school?.final_score_mode === 'latest' ? 'latest' : 'average';
 
     const isAdmin = ADMIN_ROLES.includes(profile.role) || (profile.secondary_role && ADMIN_ROLES.includes(profile.secondary_role));
     const isTeacher = (profile.role === 'teacher' || profile.secondary_role === 'teacher') && !isAdmin;
@@ -8809,7 +8810,9 @@ router.get(
             .map(Number);
 
           if (scores.length > 0) {
-            percentage = scores.reduce((sum: number, s: number) => sum + s, 0) / scores.length;
+            percentage = finalScoreMode === 'latest'
+              ? scores[scores.length - 1]
+              : scores.reduce((sum: number, s: number) => sum + s, 0) / scores.length;
             gradeStr = 'PASSED';
           } else {
             // Check if there is a standalone grade for this subject
@@ -9155,6 +9158,19 @@ router.get(
         .eq("school_id", schoolId)
         .order("min_percentage", { ascending: false });
 
+      // Grading configuration — read the full row so a not-yet-migrated
+      // `final_score_mode` column simply reads as undefined (defaults to average).
+      const { data: schoolConfig } = await supabaseAdmin
+        .from("schools")
+        .select("*")
+        .eq("id", schoolId)
+        .single();
+      const activeTestTypes: string[] = schoolConfig?.test_types_enabled
+        ? (schoolConfig?.test_types || [])
+        : [];
+      const finalScoreMode: "average" | "latest" =
+        schoolConfig?.final_score_mode === "latest" ? "latest" : "average";
+
       // 1. Fetch ALL Students enrolled in this school for the selected year
       const enrollmentsQuery = supabaseAdmin
         .from("enrollments")
@@ -9214,6 +9230,8 @@ router.get(
           grade,
           student_id,
           subject_id,
+          test_type,
+          exam_type,
           subjects(name, code)
         `)
         .eq("school_id", schoolId)
@@ -9241,28 +9259,79 @@ router.get(
       }
 
       // 4. In-memory data aggregation
+      // Group every grade row per student|subject first. A subject may hold one
+      // row per test (Test 1/2/3), so we resolve a single final per subject
+      // instead of letting the last-entered test overwrite the cell.
       const subjectMap = new Map();
-      const studentPerformanceMap = new Map();
+      const byStudentSubject = new Map<string, Map<string, any[]>>();
 
       allGradesData.forEach((g: any) => {
-        // Only process grades for our filtered students
         if (!studentIdsSet.has(g.student_id)) return;
-
-        // Collect unique subjects for headers
         if (g.subjects) {
           subjectMap.set(g.subject_id, g.subjects.name);
         }
+        if (!byStudentSubject.has(g.student_id)) {
+          byStudentSubject.set(g.student_id, new Map());
+        }
+        const subjects = byStudentSubject.get(g.student_id)!;
+        if (!subjects.has(g.subject_id)) subjects.set(g.subject_id, []);
+        subjects.get(g.subject_id)!.push(g);
+      });
 
-        // Aggregate student scores
-        const stats = studentPerformanceMap.get(g.student_id) || { total: 0, count: 0, grades: {} };
-        // Skip absent students from performance aggregation
-        if (g.grade === "ABSENT") return;
+      const isActiveTestRow = (row: any) => {
+        const testType = String(row.test_type || "").trim();
+        const examTypeVal = String(row.exam_type || "").trim();
+        return activeTestTypes.some((t) => t === testType || t === examTypeVal);
+      };
 
-        const percentage = Number(g.percentage) || 0;
-        stats.total += percentage;
-        stats.count += 1;
-        stats.grades[g.subject_id] = percentage;
-        studentPerformanceMap.set(g.student_id, stats);
+      // Resolve the final percentage for all rows of one subject.
+      const resolveSubjectFinal = (rows: any[]): number | null => {
+        const valid = rows.filter(
+          (r) =>
+            r.grade !== "ABSENT" &&
+            r.percentage !== null &&
+            r.percentage !== undefined &&
+            r.percentage !== "" &&
+            !isNaN(Number(r.percentage)),
+        );
+        if (valid.length === 0) return null;
+
+        if (activeTestTypes.length > 0) {
+          const activeRows = valid.filter(isActiveTestRow);
+          const pool = activeRows.length > 0 ? activeRows : valid;
+          if (finalScoreMode === "latest") {
+            // Rows are ordered by id ascending, so the last active test is the latest sat.
+            return Number(pool[pool.length - 1].percentage);
+          }
+          const sum = pool.reduce((acc, r) => acc + Number(r.percentage), 0);
+          return sum / pool.length;
+        }
+
+        // No nested test types configured: prefer a plain exam grade, else average.
+        const plain = valid.find((r) => !r.test_type || r.test_type === "none");
+        if (plain) return Number(plain.percentage);
+        const sum = valid.reduce((acc, r) => acc + Number(r.percentage), 0);
+        return sum / valid.length;
+      };
+
+      const studentPerformanceMap = new Map<
+        string,
+        { total: number; count: number; grades: Record<string, number> }
+      >();
+
+      byStudentSubject.forEach((subjects, studentId) => {
+        const grades: Record<string, number> = {};
+        let total = 0;
+        let count = 0;
+        subjects.forEach((rows, subjectId) => {
+          const finalPct = resolveSubjectFinal(rows);
+          if (finalPct === null) return;
+          const rounded = Math.round(finalPct * 10) / 10;
+          grades[subjectId] = rounded;
+          total += rounded;
+          count += 1;
+        });
+        studentPerformanceMap.set(studentId, { total, count, grades });
       });
 
       // 5. Build the Score Sheet Matrix and calculate global ranks
@@ -9726,7 +9795,7 @@ const REPORT_CARD_AFFECTING_FIELDS = [
   "logo_url", "signature_url", "seal_url", "coat_of_arms_url",
   "school_type", "headteacher_name", "headteacher_title",
   "show_teacher_on_report_card", "simplified_assessment_mode",
-  "test_types", "test_types_enabled",
+  "test_types", "test_types_enabled", "final_score_mode",
   "compulsory_subjects_primary", "compulsory_subjects_secondary",
 ] as const;
 
@@ -9759,6 +9828,7 @@ router.put(
       test_types,
       test_types_enabled,
       active_test_type,
+      final_score_mode,
       compulsory_subjects_primary,
       compulsory_subjects_secondary,
       email,
@@ -9839,6 +9909,10 @@ router.put(
         test_types,
         test_types_enabled,
         active_test_type,
+        final_score_mode:
+          final_score_mode === undefined
+            ? undefined
+            : (final_score_mode === "latest" ? "latest" : "average"),
         compulsory_subjects_primary: stdPrimary,
         compulsory_subjects_secondary: stdSecondary,
         email,

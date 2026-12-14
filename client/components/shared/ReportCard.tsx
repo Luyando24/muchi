@@ -280,6 +280,7 @@ export const ReportCard = ({ data, term, examType, academicYear, className = "",
   const schoolTestTypes = school?.test_types_enabled
     ? (school?.test_types && school.test_types.length > 0 ? school.test_types : ['Test 1', 'Test 2', 'Test 3'])
     : [];
+  const finalScoreMode = school?.final_score_mode === 'latest' ? 'latest' : 'average';
 
   // Determine effective test type to display
   const effectiveTestType = (selectedTestType && selectedTestType !== 'all')
@@ -379,6 +380,16 @@ export const ReportCard = ({ data, term, examType, academicYear, className = "",
     // If a standard exam/term grade is explicitly recorded, use it directly (handles legacy/standard grades)
     if (item.exam !== null && item.exam !== undefined) {
       return item.exam;
+    }
+
+    if (finalScoreMode === 'latest' && schoolTestTypes.length > 0) {
+      const hasVisibleFilter = visibleTestTypes && visibleTestTypes.length > 0;
+      const includedTests = hasVisibleFilter ? schoolTestTypes.filter(t => visibleTestTypes.includes(t)) : schoolTestTypes;
+      for (let i = includedTests.length - 1; i >= 0; i--) {
+        const score = getSubjectTestScore(item, includedTests[i]);
+        if (score !== null && score !== undefined) return score;
+      }
+      return null;
     }
 
     if (schoolTestTypes.length > 0) {

@@ -331,9 +331,7 @@ export async function computeBatchReportCards(
   const [{ data: schoolDetails }, { data: scales }] = await Promise.all([
     supabaseAdmin
       .from('schools')
-      .select(
-        'name, address, email, phone, website, logo_url, signature_url, seal_url, coat_of_arms_url, school_type, headteacher_name, headteacher_title, compulsory_subjects_primary, compulsory_subjects_secondary, test_types, test_types_enabled, show_teacher_on_report_card',
-      )
+      .select('*')
       .eq('id', schoolId)
       .single(),
     supabaseAdmin
@@ -570,11 +568,12 @@ async function getClassRankings(classId: string, term: string, examType: string,
   const { data: school } = schoolId
     ? await supabaseAdmin
         .from('schools')
-        .select('test_types, test_types_enabled, school_type, compulsory_subjects_secondary')
+        .select('*')
         .eq('id', schoolId)
         .single()
     : { data: null };
   const activeTestTypes = school?.test_types_enabled ? (school?.test_types || []) : [];
+  const finalScoreMode = school?.final_score_mode === 'latest' ? 'latest' : 'average';
 
   const seniorSec = isSeniorSecondaryLevel(classLevel);
   const compulsorySubjects: string[] =
@@ -627,7 +626,9 @@ async function getClassRankings(classId: string, term: string, examType: string,
           subjectGrades.find((g: any) => g.test_type === tt || g.exam_type === tt)?.percentage,
         )
         .filter((p: any) => p !== null && p !== undefined && p !== '') as number[];
-      return scores.length > 0 ? scores.reduce((s: number, p: number) => s + Number(p), 0) / scores.length : null;
+      if (scores.length === 0) return null;
+      if (finalScoreMode === 'latest') return Number(scores[scores.length - 1]);
+      return scores.reduce((s: number, p: number) => s + Number(p), 0) / scores.length;
     }
     const match = subjectGrades.find(
       (g: any) => g.exam_type === examType && (!g.test_type || g.test_type === '' || g.test_type === 'none'),

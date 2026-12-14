@@ -33,6 +33,7 @@ export const JuniorReportCard: React.FC<JuniorReportCardProps> = ({
   const schoolTestTypes = school?.test_types_enabled
     ? (school?.test_types && school.test_types.length > 0 ? school.test_types : ['Test 1', 'Test 2', 'Test 3'])
     : [];
+  const finalScoreMode = school?.final_score_mode === 'latest' ? 'latest' : 'average';
 
   const effectiveTestType = (selectedTestType && selectedTestType !== 'all')
     ? selectedTestType
@@ -116,7 +117,9 @@ export const JuniorReportCard: React.FC<JuniorReportCardProps> = ({
     }).filter(v => v !== '-' && v !== null && v !== undefined);
 
     let finalPct: number | null = null;
-    if (sub.mainExam !== undefined && sub.mainExam !== null) {
+    if (finalScoreMode === 'latest' && testValues.length > 0) {
+      finalPct = Number(testValues[testValues.length - 1]);
+    } else if (sub.mainExam !== undefined && sub.mainExam !== null) {
       finalPct = Number(sub.mainExam);
     } else if (testValues.length > 0) {
       const avg = testValues.reduce((a: any, b: any) => Number(a) + Number(b), 0) / testValues.length;

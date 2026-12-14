@@ -65,6 +65,7 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
     test_types_enabled: true,
     active_test_type: '',
     simplified_assessment_mode: true,
+    final_score_mode: 'average',
     email: '',
     phone: '',
     address: '',
@@ -175,6 +176,7 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
         test_types_enabled: data.test_types_enabled ?? false,
         active_test_type: data.active_test_type || '',
         simplified_assessment_mode: data.simplified_assessment_mode ?? false,
+        final_score_mode: data.final_score_mode === 'latest' ? 'latest' : 'average',
         email: data.email || '',
         phone: data.phone || '',
         address: data.address || '',
@@ -842,6 +844,26 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
                             </Select>
                             <p className="text-[11px] text-slate-500">Select which test type is active and default-selected when opening the Gradebook.</p>
                           </div>
+                        </div>
+
+                        <div className="pt-3 border-t border-slate-200 dark:border-slate-800/60 flex flex-col gap-1.5">
+                          <Label className="text-xs font-bold text-slate-700 dark:text-slate-300">Final Score Calculation</Label>
+                          <Select
+                            value={formData.final_score_mode}
+                            onValueChange={(value) => setFormData(prev => ({ ...prev, final_score_mode: value }))}
+                          >
+                            <SelectTrigger className="max-w-md bg-white dark:bg-slate-950">
+                              <SelectValue placeholder="Select how the final score is calculated" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="average">Average of all tests (Test 1 + 2 + 3)</SelectItem>
+                              <SelectItem value="latest">Latest test only</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <p className="text-[11px] text-slate-500">
+                            Controls the subject final percentage, rankings and the Master Score Sheet. "Average"
+                            reflects every test sat; "Latest" uses only the most recently entered test.
+                          </p>
                         </div>
                       </div>
                     )}

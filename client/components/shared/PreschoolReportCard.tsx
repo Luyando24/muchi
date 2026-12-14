@@ -57,6 +57,7 @@ export const PreschoolReportCard: React.FC<PreschoolReportCardProps> = ({
   const schoolTestTypes = school?.test_types_enabled
     ? (school?.test_types && school.test_types.length > 0 ? school.test_types : ['Test 1', 'Test 2', 'Test 3'])
     : [];
+  const finalScoreMode = school?.final_score_mode === 'latest' ? 'latest' : 'average';
 
   const effectiveTestType = (selectedTestType && selectedTestType !== 'all')
     ? selectedTestType
@@ -94,10 +95,14 @@ export const PreschoolReportCard: React.FC<PreschoolReportCardProps> = ({
       acc[subjectName].percentage  = score;
     }
 
-    // Recalculate average if tests exist but no final mark
+    // Recalculate final from tests when there is no explicit final mark
     const tests = [acc[subjectName].test1, acc[subjectName].test2, acc[subjectName].test3]
       .filter((v) => v !== '-');
-    if (tests.length > 0 && (acc[subjectName].marksScored === '-' || type === 'Term')) {
+    if (tests.length > 0 && finalScoreMode === 'latest') {
+      const latest = Number(tests[tests.length - 1]);
+      acc[subjectName].marksScored = latest;
+      acc[subjectName].percentage  = latest;
+    } else if (tests.length > 0 && (acc[subjectName].marksScored === '-' || type === 'Term')) {
       const avg = tests.reduce((a, b) => Number(a) + Number(b), 0) / tests.length;
       acc[subjectName].marksScored = Math.round(avg);
       acc[subjectName].percentage  = avg;

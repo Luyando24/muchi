@@ -35,6 +35,7 @@ export const PrimaryReportCard = ({
   const schoolTestTypes = school?.test_types_enabled
     ? (school?.test_types && school.test_types.length > 0 ? school.test_types : ['Test 1', 'Test 2', 'Test 3'])
     : [];
+  const finalScoreMode = school?.final_score_mode === 'latest' ? 'latest' : 'average';
 
   const effectiveTestType = (selectedTestType && selectedTestType !== 'all')
     ? selectedTestType
@@ -101,6 +102,12 @@ export const PrimaryReportCard = ({
     const testList = ['Test 1', 'Test 2', 'Test 3'].filter(t => !hasVisibleFilter || visibleTestTypes.includes(t));
     const tests = testList.map(t => sub.tests[t]).filter(v => v !== null && v !== undefined && v !== '');
     const testAvg = tests.length > 0 ? tests.reduce((a: any, b: any) => Number(a) + Number(b), 0) / tests.length : null;
+    if (finalScoreMode === 'latest') {
+      for (let i = testList.length - 1; i >= 0; i--) {
+        const v = sub.tests[testList[i]];
+        if (v !== null && v !== undefined && v !== '') return Number(v);
+      }
+    }
     return termScore ?? endOfTerm ?? midTerm ?? testAvg ?? null;
   };
 
