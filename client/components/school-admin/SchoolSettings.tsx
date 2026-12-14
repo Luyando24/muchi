@@ -845,28 +845,30 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
                             <p className="text-[11px] text-slate-500">Select which test type is active and default-selected when opening the Gradebook.</p>
                           </div>
                         </div>
-
-                        <div className="pt-3 border-t border-slate-200 dark:border-slate-800/60 flex flex-col gap-1.5">
-                          <Label className="text-xs font-bold text-slate-700 dark:text-slate-300">Final Score Calculation</Label>
-                          <Select
-                            value={formData.final_score_mode}
-                            onValueChange={(value) => setFormData(prev => ({ ...prev, final_score_mode: value }))}
-                          >
-                            <SelectTrigger className="max-w-md bg-white dark:bg-slate-950">
-                              <SelectValue placeholder="Select how the final score is calculated" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="average">Average of all tests (Test 1 + 2 + 3)</SelectItem>
-                              <SelectItem value="latest">Latest test only</SelectItem>
-                            </SelectContent>
-                          </Select>
-                          <p className="text-[11px] text-slate-500">
-                            Controls the subject final percentage, rankings and the Master Score Sheet. "Average"
-                            reflects every test sat; "Latest" uses only the most recently entered test.
-                          </p>
-                        </div>
                       </div>
                     )}
+
+                    <div className="space-y-4 border-t pt-4 border-slate-100 dark:border-slate-800/50">
+                      <div className="flex flex-col gap-1.5">
+                        <Label className="text-xs font-bold text-slate-700 dark:text-slate-300">Final Score Calculation</Label>
+                        <Select
+                          value={formData.final_score_mode}
+                          onValueChange={(value) => setFormData(prev => ({ ...prev, final_score_mode: value }))}
+                        >
+                          <SelectTrigger className="max-w-md bg-white dark:bg-slate-950">
+                            <SelectValue placeholder="Select how the final score is calculated" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="average">Average of all tests (Test 1 + 2 + 3)</SelectItem>
+                            <SelectItem value="latest">Latest test only</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <p className="text-[11px] text-slate-500">
+                          Controls the subject final percentage, rankings and the Master Score Sheet. "Average"
+                          reflects every test sat; "Latest" uses only the most recently entered test.
+                        </p>
+                      </div>
+                    </div>
                   </CardContent>
                 </Card>
 
