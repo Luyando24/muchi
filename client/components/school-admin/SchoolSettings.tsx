@@ -6,13 +6,11 @@ import {
   Phone,
   Save,
   Shield,
-  Bell,
-  Palette,
   Loader2,
   X,
   Calendar,
   AlertCircle,
-  School as SchoolIcon // imported School for the type
+  Check
 } from 'lucide-react';
 import { ZAMBIAN_REGIONS } from '@/lib/regions';
 import { standardizeSubjectName } from '@shared/name-standardization';
@@ -34,7 +32,6 @@ import { syncFetch } from '@/lib/syncService';
 import ThemeToggle from '@/components/navigation/ThemeToggle';
 import { School, SchoolCategory, Country } from '@shared/api';
 import { Progress } from '@/components/ui/progress';
-import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { markSettingsCompletionPopupEligibleInOneMinute } from '@/lib/settingsCompletionPrompt';
 import { processSchoolAsset } from '@/lib/uploadUtils';
@@ -46,6 +43,14 @@ import AdminManagement from './AdminManagement';
 interface SchoolSettingsProps {
   onSettingsSaved?: (settings: any) => void;
 }
+
+const quietCard = "rounded-xl border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-none";
+const fieldLabel = "text-sm font-normal text-[color:var(--sa-text-2)]";
+const sectionLabel = "text-sm font-medium text-[color:var(--sa-text)]";
+const caption = "text-xs text-[color:var(--sa-text-3)]";
+const chip = "inline-flex items-center gap-1.5 rounded-md border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] px-2.5 py-1 text-xs text-[color:var(--sa-text-2)]";
+const inputIcon = "pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[color:var(--sa-text-3)]";
+const requiredStar = <span className="text-[color:var(--sa-negative)]">*</span>;
 
 export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps = {}) {
   const [school, setSchool] = useState<School | null>(null);
@@ -319,7 +324,7 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
 
       if (result.offline) {
         toast({
-          title: "Offline Mode",
+          title: "Offline mode",
           description: "School settings update queued and will sync when online.",
         });
       } else {
@@ -344,7 +349,7 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
           markSettingsCompletionPopupEligibleInOneMinute();
         }
         toast({
-          title: "Success",
+          title: "Saved",
           description: "Settings updated successfully"
         });
       }
@@ -363,7 +368,7 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
   if (isLoading) {
     return (
       <div className="flex justify-center p-8">
-        <Loader2 className="h-8 w-8 animate-spin text-indigo-600" />
+        <Loader2 className="h-5 w-5 animate-spin text-[color:var(--sa-accent-text)]" />
       </div>
     );
   }
@@ -381,131 +386,127 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
 
   return (
     <div className="space-y-6">
-      <div className="sticky top-0 z-50 bg-slate-50/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800 -mt-4 sm:-mt-6 -mx-4 sm:-mx-6 px-4 sm:px-6 py-4 flex items-center justify-between transition-all">
+      <div className="flex flex-col gap-4 border-b border-[color:var(--sa-hairline)] pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">System Settings</h2>
-          <p className="text-sm text-slate-600 dark:text-slate-400">Configure school parameters and preferences.</p>
+          <h2 className="sa-register-rule inline-block text-2xl font-medium text-[color:var(--sa-text)]">Settings</h2>
+          <p className="mt-2 text-sm text-[color:var(--sa-text-2)]">School parameters and preferences</p>
         </div>
-        <Button 
-          onClick={handleHeaderSaveClick} 
+        <Button
+          onClick={handleHeaderSaveClick}
           disabled={isSaving}
-          className="shadow-sm"
+          className="h-9 bg-[color:var(--sa-accent)] font-medium text-white shadow-none hover:bg-[color:var(--sa-accent)]/90"
         >
-          {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          <Save className="mr-2 h-4 w-4" />
-          Save Changes
+          {isSaving ? (
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" strokeWidth={1.5} />
+          ) : (
+            <Save className="mr-2 h-4 w-4" strokeWidth={1.5} />
+          )}
+          Save changes
         </Button>
       </div>
 
       {/* Settings Completion Progress Tracker */}
-      <Card className={cn(
-        "border shadow-sm overflow-hidden",
-        completionPercentage >= 90
-          ? "border-emerald-200 dark:border-emerald-900/50 bg-emerald-50/20 dark:bg-emerald-950/5"
-          : "border-amber-200 dark:border-amber-900/50 bg-amber-50/20 dark:bg-amber-950/5"
-      )}>
-        <CardContent className="p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-          <div className="space-y-2 flex-1 w-full">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div>
-                <h3 className={cn(
-                  "text-base font-black flex items-center gap-2",
-                  completionPercentage >= 90
-                    ? "text-emerald-800 dark:text-emerald-300"
-                    : "text-amber-800 dark:text-amber-300"
-                )}>
-                  <span>Profile Completion</span>
-                  <Badge variant="outline" className={cn(
-                    "font-bold uppercase tracking-wider text-[10px]",
+      <Card className={quietCard}>
+        <CardContent className="flex flex-col gap-5 p-5">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <h3 className="text-base font-medium text-[color:var(--sa-text)]">Profile completion</h3>
+                <span
+                  className={cn(
+                    "flex items-center gap-1.5 text-xs",
                     completionPercentage >= 90
-                      ? "border-emerald-300 text-emerald-700 bg-emerald-50 dark:border-emerald-800 dark:text-emerald-300 dark:bg-emerald-950/30"
-                      : "border-amber-300 text-amber-700 bg-amber-50 dark:border-amber-800 dark:text-amber-300 dark:bg-amber-950/30"
-                  )}>
-                    {completionPercentage >= 90 ? "Ready to Use" : "Action Required"}
-                  </Badge>
-                </h3>
-                <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
-                  Mandatory fields must be at least 90% complete to use all system features.
-                </p>
-              </div>
-              <div className="text-right shrink-0">
-                <span className={cn(
-                  "text-2xl font-black",
-                  completionPercentage >= 90 ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"
-                )}>
-                  {completionPercentage}%
+                      ? "text-[color:var(--sa-positive)]"
+                      : "text-amber-600 dark:text-amber-400"
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "h-1.5 w-1.5 rounded-full",
+                      completionPercentage >= 90 ? "bg-[color:var(--sa-positive)]" : "bg-amber-500"
+                    )}
+                  />
+                  {completionPercentage >= 90 ? "Ready to use" : "Action required"}
                 </span>
               </div>
+              <p className="text-sm text-[color:var(--sa-text-2)]">
+                Mandatory fields must be at least 90% complete to use all system features.
+              </p>
             </div>
-            <Progress
-              value={completionPercentage}
-              className={cn(
-                "h-2 bg-slate-100 dark:bg-slate-800",
-                completionPercentage >= 90 ? "[&>div]:bg-emerald-500" : "[&>div]:bg-amber-500"
-              )}
-            />
+            <span className="text-2xl font-medium tabular-nums text-[color:var(--sa-text)]">
+              {completionPercentage}%
+            </span>
           </div>
+          <Progress
+            value={completionPercentage}
+            className={cn(
+              "h-1.5 bg-[color:var(--sa-raised)]",
+              completionPercentage >= 90 ? "[&>div]:bg-[color:var(--sa-positive)]" : "[&>div]:bg-amber-500"
+            )}
+          />
 
-          <div className="flex flex-wrap gap-2 md:max-w-md">
+          <div className="flex flex-wrap gap-2">
             {mandatoryFields.map((field) => {
               const isFilled = formData[field.key as keyof typeof formData] &&
                 (typeof formData[field.key as keyof typeof formData] !== 'string' ||
                  (formData[field.key as keyof typeof formData] as string).trim() !== '');
               return (
-                <Badge
+                <span
                   key={field.key}
-                  variant="outline"
                   className={cn(
-                    "text-[10px] font-semibold transition-all duration-200",
+                    "inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs",
                     isFilled
-                      ? "border-emerald-200 text-emerald-700 bg-emerald-50/50 dark:border-emerald-900 dark:text-emerald-400 dark:bg-emerald-950/20"
-                      : "border-slate-200 text-slate-400 bg-slate-50 dark:border-slate-800 dark:text-slate-500 dark:bg-slate-900/50"
+                      ? "border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] text-[color:var(--sa-text-2)]"
+                      : "border-dashed border-[color:var(--sa-hairline)] text-[color:var(--sa-text-3)]"
                   )}
                 >
-                  <span className="mr-1">{isFilled ? "✓" : "○"}</span>
+                  {isFilled ? (
+                    <Check className="h-3 w-3 text-[color:var(--sa-positive)]" strokeWidth={1.5} />
+                  ) : (
+                    <span className="h-1 w-1 rounded-full bg-current opacity-60" />
+                  )}
                   {field.label}
-                </Badge>
+                </span>
               );
             })}
           </div>
         </CardContent>
       </Card>
 
-      <style dangerouslySetInnerHTML={{
-        __html: `
-        .asset-upload-card {
-          transition: all 0.3s ease;
-        }
-        .asset-upload-card:hover {
-          border-color: #4f46e5;
-          background-color: rgba(79, 70, 229, 0.02);
-        }
-      `}} />
-
       <Tabs defaultValue="general" className="w-full">
-        <TabsList className="mb-4">
-          <TabsTrigger value="general">General Settings</TabsTrigger>
-          <TabsTrigger value="certification">Official Certification</TabsTrigger>
-          <TabsTrigger value="admins">Admin Access</TabsTrigger>
-          <TabsTrigger value="calendar">Ministry Calendar</TabsTrigger>
+        <TabsList className="mb-6 h-10 rounded-lg bg-[color:var(--sa-raised)] p-1">
+          {[
+            { value: 'general', label: 'General' },
+            { value: 'certification', label: 'Certification' },
+            { value: 'admins', label: 'Admin access' },
+            { value: 'calendar', label: 'Ministry calendar' },
+          ].map(tab => (
+            <TabsTrigger
+              key={tab.value}
+              value={tab.value}
+              className="sa-ease rounded-md text-sm font-medium text-[color:var(--sa-text-2)] data-[state=active]:bg-[color:var(--sa-card)] data-[state=active]:text-[color:var(--sa-text)] data-[state=active]:shadow-none"
+            >
+              {tab.label}
+            </TabsTrigger>
+          ))}
         </TabsList>
 
-        <TabsContent value="general">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="lg:col-span-2 space-y-6">
+        <TabsContent value="general" className="mt-0">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+            <div className="space-y-6 lg:col-span-2">
               <form id="school-settings-form" onSubmit={handleSave} className="space-y-6">
-                
+
                 {/* CARD 1: School Identity */}
-                <Card className="border border-slate-200 dark:border-slate-800 shadow-sm">
-                  <CardHeader className="pb-3 border-b border-slate-100 dark:border-slate-800/50">
-                    <CardTitle className="text-lg font-black text-slate-900 dark:text-white">School Identity</CardTitle>
-                    <CardDescription className="text-xs text-slate-500 dark:text-slate-400">Official name, registration identifiers, and school type configuration.</CardDescription>
+                <Card className={quietCard}>
+                  <CardHeader className="border-b border-[color:var(--sa-hairline)] pb-4">
+                    <CardTitle className="text-base font-medium text-[color:var(--sa-text)]">School identity</CardTitle>
+                    <CardDescription className="text-sm text-[color:var(--sa-text-3)]">Official name, registration identifiers and school type.</CardDescription>
                   </CardHeader>
-                  <CardContent className="pt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <CardContent className="grid grid-cols-1 gap-4 pt-5 md:grid-cols-2">
                     <div className="space-y-2">
-                      <Label htmlFor="name" className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">School Name <span className="text-rose-500">*</span></Label>
+                      <Label htmlFor="name" className={fieldLabel}>School name {requiredStar}</Label>
                       <div className="relative">
-                        <Building2 className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
+                        <Building2 className={inputIcon} strokeWidth={1.5} />
                         <Input
                           id="name"
                           name="name"
@@ -518,12 +519,16 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
                     </div>
 
                     <div className="space-y-2">
-                      <Label className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">School ID</Label>
-                      <Input value={school?.id || ''} disabled className="bg-slate-50 dark:bg-slate-900/50 font-mono text-sm border-slate-200 dark:border-slate-800" />
+                      <Label className={fieldLabel}>School ID</Label>
+                      <Input
+                        value={school?.id || ''}
+                        disabled
+                        className="border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] font-mono text-sm text-[color:var(--sa-text-3)]"
+                      />
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor="school_type" className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">School Type <span className="text-rose-500">*</span></Label>
+                      <Label htmlFor="school_type" className={fieldLabel}>School type {requiredStar}</Label>
                       <Select
                         value={formData.school_type}
                         onValueChange={(value: 'Primary School' | 'Secondary School' | 'Basic School' | 'Combined School' | 'Preschool' | 'Lower Primary' | 'Upper Primary' | 'Combined Primary' | 'Combined Primary & Preschool') =>
@@ -534,21 +539,21 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
                           <SelectValue placeholder="Select type" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="Preschool">Preschool / ECD (Baby Class – KG)</SelectItem>
-                          <SelectItem value="Lower Primary">Lower Primary (Grades 1-4)</SelectItem>
-                          <SelectItem value="Upper Primary">Upper Primary (Grades 5-7)</SelectItem>
-                          <SelectItem value="Combined Primary">Combined Primary (Grades 1-7)</SelectItem>
-                          <SelectItem value="Combined Primary & Preschool">Combined Primary & Preschool (ECD - Grade 7)</SelectItem>
-                          <SelectItem value="Primary School">Primary School (Legacy 1-7)</SelectItem>
-                          <SelectItem value="Secondary School">Secondary School (Grades 8-12)</SelectItem>
-                          <SelectItem value="Basic School">Basic School (Grades 1-9)</SelectItem>
-                          <SelectItem value="Combined School">Combined School (Grades 1-12)</SelectItem>
+                          <SelectItem value="Preschool">Preschool / ECD (Baby class to KG)</SelectItem>
+                          <SelectItem value="Lower Primary">Lower primary (Grades 1-4)</SelectItem>
+                          <SelectItem value="Upper Primary">Upper primary (Grades 5-7)</SelectItem>
+                          <SelectItem value="Combined Primary">Combined primary (Grades 1-7)</SelectItem>
+                          <SelectItem value="Combined Primary & Preschool">Combined primary and preschool (ECD to Grade 7)</SelectItem>
+                          <SelectItem value="Primary School">Primary school (Legacy 1-7)</SelectItem>
+                          <SelectItem value="Secondary School">Secondary school (Grades 8-12)</SelectItem>
+                          <SelectItem value="Basic School">Basic school (Grades 1-9)</SelectItem>
+                          <SelectItem value="Combined School">Combined school (Grades 1-12)</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor="category" className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">School Category</Label>
+                      <Label htmlFor="category" className={fieldLabel}>School category</Label>
                       <Select
                         value={formData.category}
                         onValueChange={(value) =>
@@ -561,7 +566,7 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
                         <SelectContent>
                           {isLoadingMeta ? (
                             <div className="p-2 flex justify-center">
-                              <Loader2 className="h-4 w-4 animate-spin text-slate-400" />
+                              <Loader2 className="h-4 w-4 animate-spin text-[color:var(--sa-text-3)]" />
                             </div>
                           ) : categories.length > 0 ? (
                             categories.map(cat => (
@@ -570,19 +575,19 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
                           ) : (
                             <>
                               <SelectItem value="Government">Government / Public</SelectItem>
-                              <SelectItem value="Private">Private School</SelectItem>
-                              <SelectItem value="Mission">Mission School</SelectItem>
-                              <SelectItem value="Community">Community School</SelectItem>
+                              <SelectItem value="Private">Private school</SelectItem>
+                              <SelectItem value="Mission">Mission school</SelectItem>
+                              <SelectItem value="Community">Community school</SelectItem>
                               <SelectItem value="Other">Other</SelectItem>
                             </>
                           )}
                         </SelectContent>
                       </Select>
-                      <p className="text-[9px] text-slate-500 italic">* Collected for Ministry of Education statistical purposes.</p>
+                      <p className={caption}>Collected for Ministry of Education statistical purposes.</p>
                     </div>
 
                     <div className="space-y-2 md:col-span-2">
-                      <Label htmlFor="location_type" className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">School Location Type</Label>
+                      <Label htmlFor="location_type" className={fieldLabel}>School location type</Label>
                       <Select
                         value={formData.location_type}
                         onValueChange={(value) =>
@@ -594,14 +599,14 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="Urban">Urban (Town / City)</SelectItem>
-                          <SelectItem value="Rural">Rural (Village / Remote Area)</SelectItem>
+                          <SelectItem value="Rural">Rural (Village / Remote area)</SelectItem>
                         </SelectContent>
                       </Select>
-                      <p className="text-[9px] text-slate-500 italic">* Used by the government to track teacher deployment and rural shortages.</p>
+                      <p className={caption}>Used by the government to track teacher deployment and rural shortages.</p>
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor="boarding_status" className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Boarding Status</Label>
+                      <Label htmlFor="boarding_status" className={fieldLabel}>Boarding status</Label>
                       <Select
                         value={formData.boarding_status}
                         onValueChange={(value) =>
@@ -609,18 +614,18 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
                         }
                       >
                         <SelectTrigger id="boarding_status" className="w-full">
-                          <SelectValue placeholder="Select" />
+                          <SelectValue placeholder="Select boarding status" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="Day">Day School Only</SelectItem>
-                          <SelectItem value="Both">Day and Boarding</SelectItem>
-                          <SelectItem value="Boarding">Boarding Only</SelectItem>
+                          <SelectItem value="Day">Day school only</SelectItem>
+                          <SelectItem value="Both">Day and boarding</SelectItem>
+                          <SelectItem value="Boarding">Boarding only</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor="gender_composition" className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Gender Composition</Label>
+                      <Label htmlFor="gender_composition" className={fieldLabel}>Gender composition</Label>
                       <Select
                         value={formData.gender_composition}
                         onValueChange={(value) =>
@@ -628,12 +633,12 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
                         }
                       >
                         <SelectTrigger id="gender_composition" className="w-full">
-                          <SelectValue placeholder="Select" />
+                          <SelectValue placeholder="Select composition" />
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="Co-educational">Co-educational</SelectItem>
-                          <SelectItem value="Girls only">Girls Only</SelectItem>
-                          <SelectItem value="Boys only">Boys Only</SelectItem>
+                          <SelectItem value="Girls only">Girls only</SelectItem>
+                          <SelectItem value="Boys only">Boys only</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
@@ -641,15 +646,15 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
                 </Card>
 
                 {/* CARD 2: Academic Period & Grading */}
-                <Card className="border border-slate-200 dark:border-slate-800 shadow-sm">
-                  <CardHeader className="pb-3 border-b border-slate-100 dark:border-slate-800/50">
-                    <CardTitle className="text-lg font-black text-slate-900 dark:text-white">Academic Calendar & Grading</CardTitle>
-                    <CardDescription className="text-xs text-slate-500 dark:text-slate-400">Active calendar period, assessment types, and nested test structures.</CardDescription>
+                <Card className={quietCard}>
+                  <CardHeader className="border-b border-[color:var(--sa-hairline)] pb-4">
+                    <CardTitle className="text-base font-medium text-[color:var(--sa-text)]">Academic calendar and grading</CardTitle>
+                    <CardDescription className="text-sm text-[color:var(--sa-text-3)]">Active calendar period, assessment types and nested test structures.</CardDescription>
                   </CardHeader>
-                  <CardContent className="pt-6 space-y-6">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <CardContent className="space-y-6 pt-5">
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                       <div className="space-y-2">
-                        <Label htmlFor="academic_year" className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Academic Year <span className="text-rose-500">*</span></Label>
+                        <Label htmlFor="academic_year" className={fieldLabel}>Academic year {requiredStar}</Label>
                         <Input
                           id="academic_year"
                           name="academic_year"
@@ -657,12 +662,14 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
                           disabled={isMinistryCalendarSynced}
                           onChange={handleInputChange}
                           placeholder="e.g. 2026"
-                          className={isMinistryCalendarSynced ? "bg-slate-50 dark:bg-slate-800 text-slate-500 cursor-not-allowed font-medium" : "font-medium"}
+                          className={isMinistryCalendarSynced
+                            ? "cursor-not-allowed border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] font-medium text-[color:var(--sa-text-3)]"
+                            : "font-medium"}
                         />
                       </div>
 
                       <div className="space-y-2">
-                        <Label htmlFor="current_term" className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Current Term <span className="text-rose-500">*</span></Label>
+                        <Label htmlFor="current_term" className={fieldLabel}>Current term {requiredStar}</Label>
                         {isMinistryCalendarSynced ? (
                           <Input
                             id="current_term"
@@ -670,7 +677,7 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
                             value={formData.current_term}
                             disabled
                             placeholder="e.g. Term 1"
-                            className="bg-slate-50 dark:bg-slate-800 text-slate-500 cursor-not-allowed font-medium"
+                            className="cursor-not-allowed border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] font-medium text-[color:var(--sa-text-3)]"
                           />
                         ) : (
                           <Select
@@ -689,49 +696,37 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
                         )}
                       </div>
 
-                      <div className={cn(
-                        "md:col-span-2 border p-3 rounded-lg flex items-start gap-2.5",
-                        isMinistryCalendarSynced
-                          ? "bg-blue-50/50 dark:bg-blue-900/10 border-blue-100 dark:border-blue-950"
-                          : "bg-amber-50/50 dark:bg-amber-900/10 border-amber-100 dark:border-amber-950"
-                      )}>
-                        <AlertCircle className={cn(
-                          "h-4 w-4 mt-0.5 shrink-0",
-                          isMinistryCalendarSynced ? "text-blue-600 dark:text-blue-400" : "text-amber-600 dark:text-amber-400"
-                        )} />
-                        <p className={cn(
-                          "text-xs font-medium",
-                          isMinistryCalendarSynced ? "text-blue-800 dark:text-blue-300" : "text-amber-800 dark:text-amber-300"
-                        )}>
+                      <div className="flex items-start gap-2.5 rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] p-3 md:col-span-2">
+                        <AlertCircle
+                          className={cn(
+                            "mt-0.5 h-4 w-4 shrink-0",
+                            isMinistryCalendarSynced ? "text-[color:var(--sa-accent-text)]" : "text-amber-600 dark:text-amber-400"
+                          )}
+                          strokeWidth={1.5}
+                        />
+                        <p className="text-xs text-[color:var(--sa-text-2)]">
                           {isMinistryCalendarSynced
-                            ? "Active Term and Academic Year are managed automatically by the Ministry of Education School Calendar. School administrators cannot modify these values directly."
-                            : "Ministry Calendar auto-sync is currently disabled by government policy. You can manually set your school's Academic Year and Active Term above."}
+                            ? "Active term and academic year are managed automatically by the Ministry of Education school calendar. School administrators cannot modify these values directly."
+                            : "Ministry calendar auto-sync is currently disabled by government policy. You can manually set your school's academic year and active term above."}
                         </p>
                       </div>
                     </div>
 
-                    <div className="space-y-2 border-t pt-4 border-slate-100 dark:border-slate-800/50">
-                      <Label className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Assessment/Exam Types</Label>
-                      <div className="flex flex-col gap-2">
-                        <div className="flex flex-wrap gap-2 mb-1">
-                          {['Mid Term', 'End of Term'].map((type, idx) => (
-                            <span 
-                              key={idx} 
-                              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs bg-indigo-50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 font-semibold"
-                            >
-                              {type}
-                            </span>
-                          ))}
-                        </div>
-                        <p className="text-xs text-slate-500">Assessment types are locked to the standard "Mid Term" and "End of Term" defaults.</p>
+                    <div className="space-y-2 border-t border-[color:var(--sa-hairline)] pt-5">
+                      <Label className={fieldLabel}>Assessment and exam types</Label>
+                      <div className="flex flex-wrap gap-2">
+                        {['Mid Term', 'End of Term'].map((type, idx) => (
+                          <span key={idx} className={chip}>{type}</span>
+                        ))}
                       </div>
+                      <p className={caption}>Assessment types are locked to the Mid Term and End of Term defaults.</p>
                     </div>
 
-                    <div className="space-y-4 border-t pt-4 border-slate-100 dark:border-slate-800/50">
-                      <div className="flex items-center justify-between">
+                    <div className="space-y-4 border-t border-[color:var(--sa-hairline)] pt-5">
+                      <div className="flex items-center justify-between gap-4">
                         <div className="space-y-0.5">
-                          <Label className="text-base font-bold text-slate-900 dark:text-white">Enable Nested Test Types</Label>
-                          <p className="text-xs text-slate-500">Record individual test scores (e.g. Test 1, Test 2, Test 3) under Mid Term or End of Term assessments.</p>
+                          <Label className={sectionLabel}>Enable nested test types</Label>
+                          <p className={caption}>Record individual test scores (e.g. Test 1, Test 2, Test 3) under Mid Term or End of Term assessments.</p>
                         </div>
                         <Switch
                           checked={formData.test_types_enabled}
@@ -741,10 +736,10 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
                         />
                       </div>
 
-                      <div className="flex items-center justify-between border-t pt-4 border-slate-100 dark:border-slate-800/50">
+                      <div className="flex items-center justify-between gap-4 border-t border-[color:var(--sa-hairline)] pt-4">
                         <div className="space-y-0.5">
-                          <Label className="text-base font-bold text-slate-900 dark:text-white">Simplified Assessment Mode</Label>
-                          <p className="text-xs text-slate-500">Hide Mid-Term and End-of-Term options. All entries are allocated directly into the active Term.</p>
+                          <Label className={sectionLabel}>Simplified assessment mode</Label>
+                          <p className={caption}>Hide mid-term and end-of-term options. All entries are allocated directly into the active term.</p>
                         </div>
                         <Switch
                           checked={formData.simplified_assessment_mode}
@@ -754,10 +749,10 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
                         />
                       </div>
 
-                      <div className="flex items-center justify-between border-t pt-4 border-slate-100 dark:border-slate-800/50">
+                      <div className="flex items-center justify-between gap-4 border-t border-[color:var(--sa-hairline)] pt-4">
                         <div className="space-y-0.5">
-                          <Label className="text-base font-bold text-slate-900 dark:text-white">Display Teacher Names on Report Card</Label>
-                          <p className="text-xs text-slate-500">Show the class teacher in the header and each subject teacher under their subject, formatted as first initial and last name (e.g. J. Doe).</p>
+                          <Label className={sectionLabel}>Display teacher names on report card</Label>
+                          <p className={caption}>Show the class teacher in the header and each subject teacher under their subject, formatted as first initial and last name (e.g. J. Doe).</p>
                         </div>
                         <Switch
                           checked={formData.show_teacher_on_report_card}
@@ -767,10 +762,10 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
                         />
                       </div>
 
-                      <div className="flex items-center justify-between border-t pt-4 border-slate-100 dark:border-slate-800/50">
+                      <div className="flex items-center justify-between gap-4 border-t border-[color:var(--sa-hairline)] pt-4">
                         <div className="space-y-0.5">
-                          <Label className="text-base font-bold text-slate-900 dark:text-white">Enable Tuckshop Management</Label>
-                          <p className="text-xs text-slate-500">Allow tracking sales, managing inventory, and assigning personnel to run the school tuckshop.</p>
+                          <Label className={sectionLabel}>Enable tuckshop management</Label>
+                          <p className={caption}>Allow tracking sales, managing inventory and assigning personnel to run the school tuckshop.</p>
                         </div>
                         <Switch
                           checked={formData.enable_tuckshop}
@@ -782,32 +777,31 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
                     </div>
 
                     {formData.test_types_enabled && (
-                      <div className="space-y-4 bg-slate-50 dark:bg-slate-900/30 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
-                        <Label className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Configure Active Test Types</Label>
-                        <div className="flex flex-col gap-2">
-                          <div className="flex flex-wrap gap-2 mb-2">
+                      <div className="space-y-4 rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] p-4">
+                        <Label className={sectionLabel}>Configure active test types</Label>
+                        <div className="flex flex-col gap-3">
+                          <div className="flex flex-wrap gap-2">
                             {(formData.test_types || []).map((type, idx) => (
-                              <span 
-                                key={idx} 
-                                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 border border-blue-200 dark:border-blue-800"
-                              >
+                              <span key={idx} className={chip}>
                                 {type}
                                 <button
                                   type="button"
                                   onClick={() => removeTestType(type)}
-                                  className="text-blue-500 hover:text-blue-900 dark:hover:text-blue-100 transition-colors"
+                                  className="text-[color:var(--sa-text-3)] sa-ease hover:text-[color:var(--sa-text)]"
                                 >
-                                  <X className="h-3.5 w-3.5" />
+                                  <X className="h-3.5 w-3.5" strokeWidth={1.5} />
                                 </button>
                               </span>
                             ))}
                             {(!formData.test_types || formData.test_types.length === 0) && (
-                              <span className="text-sm text-slate-500 italic">No custom test types defined (defaulting to Test 1, Test 2, Test 3)</span>
+                              <span className="text-xs text-[color:var(--sa-text-3)]">
+                                No custom test types defined. Defaults to Test 1, Test 2 and Test 3.
+                              </span>
                             )}
                           </div>
                           <div className="flex items-center gap-2">
                             <Input
-                              placeholder="e.g. Test 1, Test 2"
+                              placeholder="e.g. Test 1"
                               value={newTestType}
                               onChange={(e) => setNewTestType(e.target.value)}
                               onKeyDown={(e) => {
@@ -816,20 +810,20 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
                                     addTestType();
                                   }
                                 }}
-                              className="max-w-xs bg-white dark:bg-slate-950"
+                              className="max-w-xs"
                             />
-                            <Button type="button" onClick={addTestType} variant="secondary">Add</Button>
+                            <Button type="button" onClick={addTestType} variant="secondary" className="h-9">Add</Button>
                           </div>
-                          <p className="text-[11px] text-slate-500">Configure nested test types. These will appear as sub-selections in the Gradebook and render as columns on Report Cards.</p>
-                          
-                          <div className="pt-3 border-t border-slate-200 dark:border-slate-800/60 flex flex-col gap-1.5">
-                            <Label className="text-xs font-bold text-slate-700 dark:text-slate-300">Active Gradebook Test Type</Label>
+                          <p className={caption}>Configure nested test types. These appear as sub-selections in the gradebook and render as columns on report cards.</p>
+
+                          <div className="flex flex-col gap-1.5 border-t border-[color:var(--sa-hairline)] pt-3">
+                            <Label className={sectionLabel}>Active gradebook test type</Label>
                             <Select
                               value={formData.active_test_type || ((formData.test_types && formData.test_types.length > 0) ? formData.test_types[0] : 'Test 1')}
                               onValueChange={(value) => setFormData(prev => ({ ...prev, active_test_type: value }))}
                             >
-                              <SelectTrigger className="max-w-xs bg-white dark:bg-slate-950">
-                                <SelectValue placeholder="Select Active Test Type" />
+                              <SelectTrigger className="max-w-xs">
+                                <SelectValue placeholder="Select active test type" />
                               </SelectTrigger>
                               <SelectContent>
                                 {((formData.test_types && formData.test_types.length > 0) 
@@ -842,20 +836,20 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
                                 ))}
                               </SelectContent>
                             </Select>
-                            <p className="text-[11px] text-slate-500">Select which test type is active and default-selected when opening the Gradebook.</p>
+                            <p className={caption}>Select which test type is active and default-selected when opening the gradebook.</p>
                           </div>
                         </div>
                       </div>
                     )}
 
-                    <div className="space-y-4 border-t pt-4 border-slate-100 dark:border-slate-800/50">
+                    <div className="space-y-4 border-t border-[color:var(--sa-hairline)] pt-5">
                       <div className="flex flex-col gap-1.5">
-                        <Label className="text-xs font-bold text-slate-700 dark:text-slate-300">Final Score Calculation</Label>
+                        <Label className={sectionLabel}>Final score calculation</Label>
                         <Select
                           value={formData.final_score_mode}
                           onValueChange={(value) => setFormData(prev => ({ ...prev, final_score_mode: value }))}
                         >
-                          <SelectTrigger className="max-w-md bg-white dark:bg-slate-950">
+                          <SelectTrigger className="max-w-md">
                             <SelectValue placeholder="Select how the final score is calculated" />
                           </SelectTrigger>
                           <SelectContent>
@@ -863,9 +857,8 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
                             <SelectItem value="latest">Latest test only</SelectItem>
                           </SelectContent>
                         </Select>
-                        <p className="text-[11px] text-slate-500">
-                          Controls the subject final percentage, rankings and the Master Score Sheet. "Average"
-                          reflects every test sat; "Latest" uses only the most recently entered test.
+                        <p className={caption}>
+                          Controls the subject final percentage, rankings and the Master Score Sheet. Average reflects every test sat; latest uses only the most recently entered test.
                         </p>
                       </div>
                     </div>
@@ -873,21 +866,18 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
                 </Card>
 
                 {/* CARD 3: Compulsory Subjects */}
-                <Card className="border border-slate-200 dark:border-slate-800 shadow-sm">
-                  <CardHeader className="pb-3 border-b border-slate-100 dark:border-slate-800/50">
-                    <CardTitle className="text-lg font-black text-slate-900 dark:text-white">Compulsory Subjects</CardTitle>
-                    <CardDescription className="text-xs text-slate-500 dark:text-slate-400">Required core subjects for overall averages and point calculations.</CardDescription>
+                <Card className={quietCard}>
+                  <CardHeader className="border-b border-[color:var(--sa-hairline)] pb-4">
+                    <CardTitle className="text-base font-medium text-[color:var(--sa-text)]">Compulsory subjects</CardTitle>
+                    <CardDescription className="text-sm text-[color:var(--sa-text-3)]">Required core subjects for overall averages and point calculations.</CardDescription>
                   </CardHeader>
-                  <CardContent className="pt-6 space-y-6">
+                  <CardContent className="space-y-6 pt-5">
                     <div className="space-y-3">
-                      <Label className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Compulsory Subjects (Senior Secondary Points Calculation)</Label>
+                      <Label className={fieldLabel}>Compulsory subjects (senior secondary points calculation)</Label>
                       <div className="flex flex-col gap-2">
-                        <div className="flex flex-wrap gap-2 mb-2">
+                        <div className="flex flex-wrap gap-2">
                           {(formData.compulsory_subjects_secondary || []).map((subject, idx) => (
-                            <span 
-                              key={idx} 
-                              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs bg-indigo-50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800"
-                            >
+                            <span key={idx} className={chip}>
                               {subject}
                               <button
                                 type="button"
@@ -897,17 +887,17 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
                                     compulsory_subjects_secondary: prev.compulsory_subjects_secondary.filter(s => s !== subject)
                                   }));
                                 }}
-                                className="text-indigo-500 hover:text-indigo-900 dark:hover:text-indigo-100 transition-colors"
+                                className="text-[color:var(--sa-text-3)] sa-ease hover:text-[color:var(--sa-text)]"
                               >
-                                <X className="h-3.5 w-3.5" />
+                                <X className="h-3.5 w-3.5" strokeWidth={1.5} />
                               </button>
                             </span>
                           ))}
                           {(!formData.compulsory_subjects_secondary || formData.compulsory_subjects_secondary.length === 0) && (
-                            <span className="text-sm text-slate-500 italic">No secondary compulsory subjects configured (defaulting to English)</span>
+                            <span className="text-xs text-[color:var(--sa-text-3)]">No secondary compulsory subjects configured. Defaults to English.</span>
                           )}
                         </div>
-                        <div className="flex items-center gap-2 flex-wrap">
+                        <div className="flex flex-wrap items-center gap-2">
                           <Select
                             onValueChange={(value) => {
                               if (value && !formData.compulsory_subjects_secondary.includes(value)) {
@@ -918,8 +908,8 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
                               }
                             }}
                           >
-                            <SelectTrigger className="max-w-xs bg-white dark:bg-slate-950">
-                              <SelectValue placeholder="Select from school subjects..." />
+                            <SelectTrigger className="max-w-xs">
+                              <SelectValue placeholder="Select subject" />
                             </SelectTrigger>
                             <SelectContent>
                               {availableSubjects.map(sub => (
@@ -927,9 +917,9 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
                               ))}
                             </SelectContent>
                           </Select>
-                          <span className="text-slate-400 text-xs px-1">or</span>
+                          <span className="px-1 text-xs text-[color:var(--sa-text-3)]">or</span>
                           <Input
-                            placeholder="Type custom subject name..."
+                            placeholder="Custom subject"
                             value={newCompulsorySubjectSecondary}
                             onChange={(e) => setNewCompulsorySubjectSecondary(e.target.value)}
                             onKeyDown={(e) => {
@@ -960,23 +950,21 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
                               }
                             }} 
                             variant="secondary"
+                            className="h-9"
                           >
-                            Add Custom
+                            Add custom
                           </Button>
                         </div>
-                        <p className="text-xs text-slate-500">Configure secondary compulsory subjects. Default is English.</p>
+                        <p className={caption}>Configure secondary compulsory subjects. Default is English.</p>
                       </div>
                     </div>
 
-                    <div className="space-y-3 border-t pt-6 border-slate-100 dark:border-slate-800/50">
-                      <Label className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Compulsory Subjects (Primary Grade 5-7 Marks Calculation)</Label>
+                    <div className="space-y-3 border-t border-[color:var(--sa-hairline)] pt-5">
+                      <Label className={fieldLabel}>Compulsory subjects (primary Grade 5 to 7 marks calculation)</Label>
                       <div className="flex flex-col gap-2">
-                        <div className="flex flex-wrap gap-2 mb-2">
+                        <div className="flex flex-wrap gap-2">
                           {(formData.compulsory_subjects_primary || []).map((subject, idx) => (
-                            <span 
-                              key={idx} 
-                              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800"
-                            >
+                            <span key={idx} className={chip}>
                               {subject}
                               <button
                                 type="button"
@@ -986,17 +974,17 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
                                     compulsory_subjects_primary: prev.compulsory_subjects_primary.filter(s => s !== subject)
                                   }));
                                 }}
-                                className="text-emerald-500 hover:text-emerald-900 dark:hover:text-emerald-100 transition-colors"
+                                className="text-[color:var(--sa-text-3)] sa-ease hover:text-[color:var(--sa-text)]"
                               >
-                                <X className="h-3.5 w-3.5" />
+                                <X className="h-3.5 w-3.5" strokeWidth={1.5} />
                               </button>
                             </span>
                           ))}
                           {(!formData.compulsory_subjects_primary || formData.compulsory_subjects_primary.length === 0) && (
-                            <span className="text-sm text-slate-500 italic">No primary compulsory subjects configured (defaulting to Special Paper 1 & 2)</span>
+                            <span className="text-xs text-[color:var(--sa-text-3)]">No primary compulsory subjects configured. Defaults to Special Paper 1 and 2.</span>
                           )}
                         </div>
-                        <div className="flex items-center gap-2 flex-wrap">
+                        <div className="flex flex-wrap items-center gap-2">
                           <Select
                             onValueChange={(value) => {
                               if (value && !formData.compulsory_subjects_primary.includes(value)) {
@@ -1007,8 +995,8 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
                               }
                             }}
                           >
-                            <SelectTrigger className="max-w-xs bg-white dark:bg-slate-950">
-                              <SelectValue placeholder="Select from school subjects..." />
+                            <SelectTrigger className="max-w-xs">
+                              <SelectValue placeholder="Select subject" />
                             </SelectTrigger>
                             <SelectContent>
                               {availableSubjects.map(sub => (
@@ -1016,9 +1004,9 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
                               ))}
                             </SelectContent>
                           </Select>
-                          <span className="text-slate-400 text-xs px-1">or</span>
+                          <span className="px-1 text-xs text-[color:var(--sa-text-3)]">or</span>
                           <Input
-                            placeholder="Type custom subject name..."
+                            placeholder="Custom subject"
                             value={newCompulsorySubjectPrimary}
                             onChange={(e) => setNewCompulsorySubjectPrimary(e.target.value)}
                             onKeyDown={(e) => {
@@ -1049,25 +1037,26 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
                               }
                             }} 
                             variant="secondary"
+                            className="h-9"
                           >
-                            Add Custom
+                            Add custom
                           </Button>
                         </div>
-                        <p className="text-xs text-slate-500">Configure primary compulsory subjects. Default is Special Paper 1 & Special Paper 2.</p>
+                        <p className={caption}>Configure primary compulsory subjects. Default is Special Paper 1 and Special Paper 2.</p>
                       </div>
                     </div>
                   </CardContent>
                 </Card>
 
                 {/* CARD 4: School Administration */}
-                <Card className="border border-slate-200 dark:border-slate-800 shadow-sm">
-                  <CardHeader className="pb-3 border-b border-slate-100 dark:border-slate-800/50">
-                    <CardTitle className="text-lg font-black text-slate-900 dark:text-white">Administration</CardTitle>
-                    <CardDescription className="text-xs text-slate-500 dark:text-slate-400">Headteacher credentials appearing on official reports.</CardDescription>
+                <Card className={quietCard}>
+                  <CardHeader className="border-b border-[color:var(--sa-hairline)] pb-4">
+                    <CardTitle className="text-base font-medium text-[color:var(--sa-text)]">Administration</CardTitle>
+                    <CardDescription className="text-sm text-[color:var(--sa-text-3)]">Headteacher credentials appearing on official reports.</CardDescription>
                   </CardHeader>
-                  <CardContent className="pt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <CardContent className="grid grid-cols-1 gap-4 pt-5 md:grid-cols-2">
                     <div className="space-y-2">
-                      <Label htmlFor="headteacher_name" className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Headteacher Name <span className="text-rose-500">*</span></Label>
+                      <Label htmlFor="headteacher_name" className={fieldLabel}>Headteacher name {requiredStar}</Label>
                       <Input
                         id="headteacher_name"
                         name="headteacher_name"
@@ -1078,7 +1067,7 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor="headteacher_title" className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Headteacher Qualifications (Title)</Label>
+                      <Label htmlFor="headteacher_title" className={fieldLabel}>Headteacher qualifications (title)</Label>
                       <Input
                         id="headteacher_title"
                         name="headteacher_title"
@@ -1091,16 +1080,16 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
                 </Card>
 
                 {/* CARD 5: Contact & Location */}
-                <Card className="border border-slate-200 dark:border-slate-800 shadow-sm">
-                  <CardHeader className="pb-3 border-b border-slate-100 dark:border-slate-800/50">
-                    <CardTitle className="text-lg font-black text-slate-900 dark:text-white">Contact & Location</CardTitle>
-                    <CardDescription className="text-xs text-slate-500 dark:text-slate-400">Manage contact information and geographic region details.</CardDescription>
+                <Card className={quietCard}>
+                  <CardHeader className="border-b border-[color:var(--sa-hairline)] pb-4">
+                    <CardTitle className="text-base font-medium text-[color:var(--sa-text)]">Contact and location</CardTitle>
+                    <CardDescription className="text-sm text-[color:var(--sa-text-3)]">Contact information and geographic region details.</CardDescription>
                   </CardHeader>
-                  <CardContent className="pt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <CardContent className="grid grid-cols-1 gap-4 pt-5 md:grid-cols-2">
                     <div className="space-y-2">
-                      <Label htmlFor="email" className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Contact Email <span className="text-rose-500">*</span></Label>
+                      <Label htmlFor="email" className={fieldLabel}>Contact email {requiredStar}</Label>
                       <div className="relative">
-                        <Mail className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
+                        <Mail className={inputIcon} strokeWidth={1.5} />
                         <Input
                           id="email"
                           name="email"
@@ -1114,9 +1103,9 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor="phone" className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Phone Number <span className="text-rose-500">*</span></Label>
+                      <Label htmlFor="phone" className={fieldLabel}>Phone number {requiredStar}</Label>
                       <div className="relative">
-                        <Phone className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
+                        <Phone className={inputIcon} strokeWidth={1.5} />
                         <Input
                           id="phone"
                           name="phone"
@@ -1129,7 +1118,7 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor="country" className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Country</Label>
+                      <Label htmlFor="country" className={fieldLabel}>Country</Label>
                       <Select
                         value={formData.country}
                         onValueChange={(value) =>
@@ -1142,7 +1131,7 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
                         <SelectContent>
                           {isLoadingMeta ? (
                             <div className="p-2 flex justify-center">
-                              <Loader2 className="h-4 w-4 animate-spin text-slate-400" />
+                              <Loader2 className="h-4 w-4 animate-spin text-[color:var(--sa-text-3)]" />
                             </div>
                           ) : countries.length > 0 ? (
                             countries.map(country => (
@@ -1156,7 +1145,7 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor="province" className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Province <span className="text-rose-500">*</span></Label>
+                      <Label htmlFor="province" className={fieldLabel}>Province {requiredStar}</Label>
                       <Select
                         value={formData.province}
                         onValueChange={(value) =>
@@ -1164,7 +1153,7 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
                         }
                       >
                         <SelectTrigger id="province" className="w-full">
-                          <SelectValue placeholder="Select Province" />
+                          <SelectValue placeholder="Select province" />
                         </SelectTrigger>
                         <SelectContent>
                           {Object.keys(ZAMBIAN_REGIONS).map(province => (
@@ -1175,7 +1164,7 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor="district" className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">District <span className="text-rose-500">*</span></Label>
+                      <Label htmlFor="district" className={fieldLabel}>District {requiredStar}</Label>
                       <Select
                         value={formData.district}
                         onValueChange={(value) =>
@@ -1184,7 +1173,7 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
                         disabled={!formData.province}
                       >
                         <SelectTrigger id="district" className="w-full">
-                          <SelectValue placeholder="Select District" />
+                          <SelectValue placeholder="Select district" />
                         </SelectTrigger>
                         <SelectContent>
                           {formData.province && ZAMBIAN_REGIONS[formData.province as keyof typeof ZAMBIAN_REGIONS]?.map(district => (
@@ -1195,9 +1184,9 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor="website" className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Website</Label>
+                      <Label htmlFor="website" className={fieldLabel}>Website</Label>
                       <div className="relative">
-                        <Globe className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
+                        <Globe className={inputIcon} strokeWidth={1.5} />
                         <Input
                           id="website"
                           name="website"
@@ -1210,7 +1199,7 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
                     </div>
 
                     <div className="space-y-2 md:col-span-2">
-                      <Label htmlFor="address" className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Address</Label>
+                      <Label htmlFor="address" className={fieldLabel}>Address</Label>
                       <Input
                         id="address"
                         name="address"
@@ -1223,14 +1212,14 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
                 </Card>
 
                 {/* CARD 6: ICT & Data Support Personnel */}
-                <Card className="border border-slate-200 dark:border-slate-800 shadow-sm">
-                  <CardHeader className="pb-3 border-b border-slate-100 dark:border-slate-800/50">
-                    <CardTitle className="text-lg font-black text-slate-900 dark:text-white">Data / ICT Support Personnel</CardTitle>
-                    <CardDescription className="text-xs text-slate-500 dark:text-slate-400">Provide contact details for your school's designated Data or ICT Support Personnel. This information is mandatory before school features can be accessed, and will be displayed to teachers who need help with profile completeness.</CardDescription>
+                <Card className={quietCard}>
+                  <CardHeader className="border-b border-[color:var(--sa-hairline)] pb-4">
+                    <CardTitle className="text-base font-medium text-[color:var(--sa-text)]">Data and ICT support personnel</CardTitle>
+                    <CardDescription className="text-sm text-[color:var(--sa-text-3)]">Contact details for your school's designated data or ICT support personnel. This information is required before school features can be accessed, and is shown to teachers who need help with profile completeness.</CardDescription>
                   </CardHeader>
-                  <CardContent className="pt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <CardContent className="grid grid-cols-1 gap-4 pt-5 md:grid-cols-2">
                     <div className="space-y-2 md:col-span-2">
-                      <Label htmlFor="ict_name" className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Full Names <span className="text-rose-500">*</span></Label>
+                      <Label htmlFor="ict_name" className={fieldLabel}>Full names {requiredStar}</Label>
                       <Input
                         id="ict_name"
                         name="ict_name"
@@ -1242,9 +1231,9 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor="ict_email" className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Email Address <span className="text-rose-500">*</span></Label>
+                      <Label htmlFor="ict_email" className={fieldLabel}>Email address {requiredStar}</Label>
                       <div className="relative">
-                        <Mail className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
+                        <Mail className={inputIcon} strokeWidth={1.5} />
                         <Input
                           id="ict_email"
                           name="ict_email"
@@ -1259,9 +1248,9 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor="ict_phone" className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Phone Number (WhatsApp) <span className="text-rose-500">*</span></Label>
+                      <Label htmlFor="ict_phone" className={fieldLabel}>Phone number (WhatsApp) {requiredStar}</Label>
                       <div className="relative">
-                        <Phone className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
+                        <Phone className={inputIcon} strokeWidth={1.5} />
                         <Input
                           id="ict_phone"
                           name="ict_phone"
@@ -1280,62 +1269,62 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
               </form>
             </div>
 
-            <div className="space-y-6">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Appearance</CardTitle>
-                  <CardDescription>Customize interface theme</CardDescription>
+            <div className="space-y-4">
+              <Card className={quietCard}>
+                <CardHeader className="p-5 pb-3">
+                  <CardTitle className="text-base font-medium text-[color:var(--sa-text)]">Appearance</CardTitle>
+                  <CardDescription className="text-sm text-[color:var(--sa-text-3)]">Customize interface theme</CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="flex items-center justify-between">
+                <CardContent className="p-5 pt-0">
+                  <div className="flex items-center justify-between gap-4">
                     <div className="space-y-0.5">
-                      <Label className="text-base">Theme Mode</Label>
-                      <p className="text-sm text-slate-500">Switch between light and dark mode</p>
+                      <Label className="text-sm font-medium text-[color:var(--sa-text)]">Theme mode</Label>
+                      <p className="text-xs text-[color:var(--sa-text-3)]">Switch between light and dark mode</p>
                     </div>
                     <ThemeToggle />
                   </div>
                 </CardContent>
               </Card>
 
-              <Card>
-                <CardHeader>
-                  <CardTitle>Notifications</CardTitle>
-                  <CardDescription>System alerts and emails</CardDescription>
+              <Card className={quietCard}>
+                <CardHeader className="p-5 pb-3">
+                  <CardTitle className="text-base font-medium text-[color:var(--sa-text)]">Notifications</CardTitle>
+                  <CardDescription className="text-sm text-[color:var(--sa-text-3)]">System alerts and emails</CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="flex items-center justify-between">
+                <CardContent className="space-y-4 p-5 pt-0">
+                  <div className="flex items-center justify-between gap-4">
                     <div className="space-y-0.5">
-                      <Label className="text-base">Email Alerts</Label>
-                      <p className="text-sm text-slate-500">Receive daily summaries</p>
+                      <Label className="text-sm font-medium text-[color:var(--sa-text)]">Email alerts</Label>
+                      <p className="text-xs text-[color:var(--sa-text-3)]">Receive daily summaries</p>
                     </div>
                     <Switch defaultChecked />
                   </div>
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-4 border-t border-[color:var(--sa-hairline)] pt-4">
                     <div className="space-y-0.5">
-                      <Label className="text-base">System Notifications</Label>
-                      <p className="text-sm text-slate-500">In-app alerts for critical events</p>
+                      <Label className="text-sm font-medium text-[color:var(--sa-text)]">System notifications</Label>
+                      <p className="text-xs text-[color:var(--sa-text-3)]">In-app alerts for critical events</p>
                     </div>
                     <Switch defaultChecked />
                   </div>
                 </CardContent>
               </Card>
 
-              <Card>
-                <CardHeader>
-                  <CardTitle>Security</CardTitle>
-                  <CardDescription>Access control settings</CardDescription>
+              <Card className={quietCard}>
+                <CardHeader className="p-5 pb-3">
+                  <CardTitle className="text-base font-medium text-[color:var(--sa-text)]">Security</CardTitle>
+                  <CardDescription className="text-sm text-[color:var(--sa-text-3)]">Access control settings</CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="flex items-center justify-between">
+                <CardContent className="space-y-4 p-5 pt-0">
+                  <div className="flex items-center justify-between gap-4">
                     <div className="space-y-0.5">
-                      <Label className="text-base">Two-Factor Auth</Label>
-                      <p className="text-sm text-slate-500">Secure your account</p>
+                      <Label className="text-sm font-medium text-[color:var(--sa-text)]">Two-factor authentication</Label>
+                      <p className="text-xs text-[color:var(--sa-text-3)]">Secure your account</p>
                     </div>
                     <Switch />
                   </div>
-                  <Button variant="outline" className="w-full">
-                    <Shield className="mr-2 h-4 w-4" />
-                    Manage Access Logs
+                  <Button variant="outline" className="h-9 w-full text-sm font-medium shadow-none">
+                    <Shield className="mr-2 h-4 w-4" strokeWidth={1.5} />
+                    Manage access logs
                   </Button>
                 </CardContent>
               </Card>
@@ -1343,24 +1332,24 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
           </div>
         </TabsContent>
 
-        <TabsContent value="certification">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <TabsContent value="certification" className="mt-0">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
             {[
-              { id: 'logo_url', label: 'School Logo', required: true, description: 'Appears on headers and website' },
-              { id: 'signature_url', label: 'Headteacher Signature', required: true, description: 'Official digitized signature' },
-              { id: 'seal_url', label: 'Official School Seal', required: false, description: 'Used for report card authenticity' },
-              { id: 'coat_of_arms_url', label: 'Coat of Arms Logo', required: false, description: 'Appears on top right of report card' }
+              { id: 'logo_url', label: 'School logo', required: true, description: 'Appears on headers and website' },
+              { id: 'signature_url', label: 'Headteacher signature', required: true, description: 'Official digitized signature' },
+              { id: 'seal_url', label: 'Official school seal', required: false, description: 'Used for report card authenticity' },
+              { id: 'coat_of_arms_url', label: 'Coat of arms logo', required: false, description: 'Appears on top right of report card' }
             ].map((asset) => (
-              <Card key={asset.id} className="asset-upload-card overflow-hidden">
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-base">
-                    {asset.label} {asset.required && <span className="text-rose-500">*</span>}
+              <Card key={asset.id} className={quietCard}>
+                <CardHeader className="p-5 pb-3">
+                  <CardTitle className="text-base font-medium text-[color:var(--sa-text)]">
+                    {asset.label} {asset.required && requiredStar}
                   </CardTitle>
-                  <CardDescription className="text-xs">{asset.description}</CardDescription>
+                  <CardDescription className="text-xs text-[color:var(--sa-text-3)]">{asset.description}</CardDescription>
                 </CardHeader>
-                <CardContent>
-                  <div className="flex flex-col items-center gap-4">
-                    <div className="h-32 w-full bg-slate-50 dark:bg-slate-900 rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-800 flex items-center justify-center relative group">
+                <CardContent className="p-5 pt-0">
+                  <div className="flex flex-col items-center gap-3">
+                    <div className="relative group flex h-32 w-full items-center justify-center rounded-lg border border-dashed border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)]">
                       {(formData as any)[asset.id] ? (
                         <img
                           src={(formData as any)[asset.id]}
@@ -1368,20 +1357,20 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
                           className="max-h-full max-w-full object-contain p-2"
                         />
                       ) : (
-                        <div className="text-slate-300 flex flex-col items-center gap-2">
-                          <Building2 className="h-8 w-8 opacity-20" />
-                          <span className="text-[10px] font-bold uppercase tracking-widest opacity-40">No Image</span>
+                        <div className="flex flex-col items-center gap-1.5 text-[color:var(--sa-text-3)]">
+                          <Building2 className="h-5 w-5" strokeWidth={1.5} />
+                          <span className="text-xs">No image</span>
                         </div>
                       )}
 
-                      <div className="absolute inset-0 bg-slate-900/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center rounded-xl backdrop-blur-[2px]">
+                      <div className="sa-ease absolute inset-0 flex items-center justify-center rounded-lg bg-[color:var(--sa-page)]/80 opacity-0 group-hover:opacity-100">
                         <Button
                           variant="secondary"
                           size="sm"
-                          className="h-8 text-xs font-bold"
+                          className="h-8 text-xs font-medium"
                           onClick={() => document.getElementById(`upload-${asset.id}`)?.click()}
                         >
-                          Change Image
+                          Change image
                         </Button>
                       </div>
                     </div>
@@ -1423,7 +1412,7 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
                           setFormData(prev => ({ ...prev, [asset.id]: publicUrl }));
                           toast({ title: "Success", description: `${asset.label} uploaded temporarily. Save changes to finalise.` });
                         } catch (err: any) {
-                          toast({ title: "Upload Error", description: err.message, variant: "destructive" });
+                          toast({ title: "Upload error", description: err.message, variant: "destructive" });
                         } finally {
                           setIsSaving(false);
                         }
@@ -1434,7 +1423,7 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="text-rose-500 hover:text-rose-600 hover:bg-rose-50 h-7 text-[10px] font-bold uppercase"
+                        className="h-7 text-xs font-medium text-[color:var(--sa-negative)] hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-negative)]"
                         onClick={() => setFormData(prev => ({ ...prev, [asset.id]: '' }))}
                       >
                         Remove
@@ -1449,29 +1438,29 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
           </div>
         </TabsContent>
 
-        <TabsContent value="admins">
+        <TabsContent value="admins" className="mt-0">
           <AdminManagement />
         </TabsContent>
 
-        <TabsContent value="calendar">
-          <Card className="border border-slate-200 dark:border-slate-800 shadow-sm">
-            <CardHeader>
-              <CardTitle className="text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">
-                <Calendar className="h-5 w-5 text-indigo-600" />
-                Ministry School Calendar (2026 - 2030)
+        <TabsContent value="calendar" className="mt-0">
+          <Card className={quietCard}>
+            <CardHeader className="p-5 pb-4 sm:p-6 sm:pb-4">
+              <CardTitle className="flex items-center gap-2 text-base font-medium text-[color:var(--sa-text)]">
+                <Calendar className="h-4 w-4 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
+                Ministry school calendar (2026 to 2030)
               </CardTitle>
-              <CardDescription>
-                Official calendar issued by the Ministry of Education. Use this timeline to track term openings, closures, and holidays.
+              <CardDescription className="text-sm text-[color:var(--sa-text-3)]">
+                Official calendar issued by the Ministry of Education. Use this timeline to track term openings, closures and holidays.
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-8">
+            <CardContent className="space-y-8 p-5 sm:p-6">
               {/* Terms Timeline */}
               <div className="space-y-4">
-                <h3 className="text-sm font-black text-slate-400 uppercase tracking-wider">Official Term Timelines</h3>
+                <h3 className="text-sm font-medium text-[color:var(--sa-text-2)]">Official term timelines</h3>
                 {ministryCalendar.filter(item => item.type === 'Term').length === 0 ? (
-                  <div className="text-center py-6 text-sm text-slate-500 italic">No calendar terms seeded yet.</div>
+                  <div className="py-6 text-center text-sm text-[color:var(--sa-text-3)]">No calendar terms seeded yet.</div>
                 ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                     {ministryCalendar
                       .filter(item => item.type === 'Term')
                       .sort((a, b) => new Date(a.start_date).getTime() - new Date(b.start_date).getTime())
@@ -1483,43 +1472,42 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
                         return (
                           <div 
                             key={term.id || idx} 
-                            className={`p-5 rounded-xl border transition-all ${
-                              isCurrent 
-                                ? 'bg-indigo-50/40 dark:bg-indigo-950/20 border-indigo-200 dark:border-indigo-800/60 shadow-sm' 
-                                : 'bg-slate-50/50 dark:bg-slate-900/30 border-slate-100 dark:border-slate-800/40'
-                            }`}
+                            className={cn(
+                              "rounded-xl border border-[color:var(--sa-hairline)] p-4",
+                              isCurrent ? "bg-[color:var(--sa-card)]" : "bg-[color:var(--sa-raised)]"
+                            )}
                           >
-                            <div className="flex items-center justify-between mb-3">
-                              <span className="text-sm font-bold text-slate-800 dark:text-slate-200">{term.name} ({term.year})</span>
+                            <div className="mb-3 flex items-center justify-between gap-2">
+                              <span className="text-sm font-medium text-[color:var(--sa-text)]">{term.name} ({term.year})</span>
                               {isCurrent && (
-                                <Badge variant="default" className="bg-indigo-600 text-white font-bold text-[9px] uppercase tracking-wider py-0.5 px-2">Active</Badge>
+                                <span className="text-xs font-medium text-[color:var(--sa-accent-text)]">Current term</span>
                               )}
                             </div>
-                            <div className="space-y-2.5 text-xs">
-                              <div className="flex justify-between">
-                                <span className="text-slate-400">Opens</span>
-                                <span className="font-semibold text-slate-700 dark:text-slate-300">
+                            <div className="space-y-2 text-xs">
+                              <div className="flex justify-between gap-2">
+                                <span className="text-[color:var(--sa-text-3)]">Opens</span>
+                                <span className="font-medium tabular-nums text-[color:var(--sa-text)]">
                                   {new Date(term.start_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
                                 </span>
                               </div>
-                              <div className="flex justify-between">
-                                <span className="text-slate-400">Closes</span>
-                                <span className="font-semibold text-slate-700 dark:text-slate-300">
+                              <div className="flex justify-between gap-2">
+                                <span className="text-[color:var(--sa-text-3)]">Closes</span>
+                                <span className="font-medium tabular-nums text-[color:var(--sa-text)]">
                                   {new Date(term.end_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
                                 </span>
                               </div>
                               {term.midterm_begin && (
-                                <div className="border-t border-slate-200/50 dark:border-slate-800/50 pt-2.5 mt-2.5">
-                                  <span className="text-[10px] font-bold uppercase tracking-wide text-indigo-600 dark:text-indigo-400">Mid-Term Break</span>
-                                  <div className="flex justify-between mt-1 text-[11px]">
-                                    <span className="text-slate-400">Starts</span>
-                                    <span className="font-semibold text-slate-700 dark:text-slate-300">
+                                <div className="mt-2 border-t border-[color:var(--sa-hairline)] pt-2">
+                                  <span className="text-xs font-medium text-[color:var(--sa-accent-text)]">Mid-term break</span>
+                                  <div className="mt-1 flex justify-between gap-2">
+                                    <span className="text-[color:var(--sa-text-3)]">Starts</span>
+                                    <span className="font-medium tabular-nums text-[color:var(--sa-text)]">
                                       {new Date(term.midterm_begin).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
                                     </span>
                                   </div>
-                                  <div className="flex justify-between text-[11px] mt-0.5">
-                                    <span className="text-slate-400">Ends</span>
-                                    <span className="font-semibold text-slate-700 dark:text-slate-300">
+                                  <div className="mt-0.5 flex justify-between gap-2">
+                                    <span className="text-[color:var(--sa-text-3)]">Ends</span>
+                                    <span className="font-medium tabular-nums text-[color:var(--sa-text)]">
                                       {new Date(term.midterm_end).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
                                     </span>
                                   </div>
@@ -1534,19 +1522,19 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
               </div>
 
               {/* Public Holidays */}
-              <div className="space-y-4 border-t border-slate-100 dark:border-slate-800/60 pt-6">
-                <h3 className="text-sm font-black text-slate-400 uppercase tracking-wider">National Public Holidays</h3>
+              <div className="space-y-4 border-t border-[color:var(--sa-hairline)] pt-6">
+                <h3 className="text-sm font-medium text-[color:var(--sa-text-2)]">National public holidays</h3>
                 {ministryCalendar.filter(item => item.type === 'Holiday').length === 0 ? (
-                  <div className="text-center py-6 text-sm text-slate-500 italic">No public holidays seeded yet.</div>
+                  <div className="py-6 text-center text-sm text-[color:var(--sa-text-3)]">No public holidays seeded yet.</div>
                 ) : (
-                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
                     {ministryCalendar
                       .filter(item => item.type === 'Holiday')
                       .sort((a, b) => new Date(a.start_date).getTime() - new Date(b.start_date).getTime())
                       .map((holiday, idx) => (
-                        <div key={holiday.id || idx} className="p-3.5 bg-slate-50 dark:bg-slate-900/30 border border-slate-100 dark:border-slate-800/40 rounded-xl text-center">
-                          <p className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">{holiday.name}</p>
-                          <p className="text-[10px] text-slate-500 mt-1 font-semibold">
+                        <div key={holiday.id || idx} className="rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] p-3">
+                          <p className="truncate text-sm font-medium text-[color:var(--sa-text)]">{holiday.name}</p>
+                          <p className="mt-1 text-xs tabular-nums text-[color:var(--sa-text-3)]">
                             {new Date(holiday.start_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
                           </p>
                         </div>

@@ -32,7 +32,6 @@ import { useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Badge } from "@/components/ui/badge";
 import {
     Dialog,
     DialogContent,
@@ -69,6 +68,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { supabase } from '@/lib/supabase';
 import { syncFetch } from '@/lib/syncService';
 import { ReportCardContent } from '@/components/shared/ReportCardContent';
+import { cn } from '@/lib/utils';
 
 interface Class {
     id: string;
@@ -80,6 +80,19 @@ interface Student {
     full_name: string;
     student_number: string;
 }
+
+const quietCard = "rounded-xl border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-none";
+const quietDialog = "border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-[0_8px_24px_rgba(0,0,0,0.08)]";
+const fieldLabel = "text-sm font-normal text-[color:var(--sa-text-2)]";
+const caption = "text-xs text-[color:var(--sa-text-3)]";
+const primaryBtn = "h-9 bg-[color:var(--sa-accent)] font-medium text-white shadow-none hover:bg-[color:var(--sa-accent)]/90 sa-ease";
+const outlineBtn = "h-9 border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] font-medium text-[color:var(--sa-text)] shadow-none hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-text)] sa-ease";
+const smallPrimaryBtn = "h-8 text-xs bg-[color:var(--sa-accent)] font-medium text-white shadow-none hover:bg-[color:var(--sa-accent)]/90 sa-ease";
+const smallOutlineBtn = "h-8 text-xs border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] font-medium text-[color:var(--sa-text)] shadow-none hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-text)] sa-ease";
+const th = "h-9 px-4 text-xs font-medium text-[color:var(--sa-text-3)]";
+const td = "px-4 py-2.5 text-sm";
+const statusText = "inline-flex items-center gap-1.5 text-xs font-medium text-[color:var(--sa-text-2)]";
+const quietChip = "inline-flex items-center rounded-md border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] px-2 py-0.5 text-xs text-[color:var(--sa-text-2)]";
 
 export default function ResultPrinter() {
     const navigate = useNavigate();
@@ -172,13 +185,13 @@ export default function ResultPrinter() {
                 const data = await res.json();
                 setPrecomputeStatus(data);
                 toast({
-                    title: "Next Priority Set ⚡",
-                    description: "Your school has been moved to #1 Next in line and will be calculated and compiled next!",
+                    title: "Next priority set",
+                    description: "Your school has been moved to #1 next in line and will be calculated and compiled next.",
                 });
             }
         } catch (err) {
             toast({
-                title: "Priority Request Failed",
+                title: "Priority request failed",
                 description: "Unable to prioritize at this moment.",
                 variant: "destructive"
             });
@@ -479,7 +492,7 @@ export default function ResultPrinter() {
 
     const handleDownloadCompiledPdf = async () => {
         if (!filters.classId || !filters.term || !filters.academicYear) {
-            toast({ title: "Incomplete Selection", description: "Please select Class, Term and Year.", variant: "destructive" });
+            toast({ title: "Incomplete selection", description: "Please select class, term and year.", variant: "destructive" });
             return;
         }
 
@@ -531,12 +544,12 @@ export default function ResultPrinter() {
             document.body.removeChild(a);
 
             toast({
-                title: "PDF Ready & Downloaded ⚡",
+                title: "PDF ready and downloaded",
                 description: "Pre-compiled report card PDF downloaded successfully with zero browser preview delays.",
             });
         } catch (err: any) {
             toast({
-                title: "PDF Download Error",
+                title: "PDF download error",
                 description: err.message || "Failed to download pre-built PDF.",
                 variant: "destructive"
             });
@@ -547,12 +560,12 @@ export default function ResultPrinter() {
 
     const handleDownloadAllClassesZip = async () => {
         if (!filters.term || !filters.academicYear) {
-            toast({ title: "Incomplete Selection", description: "Please select Term and Year.", variant: "destructive" });
+            toast({ title: "Incomplete selection", description: "Please select term and year.", variant: "destructive" });
             return;
         }
 
         if (readyClassesInTerm.length === 0) {
-            toast({ title: "No PDFs Ready", description: "PDFs for this term are still being compiled.", variant: "destructive" });
+            toast({ title: "No PDFs ready", description: "PDFs for this term are still being compiled.", variant: "destructive" });
             return;
         }
 
@@ -593,12 +606,12 @@ export default function ResultPrinter() {
             document.body.removeChild(a);
 
             toast({
-                title: "Zipped Folder Downloaded 📦⚡",
+                title: "Zipped folder downloaded",
                 description: `Successfully downloaded ZIP containing ${readyClassesInTerm.length} class report card PDFs.`,
             });
         } catch (err: any) {
             toast({
-                title: "ZIP Download Error",
+                title: "ZIP download error",
                 description: err.message || "Failed to download zipped folder.",
                 variant: "destructive"
             });
@@ -646,7 +659,7 @@ export default function ResultPrinter() {
             document.body.removeChild(a);
         } catch (err: any) {
             toast({
-                title: "PDF Download Error",
+                title: "PDF download error",
                 description: err.message || "Failed to download class PDF.",
                 variant: "destructive"
             });
@@ -683,60 +696,59 @@ export default function ResultPrinter() {
             {/* Loading Blocker Layer: Does not give user a chance to click any button while waiting for calculation data to display */}
             {isWaitingForCalculationData && (
                 <div
-                    className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-white/85 dark:bg-slate-950/85 backdrop-blur-md rounded-2xl p-6 select-none cursor-wait transition-all duration-300 pointer-events-auto"
+                    className="absolute inset-0 z-50 flex select-none cursor-wait flex-col items-center justify-center rounded-xl bg-[color:var(--sa-page)]/85 p-6 pointer-events-auto"
                     onClick={(e) => { e.stopPropagation(); e.preventDefault(); }}
                     onMouseDown={(e) => { e.stopPropagation(); e.preventDefault(); }}
                     onTouchStart={(e) => { e.stopPropagation(); e.preventDefault(); }}
                     aria-busy="true"
                     aria-live="polite"
                 >
-                    <div className="flex flex-col items-center max-w-md w-full mx-auto p-8 rounded-2xl bg-white/95 dark:bg-slate-900/95 border border-slate-200/90 dark:border-slate-800 shadow-2xl space-y-5 animate-in fade-in zoom-in-95 duration-200">
-                        <div className="relative flex items-center justify-center">
-                            <div className="h-16 w-16 rounded-2xl bg-gradient-to-tr from-indigo-500/15 via-blue-500/20 to-indigo-600/25 dark:from-indigo-950/70 dark:to-blue-900/60 border border-indigo-200 dark:border-indigo-800 flex items-center justify-center shadow-inner">
-                                <Gauge className="h-8 w-8 text-indigo-600 dark:text-indigo-400 animate-pulse" />
-                            </div>
-                            <div className="absolute -top-1.5 -right-1.5 p-1 bg-white dark:bg-slate-900 rounded-full shadow-sm border border-slate-200 dark:border-slate-700">
-                                <Loader2 className="h-4 w-4 text-indigo-600 animate-spin" />
-                            </div>
+                    <div className="mx-auto flex w-full max-w-md flex-col items-center space-y-5 rounded-xl border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] p-8 shadow-[0_8px_24px_rgba(0,0,0,0.08)]">
+                        <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)]">
+                            {isPrioritizing ? (
+                                <Loader2 className="h-5 w-5 animate-spin text-[color:var(--sa-accent-text)]" strokeWidth={1.5} />
+                            ) : (
+                                <Gauge className="h-5 w-5 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
+                            )}
                         </div>
 
                         <div className="space-y-1.5 text-center">
-                            <h3 className="text-lg font-black text-slate-900 dark:text-white tracking-tight">
+                            <h3 className="text-lg font-medium text-[color:var(--sa-text)]">
                                 {isPrioritizing
-                                    ? "Prioritizing School Calculation…"
-                                    : "Loading Calculation Data…"}
+                                    ? "Prioritizing school calculation"
+                                    : "Loading calculation data"}
                             </h3>
-                            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed max-w-xs mx-auto">
+                            <p className="mx-auto max-w-xs text-xs leading-relaxed text-[color:var(--sa-text-3)]">
                                 {isPrioritizing
-                                    ? "Setting school as #1 priority and recalculating schedule metrics. Please wait…"
+                                    ? "Setting school as #1 priority and recalculating schedule metrics. Please wait."
                                     : "Retrieving real-time pre-computation status, subject scores, and queue metrics across all classes."}
                             </p>
                         </div>
 
                         {statusFetchError ? (
                             <div className="w-full space-y-3">
-                                <div className="p-3 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900 rounded-xl text-xs text-red-700 dark:text-red-300 flex items-center gap-2">
-                                    <AlertCircle className="h-4 w-4 shrink-0 text-red-600" />
+                                <div className="flex items-center gap-2 rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] p-3 text-xs text-[color:var(--sa-negative)]">
+                                    <AlertCircle className="h-4 w-4 shrink-0 text-[color:var(--sa-negative)]" strokeWidth={1.5} />
                                     <span>{statusFetchError}</span>
                                 </div>
                                 <Button
                                     size="sm"
                                     onClick={() => fetchPrecomputeStatus(true)}
-                                    className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs"
+                                    className={cn(primaryBtn, "w-full")}
                                 >
-                                    <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
-                                    Retry Connection
+                                    <RefreshCw className="h-4 w-4" strokeWidth={1.5} />
+                                    Retry connection
                                 </Button>
                             </div>
                         ) : (
                             <>
-                                <div className="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden p-0.5">
-                                    <div className="h-full bg-gradient-to-r from-indigo-500 via-blue-500 to-indigo-600 rounded-full w-2/3 animate-pulse" />
+                                <div className="h-1.5 w-full overflow-hidden rounded-full bg-[color:var(--sa-raised)]">
+                                    <div className="h-full w-2/3 rounded-full bg-[color:var(--sa-accent)]" />
                                 </div>
 
-                                <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-100 dark:border-indigo-900/60 text-[11px] font-bold text-indigo-700 dark:text-indigo-300">
-                                    <Loader2 className="h-3.5 w-3.5 animate-spin text-indigo-600 dark:text-indigo-400" />
-                                    <span>Please wait, preparing calculations…</span>
+                                <div className="inline-flex items-center gap-2 rounded-md border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] px-3 py-1.5 text-xs text-[color:var(--sa-text-2)]">
+                                    <Loader2 className="h-4 w-4 animate-spin text-[color:var(--sa-accent-text)]" strokeWidth={1.5} />
+                                    <span>Preparing calculations</span>
                                 </div>
                             </>
                         )}
@@ -748,46 +760,45 @@ export default function ResultPrinter() {
             {viewMode === 'progress' && (
                 <div className="space-y-6 print:hidden">
                     {/* Hero Header */}
-                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-gradient-to-r from-indigo-50/80 via-blue-50/50 to-white dark:from-slate-900 dark:via-slate-800/80 dark:to-slate-900 p-6 rounded-2xl border border-indigo-100 dark:border-slate-700/80 shadow-sm">
-                        <div className="flex items-start gap-4">
-                            <div className="p-3 bg-indigo-600 rounded-xl text-white shadow-md shadow-indigo-200 dark:shadow-none flex-shrink-0">
-                                <Gauge className="h-7 w-7" />
-                            </div>
-                            <div>
-                                <div className="flex items-center gap-2.5 flex-wrap">
-                                    <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
-                                        Report Card Calculation Progress
-                                    </h2>
-                                    {precomputeStatus?.comboError ? (
-                                        <Badge className="bg-red-100 text-red-800 border-red-300 dark:bg-red-950 dark:text-red-300 font-bold px-2.5 py-0.5">
-                                            <AlertCircle className="h-3.5 w-3.5 mr-1 text-red-600" /> Calculation Error
-                                        </Badge>
-                                    ) : precomputeStatus?.isCompleted ? (
-                                        <Badge className="bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-950 dark:text-emerald-300 font-bold px-2.5 py-0.5">
-                                            <CheckCircle2 className="h-3.5 w-3.5 mr-1 text-emerald-600" /> All Classes Ready
-                                        </Badge>
-                                    ) : precomputeStatus?.isCurrentlyCalculating ? (
-                                        <Badge className="bg-blue-100 text-blue-800 border-blue-300 dark:bg-blue-950 dark:text-blue-300 font-bold px-2.5 py-0.5 animate-pulse">
-                                            <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin text-blue-600" /> Calculating Now
-                                        </Badge>
-                                    ) : (
-                                        <Badge className="bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-950 dark:text-amber-300 font-bold px-2.5 py-0.5">
-                                            <Clock className="h-3.5 w-3.5 mr-1 text-amber-600" /> In Queue
-                                        </Badge>
-                                    )}
-                                </div>
-                                <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
-                                    Background pre-computation across all terms for <span className="font-semibold text-slate-800 dark:text-slate-200">{precomputeStatus?.schoolName || 'your school'}</span>
-                                </p>
-                                {precomputeStatus?.comboError && (
-                                    <p className="text-xs text-red-600 dark:text-red-400 mt-1 max-w-xl">
-                                        Unable to read submitted grades: {precomputeStatus.comboError}
-                                    </p>
+                    <div className="flex flex-col justify-between gap-4 border-b border-[color:var(--sa-hairline)] pb-4 lg:flex-row lg:items-center">
+                        <div>
+                            <div className="flex flex-wrap items-center gap-2.5">
+                                <h2 className="sa-register-rule inline-block text-2xl font-medium text-[color:var(--sa-text)]">
+                                    Report card calculation progress
+                                </h2>
+                                {precomputeStatus?.comboError ? (
+                                    <span className={cn(statusText, "text-[color:var(--sa-negative)]")}>
+                                        <span className="h-1.5 w-1.5 rounded-full bg-[color:var(--sa-negative)]" />
+                                        Calculation error
+                                    </span>
+                                ) : precomputeStatus?.isCompleted ? (
+                                    <span className={cn(statusText, "text-[color:var(--sa-positive)]")}>
+                                        <span className="h-1.5 w-1.5 rounded-full bg-[color:var(--sa-positive)]" />
+                                        All classes ready
+                                    </span>
+                                ) : precomputeStatus?.isCurrentlyCalculating ? (
+                                    <span className={cn(statusText, "text-[color:var(--sa-accent-text)]")}>
+                                        <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
+                                        Calculating now
+                                    </span>
+                                ) : (
+                                    <span className={statusText}>
+                                        <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                                        In queue
+                                    </span>
                                 )}
                             </div>
+                            <p className="mt-2 text-sm text-[color:var(--sa-text-2)]">
+                                Background pre-computation across all terms for <span className="font-medium text-[color:var(--sa-text)]">{precomputeStatus?.schoolName || 'your school'}</span>
+                            </p>
+                            {precomputeStatus?.comboError && (
+                                <p className="mt-1 max-w-xl text-xs text-[color:var(--sa-negative)]">
+                                    Unable to read submitted grades: {precomputeStatus.comboError}
+                                </p>
+                            )}
                         </div>
 
-                        <div className="flex items-center gap-2.5 flex-wrap self-start lg:self-center">
+                        <div className="flex flex-wrap items-center gap-2 self-start lg:self-center">
                             {/* Button to review real-time progress & PDF build progress of the active school */}
                             {(() => {
                                 const active = precomputeStatus?.activeSchoolMetrics;
@@ -805,36 +816,37 @@ export default function ResultPrinter() {
                                         variant="outline"
                                         onClick={() => setIsActiveModalOpen(true)}
                                         disabled={isWaitingForCalculationData}
-                                        className="border-indigo-300 bg-indigo-50/80 hover:bg-indigo-100 text-indigo-950 dark:border-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-200 font-bold text-xs shadow-sm h-auto py-1.5 px-3 transition-all flex items-center gap-2"
+                                        className={cn(outlineBtn, "h-auto gap-2 px-3 py-1.5")}
                                         title="Click to review live calculation and PDF build progress"
                                     >
-                                        <Activity className={`h-4 w-4 shrink-0 ${isCalculating || isBuildingPdf ? 'text-indigo-600 animate-pulse' : 'text-slate-400'}`} />
-                                        <div className="flex items-center gap-2 flex-wrap text-left">
-                                            <span className="font-extrabold text-slate-800 dark:text-slate-100">
-                                                {activeName ? `Active: ${activeName}` : 'Review Active School Progress'}
+                                        <Activity className={cn("h-4 w-4 shrink-0", isCalculating || isBuildingPdf ? "text-[color:var(--sa-accent-text)]" : "text-[color:var(--sa-text-3)]")} strokeWidth={1.5} />
+                                        <div className="flex flex-wrap items-center gap-2 text-left">
+                                            <span className="text-xs font-medium text-[color:var(--sa-text)]">
+                                                {activeName ? `Active: ${activeName}` : 'Review active school progress'}
                                             </span>
 
                                             {isCalculating && (
-                                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 dark:bg-blue-900/60 dark:text-blue-200 text-[11px] font-semibold">
-                                                    <Loader2 className="h-3 w-3 animate-spin text-blue-600 shrink-0" />
+                                                <span className="inline-flex items-center gap-1 rounded-md bg-[color:var(--sa-raised)] px-1.5 py-0.5 text-xs font-medium tabular-nums text-[color:var(--sa-accent-text)]">
+                                                    <Loader2 className="h-3 w-3 shrink-0 animate-spin" strokeWidth={1.5} />
                                                     Calc: {calcPct}%
                                                 </span>
                                             )}
 
                                             {(pdfTotal > 0 || isBuildingPdf) && (
-                                                <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-semibold ${
+                                                <span className={cn(
+                                                    "inline-flex items-center gap-1 rounded-md bg-[color:var(--sa-raised)] px-1.5 py-0.5 text-xs font-medium tabular-nums",
                                                     isBuildingPdf
-                                                        ? 'bg-purple-100 text-purple-900 dark:bg-purple-900/70 dark:text-purple-200 border border-purple-300 dark:border-purple-700 animate-pulse'
+                                                        ? 'text-[color:var(--sa-accent-text)]'
                                                         : isPdfDone
-                                                        ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200'
-                                                        : 'bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300'
-                                                }`}>
+                                                        ? 'text-[color:var(--sa-positive)]'
+                                                        : 'text-[color:var(--sa-text-2)]'
+                                                )}>
                                                     {isBuildingPdf ? (
-                                                        <Loader2 className="h-3 w-3 animate-spin text-purple-600 shrink-0" />
+                                                        <Loader2 className="h-3 w-3 shrink-0 animate-spin" strokeWidth={1.5} />
                                                     ) : isPdfDone ? (
-                                                        <Check className="h-3 w-3 text-emerald-600 shrink-0" />
+                                                        <Check className="h-3 w-3 shrink-0" strokeWidth={1.5} />
                                                     ) : (
-                                                        <FileText className="h-3 w-3 text-purple-600 shrink-0" />
+                                                        <FileText className="h-3 w-3 shrink-0" strokeWidth={1.5} />
                                                     )}
                                                     PDF: {pdfBuilt}/{pdfTotal} ({pdfPct}%)
                                                 </span>
@@ -846,23 +858,23 @@ export default function ResultPrinter() {
 
                             {/* Option to Set Next Priority for this School */}
                             {precomputeStatus?.isPriorityQueued || precomputeStatus?.isNextPriority ? (
-                                <div className="flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 text-amber-800 border border-amber-200 rounded-lg text-xs font-bold dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800 shadow-sm">
-                                    <Zap className="h-3.5 w-3.5 text-amber-600 fill-current" />
-                                    Next in Line (#1 Priority)
+                                <div className="flex items-center gap-1.5 rounded-md border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] px-3 py-1.5 text-xs font-medium text-[color:var(--sa-text-2)]">
+                                    <Zap className="h-4 w-4 text-amber-500" strokeWidth={1.5} />
+                                    Next in line (#1 priority)
                                 </div>
                             ) : (
                                 <Button
                                     onClick={handlePrioritize}
                                     disabled={isWaitingForCalculationData || isPrioritizing || precomputeStatus?.isCurrentlyCalculating || isAllPdfsReady}
-                                    className="bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs shadow-sm h-9 flex items-center gap-1.5"
+                                    className={cn(outlineBtn, "gap-1.5")}
                                     title="Set your school as #1 Next in the calculation and PDF build queue"
                                 >
                                     {isPrioritizing ? (
-                                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                        <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
                                     ) : (
-                                        <Zap className="h-3.5 w-3.5 fill-current" />
+                                        <Zap className="h-4 w-4 text-amber-500" strokeWidth={1.5} />
                                     )}
-                                    Set Next Priority ⚡
+                                    Set next priority
                                 </Button>
                             )}
 
@@ -872,120 +884,103 @@ export default function ResultPrinter() {
                                     variant="default"
                                     onClick={() => setViewMode('printer')}
                                     disabled={isWaitingForCalculationData}
-                                    className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm h-9 flex items-center gap-1.5"
+                                    className={cn(primaryBtn, "gap-1.5 px-4")}
                                 >
-                                    Continue to Print
-                                    <ArrowRight className="h-3.5 w-3.5 ml-1.5" />
+                                    Continue to print
+                                    <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
                                 </Button>
                             )}
                         </div>
                     </div>
 
                     {/* 4 KPI Cards */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                         {/* 1: Calculated Classes */}
-                        <Card className="border-slate-200/80 shadow-sm hover:shadow-md transition-shadow">
-                            <CardContent className="p-5 flex items-center justify-between">
-                                <div>
-                                    <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Classes Calculated</p>
-                                    <p className="text-2xl font-black text-slate-900 dark:text-white mt-1">
-                                        {precomputeStatus?.calculatedClasses ?? 0} <span className="text-sm font-semibold text-slate-400">/ {precomputeStatus?.totalClasses ?? 0}</span>
-                                    </p>
-                                    <p className="text-xs text-emerald-600 dark:text-emerald-400 font-semibold mt-1">
-                                        {precomputeStatus?.progressPercentage ?? 0}% pre-computed
-                                    </p>
+                        <Card className={quietCard}>
+                            <CardContent className="p-5">
+                                <div className="flex items-start justify-between gap-3">
+                                    <p className="text-xs font-medium text-[color:var(--sa-text-3)]">Classes calculated</p>
+                                    <CheckCheck className="h-4 w-4 shrink-0 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
                                 </div>
-                                <div className="h-12 w-12 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-                                    <CheckCheck className="h-6 w-6" />
-                                </div>
+                                <p className="mt-2 text-2xl font-medium leading-none tabular-nums text-[color:var(--sa-text)]">
+                                    {precomputeStatus?.calculatedClasses ?? 0} <span className="text-sm font-normal text-[color:var(--sa-text-3)]">/ {precomputeStatus?.totalClasses ?? 0}</span>
+                                </p>
+                                <p className="mt-3 text-xs tabular-nums text-[color:var(--sa-positive)]">
+                                    {precomputeStatus?.progressPercentage ?? 0}% pre-computed
+                                </p>
                             </CardContent>
                         </Card>
 
                         {/* 2: Classes Remaining */}
-                        <Card className="border-slate-200/80 shadow-sm hover:shadow-md transition-shadow">
-                            <CardContent className="p-5 flex items-center justify-between">
-                                <div>
-                                    <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Classes Remaining</p>
-                                    <p className="text-2xl font-black text-slate-900 dark:text-white mt-1">
-                                        {precomputeStatus?.remainingClasses ?? 0}
-                                    </p>
-                                    <p className="text-xs text-slate-500 mt-1">
-                                        {(precomputeStatus?.remainingClasses ?? 0) === 0 ? "Zero classes pending" : "Pending calculation"}
-                                    </p>
+                        <Card className={quietCard}>
+                            <CardContent className="p-5">
+                                <div className="flex items-start justify-between gap-3">
+                                    <p className="text-xs font-medium text-[color:var(--sa-text-3)]">Classes remaining</p>
+                                    <Clock className="h-4 w-4 shrink-0 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
                                 </div>
-                                <div className="h-12 w-12 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:blue-400 flex items-center justify-center">
-                                    <Clock className="h-6 w-6" />
-                                </div>
+                                <p className="mt-2 text-2xl font-medium leading-none tabular-nums text-[color:var(--sa-text)]">
+                                    {precomputeStatus?.remainingClasses ?? 0}
+                                </p>
+                                <p className="mt-3 text-xs text-[color:var(--sa-text-3)]">
+                                    {(precomputeStatus?.remainingClasses ?? 0) === 0 ? "Zero classes pending" : "Pending calculation"}
+                                </p>
                             </CardContent>
                         </Card>
 
                         {/* 3: Est. Completion Time */}
-                        <Card className="border-slate-200/80 shadow-sm hover:shadow-md transition-shadow">
-                            <CardContent className="p-5 flex items-center justify-between">
-                                <div>
-                                    <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Est. Completion Time</p>
-                                    <p className="text-2xl font-black text-slate-900 dark:text-white mt-1">
-                                        {precomputeStatus?.estimatedTimeText || "Calculating…"}
-                                    </p>
-                                    <p className="text-xs text-slate-500 mt-1">
-                                        {precomputeStatus?.isCompleted ? "Instant export ready" : "Automated background calculation"}
-                                    </p>
+                        <Card className={quietCard}>
+                            <CardContent className="p-5">
+                                <div className="flex items-start justify-between gap-3">
+                                    <p className="text-xs font-medium text-[color:var(--sa-text-3)]">Est. completion time</p>
+                                    <Hourglass className="h-4 w-4 shrink-0 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
                                 </div>
-                                <div className="h-12 w-12 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
-                                    <Hourglass className="h-6 w-6" />
-                                </div>
+                                <p className="mt-2 text-2xl font-medium leading-tight tabular-nums text-[color:var(--sa-text)]">
+                                    {precomputeStatus?.estimatedTimeText || "Calculating…"}
+                                </p>
+                                <p className="mt-3 text-xs text-[color:var(--sa-text-3)]">
+                                    {precomputeStatus?.isCompleted ? "Instant export ready" : "Automated background calculation"}
+                                </p>
                             </CardContent>
                         </Card>
 
                         {/* 4: Queue Status */}
-                        <Card className="border-slate-200/80 shadow-sm hover:shadow-md transition-shadow">
-                            <CardContent className="p-5 flex items-center justify-between">
-                                <div className="min-w-0 pr-2">
-                                    <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Queue Status</p>
-                                    <p className="text-base font-black text-slate-900 dark:text-white mt-1 truncate">
-                                        {precomputeStatus?.isCompleted
-                                            ? "Completed ✓"
-                                            : precomputeStatus?.isCurrentlyCalculating
-                                            ? "Calculating Now"
-                                            : `Position ${precomputeStatus?.queuePosition || 1}`}
-                                    </p>
-                                    <p className="text-xs text-slate-500 mt-1 truncate" title={precomputeStatus?.waitStatusText}>
-                                        {precomputeStatus?.waitStatusText || "Ready"}
-                                    </p>
-                                </div>
-                                <div className={`h-12 w-12 rounded-xl flex-shrink-0 flex items-center justify-center ${
-                                    precomputeStatus?.isCompleted
-                                        ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400"
-                                        : precomputeStatus?.isCurrentlyCalculating
-                                        ? "bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400"
-                                        : "bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400"
-                                }`}>
+                        <Card className={quietCard}>
+                            <CardContent className="p-5">
+                                <div className="flex items-start justify-between gap-3">
+                                    <p className="text-xs font-medium text-[color:var(--sa-text-3)]">Queue status</p>
                                     {precomputeStatus?.isCurrentlyCalculating ? (
-                                        <RefreshCw className="h-6 w-6 animate-spin" />
+                                        <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[color:var(--sa-accent-text)]" strokeWidth={1.5} />
                                     ) : precomputeStatus?.isCompleted ? (
-                                        <CheckCircle2 className="h-6 w-6" />
+                                        <CheckCircle2 className="h-4 w-4 shrink-0 text-[color:var(--sa-positive)]" strokeWidth={1.5} />
                                     ) : (
-                                        <Zap className="h-6 w-6" />
+                                        <Zap className="h-4 w-4 shrink-0 text-amber-500" strokeWidth={1.5} />
                                     )}
                                 </div>
+                                <p className="mt-2 truncate text-base font-medium leading-tight text-[color:var(--sa-text)]">
+                                    {precomputeStatus?.isCompleted
+                                        ? "Completed"
+                                        : precomputeStatus?.isCurrentlyCalculating
+                                        ? "Calculating now"
+                                        : `Position ${precomputeStatus?.queuePosition || 1}`}
+                                </p>
+                                <p className="mt-3 truncate text-xs text-[color:var(--sa-text-3)]" title={precomputeStatus?.waitStatusText}>
+                                    {precomputeStatus?.waitStatusText || "Ready"}
+                                </p>
                             </CardContent>
                         </Card>
                     </div>
 
                     {/* Progress Bar & Live Activity */}
-                    <Card className="border-slate-200/80 overflow-hidden shadow-sm">
-                        <CardContent className="p-6 space-y-3">
-                            <div className="flex items-center justify-between">
+                    <Card className={quietCard}>
+                        <CardContent className="space-y-3 p-6">
+                            <div className="flex items-center justify-between gap-4">
                                 <div className="flex items-center gap-2">
                                     {precomputeStatus?.isCurrentlyCalculating && (
-                                        <span className="relative flex h-3 w-3">
-                                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
-                                            <span className="relative inline-flex rounded-full h-3 w-3 bg-blue-500"></span>
-                                        </span>
+                                        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[color:var(--sa-accent)]" />
                                     )}
-                                    <span className="text-sm font-bold text-slate-800 dark:text-slate-100">
+                                    <span className="text-sm font-medium text-[color:var(--sa-text)]">
                                         {precomputeStatus?.isCompleted
-                                            ? "Calculation Complete — Instant Export Ready"
+                                            ? "Calculation complete, instant export ready"
                                             : precomputeStatus?.isCurrentlyCalculating
                                             ? precomputeStatus.currentClassLabel
                                                 ? `Currently calculating: ${precomputeStatus.currentClassLabel}`
@@ -993,21 +988,22 @@ export default function ResultPrinter() {
                                             : precomputeStatus?.waitStatusText || "Waiting in queue…"}
                                     </span>
                                 </div>
-                                <span className="text-base font-black tabular-nums text-slate-800 dark:text-white">
+                                <span className="text-base font-medium tabular-nums text-[color:var(--sa-text)]">
                                     {precomputeStatus?.progressPercentage ?? 0}%
                                 </span>
                             </div>
 
-                            <div className="w-full bg-slate-100 dark:bg-slate-700 rounded-full h-3.5 overflow-hidden">
+                            <div className="h-2 w-full overflow-hidden rounded-full bg-[color:var(--sa-raised)]">
                                 <div
-                                    className={`h-full rounded-full transition-all duration-300 ease-out ${
-                                        precomputeStatus?.isCompleted ? "bg-emerald-500" : "bg-blue-600"
-                                    }`}
+                                    className={cn(
+                                        "h-full rounded-full sa-ease",
+                                        precomputeStatus?.isCompleted ? "bg-[color:var(--sa-positive)]" : "bg-[color:var(--sa-accent)]"
+                                    )}
                                     style={{ width: `${precomputeStatus?.progressPercentage ?? 0}%` }}
                                 />
                             </div>
 
-                            <div className="flex items-center justify-between text-xs text-slate-500 pt-1">
+                            <div className="flex items-center justify-between pt-1 text-xs tabular-nums text-[color:var(--sa-text-3)]">
                                 <span>{precomputeStatus?.calculatedClasses ?? 0} of {precomputeStatus?.totalClasses ?? 0} classes pre-computed</span>
                                 <span>{precomputeStatus?.remainingClasses ?? 0} classes left</span>
                             </div>
@@ -1015,23 +1011,20 @@ export default function ResultPrinter() {
                     </Card>
 
                     {/* Stage 2: Pre-Built PDF Compilation Progress Card */}
-                    <Card className="border-purple-200/80 dark:border-purple-900/50 overflow-hidden shadow-sm bg-gradient-to-r from-purple-50/40 via-white to-white dark:from-purple-950/20 dark:via-slate-900 dark:to-slate-900">
-                        <CardContent className="p-6 space-y-3">
-                            <div className="flex items-center justify-between flex-wrap gap-2">
+                    <Card className={quietCard}>
+                        <CardContent className="space-y-3 p-6">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
                                 <div className="flex items-center gap-2">
                                     {precomputeStatus?.isCurrentlyBuildingPdf ? (
-                                        <span className="relative flex h-3 w-3">
-                                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-purple-400 opacity-75"></span>
-                                            <span className="relative inline-flex rounded-full h-3 w-3 bg-purple-500"></span>
-                                        </span>
+                                        <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[color:var(--sa-accent-text)]" strokeWidth={1.5} />
                                     ) : (
-                                        <FileCheck className="h-4 w-4 text-purple-600 dark:text-purple-400" />
+                                        <FileCheck className="h-4 w-4 shrink-0 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
                                     )}
-                                    <span className="text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2 flex-wrap">
-                                        <span>Pre-Built PDF Compilation:</span>
-                                        <span className="font-normal text-slate-600 dark:text-slate-300">
+                                    <span className="flex flex-wrap items-center gap-1.5 text-sm font-medium text-[color:var(--sa-text)]">
+                                        <span>Pre-built PDF compilation:</span>
+                                        <span className="font-normal text-[color:var(--sa-text-2)]">
                                             {precomputeStatus?.isPdfCompleted
-                                                ? "All class PDFs compiled & ready for instant download ✓"
+                                                ? "All class PDFs compiled and ready for instant download"
                                                 : precomputeStatus?.pdfStorageError
                                                 ? `Storage unavailable: ${precomputeStatus.pdfStorageError}`
                                                 : isPdfWorkerActive
@@ -1045,25 +1038,26 @@ export default function ResultPrinter() {
                                     </span>
                                 </div>
                                 <div className="flex items-center gap-2.5">
-                                    <span className="text-xs font-bold text-purple-700 dark:text-purple-300 bg-purple-100 dark:bg-purple-950 px-2.5 py-0.5 rounded-full">
-                                        {precomputeStatus?.builtPdfs ?? 0} / {precomputeStatus?.totalPdfs ?? 0} PDFs Ready
+                                    <span className={cn(quietChip, "tabular-nums")}>
+                                        {precomputeStatus?.builtPdfs ?? 0} / {precomputeStatus?.totalPdfs ?? 0} PDFs ready
                                     </span>
-                                    <span className="text-base font-black tabular-nums text-purple-700 dark:text-purple-300">
+                                    <span className="text-base font-medium tabular-nums text-[color:var(--sa-text)]">
                                         {precomputeStatus?.pdfProgressPercentage ?? 0}%
                                     </span>
                                 </div>
                             </div>
 
-                            <div className="w-full bg-slate-100 dark:bg-slate-700 rounded-full h-3.5 overflow-hidden">
+                            <div className="h-2 w-full overflow-hidden rounded-full bg-[color:var(--sa-raised)]">
                                 <div
-                                    className={`h-full rounded-full transition-all duration-300 ease-out ${
-                                        precomputeStatus?.isPdfCompleted ? "bg-emerald-500" : "bg-purple-600"
-                                    }`}
+                                    className={cn(
+                                        "h-full rounded-full sa-ease",
+                                        precomputeStatus?.isPdfCompleted ? "bg-[color:var(--sa-positive)]" : "bg-[color:var(--sa-accent)]"
+                                    )}
                                     style={{ width: `${precomputeStatus?.pdfProgressPercentage ?? 0}%` }}
                                 />
                             </div>
 
-                            <div className="flex items-center justify-between text-xs text-slate-500 pt-1">
+                            <div className="flex items-center justify-between pt-1 text-xs tabular-nums text-[color:var(--sa-text-3)]">
                                 <span>
                                     {precomputeStatus?.remainingPdfs === 0
                                         ? "All classes have private PDFs stored in Supabase."
@@ -1072,7 +1066,7 @@ export default function ResultPrinter() {
                                 <span>
                                     {precomputeStatus?.isPdfCompleted
                                         ? "Instant download ready"
-                                        : `Adaptive batching • up to ${precomputeStatus?.pdfBatchSize ?? 8} jobs per run`}
+                                        : `Adaptive batching, up to ${precomputeStatus?.pdfBatchSize ?? 8} jobs per run`}
                                 </span>
                             </div>
                         </CardContent>
@@ -1080,83 +1074,84 @@ export default function ResultPrinter() {
 
                     {/* All Terms Breakdown */}
                     <div className="space-y-4">
-                        <div className="flex items-center justify-between">
+                        <div className="flex items-center justify-between gap-4">
                             <div>
-                                <h3 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                                    <Layers className="h-5 w-5 text-slate-500" />
-                                    Submitted Classes Across All Terms
+                                <h3 className="flex items-center gap-2 text-base font-medium text-[color:var(--sa-text)]">
+                                    <Layers className="h-4 w-4 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
+                                    Submitted classes across all terms
                                 </h3>
-                                <p className="text-xs text-slate-500">
+                                <p className={cn("mt-1", caption)}>
                                     All terms and classes with submitted subject grades in this school
                                 </p>
                             </div>
-                            <Button variant="outline" size="sm" onClick={() => fetchPrecomputeStatus(true)} disabled={isWaitingForCalculationData} className="text-xs border-slate-200">
-                                <RefreshCw className="h-3.5 w-3.5 mr-1.5" /> Refresh Status
+                            <Button variant="outline" size="sm" onClick={() => fetchPrecomputeStatus(true)} disabled={isWaitingForCalculationData} className={smallOutlineBtn}>
+                                <RefreshCw className="h-4 w-4" strokeWidth={1.5} /> Refresh status
                             </Button>
                         </div>
 
                         {(!precomputeStatus?.terms || precomputeStatus.terms.length === 0) ? (
-                            <Card className="border-dashed border-2 border-slate-200 p-8 text-center">
-                                <p className="text-slate-500 text-sm font-medium">No submitted grades found yet for this school.</p>
-                                <p className="text-xs text-slate-400 mt-1">When teachers submit grades from the Gradebook, background calculation for each class will start automatically.</p>
+                            <Card className={cn(quietCard, "p-8 text-center")}>
+                                <p className="text-sm font-medium text-[color:var(--sa-text)]">No submitted grades found yet for this school</p>
+                                <p className={cn("mt-1", caption)}>When teachers submit grades from the gradebook, background calculation for each class will start automatically.</p>
                             </Card>
                         ) : (
                             <div className="space-y-4">
                                 {precomputeStatus.terms.map((termGroup: any) => (
-                                    <Card key={`${termGroup.term}-${termGroup.academicYear}`} className="border-slate-200 shadow-sm overflow-hidden">
-                                        <CardHeader className="bg-slate-50/70 dark:bg-slate-800/40 py-3.5 px-5 flex flex-row items-center justify-between">
+                                    <Card key={`${termGroup.term}-${termGroup.academicYear}`} className={cn(quietCard, "overflow-hidden")}>
+                                        <CardHeader className="flex flex-row items-center justify-between border-b border-[color:var(--sa-hairline)] px-5 py-3.5">
                                             <div className="flex items-center gap-2.5">
-                                                <span className="font-bold text-slate-900 dark:text-white text-base">{termGroup.term}</span>
-                                                <span className="text-xs font-semibold px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300">
+                                                <span className="text-base font-medium text-[color:var(--sa-text)]">{termGroup.term}</span>
+                                                <span className={cn(quietChip, "tabular-nums")}>
                                                     {termGroup.academicYear}
                                                 </span>
                                             </div>
-                                            <div className="text-xs font-semibold">
+                                            <div className="text-xs font-medium">
                                                 {termGroup.calculatedClasses === termGroup.totalClasses ? (
-                                                    <span className="text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1">
-                                                        <CheckCircle2 className="h-3.5 w-3.5" /> All {termGroup.totalClasses} classes ready
+                                                    <span className="flex items-center gap-1.5 text-[color:var(--sa-positive)]">
+                                                        <CheckCircle2 className="h-4 w-4" strokeWidth={1.5} /> All {termGroup.totalClasses} classes ready
                                                     </span>
                                                 ) : (
-                                                    <span className="text-slate-600 dark:text-slate-400">
+                                                    <span className="tabular-nums text-[color:var(--sa-text-3)]">
                                                         {termGroup.calculatedClasses} of {termGroup.totalClasses} classes calculated
                                                     </span>
                                                 )}
                                             </div>
                                         </CardHeader>
                                         <CardContent className="p-4">
-                                            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
                                                 {termGroup.classes.map((c: any) => (
                                                     <div
                                                         key={`${c.classId}-${c.examType}`}
-                                                        className={`p-3 rounded-xl border transition-colors ${
+                                                        className={cn(
+                                                            "rounded-lg border border-[color:var(--sa-hairline)] p-3 sa-ease",
                                                             c.isCalculated
-                                                                ? "bg-emerald-50/40 border-emerald-200 dark:bg-emerald-950/20 dark:border-emerald-800/50"
-                                                                : "bg-slate-50/60 border-slate-200 dark:bg-slate-800/30 dark:border-slate-700"
-                                                        }`}
+                                                                ? "bg-[color:var(--sa-card)]"
+                                                                : "bg-[color:var(--sa-raised)]"
+                                                        )}
                                                     >
                                                         <div className="flex items-start justify-between gap-2">
                                                             <div>
-                                                                <p className="font-bold text-sm text-slate-800 dark:text-slate-200">{c.className}</p>
-                                                                <p className="text-[11px] text-slate-400 mt-0.5">{c.examType}</p>
+                                                                <p className="text-sm font-medium text-[color:var(--sa-text)]">{c.className}</p>
+                                                                <p className={cn("mt-0.5", caption)}>{c.examType}</p>
                                                             </div>
                                                             {c.isCalculated ? (
-                                                                <Badge className="bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-950 dark:text-emerald-300 text-[10px] font-bold px-2 py-0.5">
-                                                                    <CheckCircle2 className="h-3 w-3 mr-1" /> Ready
-                                                                </Badge>
+                                                                <span className={cn(statusText, "text-[color:var(--sa-positive)]")}>
+                                                                    <span className="h-1.5 w-1.5 rounded-full bg-[color:var(--sa-positive)]" /> Ready
+                                                                </span>
                                                             ) : (
-                                                                <Badge variant="outline" className="text-slate-500 border-slate-300 dark:border-slate-600 text-[10px] font-medium px-2 py-0.5">
-                                                                    <Clock className="h-3 w-3 mr-1" /> Pending
-                                                                </Badge>
+                                                                <span className={cn(statusText, "text-[color:var(--sa-text-3)]")}>
+                                                                    <span className="h-1.5 w-1.5 rounded-full bg-amber-500" /> Pending
+                                                                </span>
                                                             )}
                                                         </div>
                                                         {c.isCalculated && c.studentCount > 0 && (
-                                                            <div className="flex items-center gap-1.5 mt-2 flex-wrap">
-                                                                <p className="text-[10px] text-emerald-700 dark:text-emerald-400 font-medium">
-                                                                    ✓ {c.studentCount} student cards cached
+                                                            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                                                                <p className="text-xs tabular-nums text-[color:var(--sa-text-2)]">
+                                                                    {c.studentCount} student cards cached
                                                                 </p>
                                                                 {c.isPdfReady && (
-                                                                    <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300">
-                                                                        PDF Ready ⚡
+                                                                    <span className={quietChip}>
+                                                                        PDF ready
                                                                     </span>
                                                                 )}
                                                             </div>
@@ -1172,47 +1167,37 @@ export default function ResultPrinter() {
                     </div>
 
                     {/* Bottom Action Bar */}
-                    <div className={`sticky bottom-4 z-20 flex flex-col sm:flex-row items-center justify-between gap-4 p-5 backdrop-blur-md rounded-2xl border-2 shadow-xl transition-all ${
-                        isAllPdfsReady
-                            ? "bg-emerald-50/95 dark:bg-emerald-950/90 border-emerald-300 dark:border-emerald-700"
-                            : hasPdfStorageError
-                            ? "bg-red-50/95 dark:bg-red-950/90 border-red-300 dark:border-red-800"
-                            : isPdfWorkerActive
-                            ? "bg-purple-50/95 dark:bg-purple-950/90 border-purple-300 dark:border-purple-700"
-                            : isPdfsBuilding
-                            ? "bg-amber-50/95 dark:bg-amber-950/90 border-amber-300 dark:border-amber-800"
-                            : "bg-white/95 dark:bg-slate-900/95 border-slate-200 dark:border-slate-800"
-                    }`}>
+                    <div className="sticky bottom-4 z-20 flex flex-col items-center justify-between gap-4 rounded-xl border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] p-5 shadow-[0_8px_24px_rgba(0,0,0,0.08)] sm:flex-row">
                         <div>
-                            <p className="font-bold text-slate-900 dark:text-white text-base flex items-center gap-2">
+                            <p className="flex items-center gap-2 text-base font-medium text-[color:var(--sa-text)]">
                                 {isAllPdfsReady ? (
                                     <>
-                                        <CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
-                                        <span>All report cards and pre-built PDFs are ready!</span>
+                                        <CheckCircle2 className="h-4 w-4 shrink-0 text-[color:var(--sa-positive)]" strokeWidth={1.5} />
+                                        <span>All report cards and pre-built PDFs are ready</span>
                                     </>
                                 ) : hasPdfStorageError ? (
                                     <>
-                                        <AlertCircle className="h-5 w-5 text-red-600 flex-shrink-0" />
+                                        <AlertCircle className="h-4 w-4 shrink-0 text-[color:var(--sa-negative)]" strokeWidth={1.5} />
                                         <span>PDF storage is unavailable</span>
                                     </>
                                 ) : isPdfWorkerActive ? (
                                     <>
-                                        <Loader2 className="h-5 w-5 text-purple-600 animate-spin flex-shrink-0" />
-                                        <span>Calculations Complete • Pre-building PDFs ({precomputeStatus?.builtPdfs ?? 0} of {precomputeStatus?.totalPdfs ?? 0} ready - {precomputeStatus?.pdfProgressPercentage ?? 0}%)</span>
+                                        <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[color:var(--sa-accent-text)]" strokeWidth={1.5} />
+                                        <span className="tabular-nums">Calculations complete, pre-building PDFs ({precomputeStatus?.builtPdfs ?? 0} of {precomputeStatus?.totalPdfs ?? 0} ready, {precomputeStatus?.pdfProgressPercentage ?? 0}%)</span>
                                     </>
                                 ) : isPdfsBuilding ? (
                                     <>
-                                        <Clock className="h-5 w-5 text-amber-600 flex-shrink-0" />
-                                        <span>Calculations Complete • PDFs queued ({precomputeStatus?.builtPdfs ?? 0} of {precomputeStatus?.totalPdfs ?? 0} ready)</span>
+                                        <Clock className="h-4 w-4 shrink-0 text-amber-500" strokeWidth={1.5} />
+                                        <span className="tabular-nums">Calculations complete, PDFs queued ({precomputeStatus?.builtPdfs ?? 0} of {precomputeStatus?.totalPdfs ?? 0} ready)</span>
                                     </>
                                 ) : (
                                     <>
-                                        <Clock className="h-5 w-5 text-amber-500 animate-spin flex-shrink-0" />
-                                        <span>Background calculation in progress ({precomputeStatus?.calculatedClasses ?? 0} of {precomputeStatus?.totalClasses ?? 0} classes ready)</span>
+                                        <Clock className="h-4 w-4 shrink-0 text-amber-500" strokeWidth={1.5} />
+                                        <span className="tabular-nums">Background calculation in progress ({precomputeStatus?.calculatedClasses ?? 0} of {precomputeStatus?.totalClasses ?? 0} classes ready)</span>
                                     </>
                                 )}
                             </p>
-                            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                            <p className="mt-0.5 text-xs text-[color:var(--sa-text-3)]">
                                 {isAllPdfsReady
                                     ? "All submitted classes and high-speed vector PDFs are ready. You can now proceed to export."
                                     : hasPdfStorageError
@@ -1225,16 +1210,12 @@ export default function ResultPrinter() {
                             </p>
                         </div>
 
-                        <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
+                        <div className="flex w-full items-center justify-end gap-3 sm:w-auto">
                             {isPdfsBuilding && !hasPdfStorageError && (
-                                <div className={`flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs font-bold ${
-                                    isPdfWorkerActive
-                                        ? "bg-purple-100 dark:bg-purple-900/60 text-purple-900 dark:text-purple-200 border-purple-200 dark:border-purple-800 animate-pulse"
-                                        : "bg-amber-100 dark:bg-amber-900/60 text-amber-900 dark:text-amber-200 border-amber-200 dark:border-amber-800"
-                                }`}>
+                                <div className={cn(quietChip, "gap-1.5 px-3 py-1.5 tabular-nums")}>
                                     {isPdfWorkerActive
-                                        ? <Loader2 className="h-4 w-4 animate-spin text-purple-600 shrink-0" />
-                                        : <Clock className="h-4 w-4 text-amber-600 shrink-0" />}
+                                        ? <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[color:var(--sa-accent-text)]" strokeWidth={1.5} />
+                                        : <Clock className="h-4 w-4 shrink-0 text-amber-500" strokeWidth={1.5} />}
                                     <span>{isPdfWorkerActive ? "Compiling" : "Queued"} ({precomputeStatus?.builtPdfs ?? 0}/{precomputeStatus?.totalPdfs ?? 0})</span>
                                 </div>
                             )}
@@ -1243,11 +1224,10 @@ export default function ResultPrinter() {
                                 <Button
                                     onClick={() => setViewMode('printer')}
                                     disabled={isWaitingForCalculationData}
-                                    size="lg"
-                                    className="w-full sm:w-auto font-black px-8 text-base bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg cursor-pointer transition-all"
+                                    className={cn(primaryBtn, "w-full gap-1.5 px-6 sm:w-auto")}
                                 >
-                                    Continue to Print
-                                    <ArrowRight className="h-5 w-5 ml-2" />
+                                    Continue to print
+                                    <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
                                 </Button>
                             )}
                         </div>
@@ -1258,23 +1238,22 @@ export default function ResultPrinter() {
             {/* VIEW MODE 2: Pre-Built PDF Export & Preview Screen */}
             {viewMode === 'printer' && (
                 <div className="space-y-6">
-                    <div className="flex items-center justify-between print:hidden">
+                    <div className="flex flex-col justify-between gap-4 print:hidden sm:flex-row sm:items-center">
                         <div>
-                            <h2 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                                <FileText className="h-6 w-6 text-emerald-600" />
-                                Export Report Cards
+                            <h2 className="sa-register-rule inline-block text-2xl font-medium text-[color:var(--sa-text)]">
+                                Export report cards
                             </h2>
-                            <p className="text-slate-600 dark:text-slate-400">Download pre-compiled high-speed vector PDF report cards.</p>
+                            <p className="mt-2 text-sm text-[color:var(--sa-text-2)]">Download pre-compiled high-speed vector PDF report cards.</p>
                         </div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                             <Button
                                 variant="outline"
                                 onClick={() => setViewMode('progress')}
                                 disabled={isWaitingForCalculationData}
-                                className="border-indigo-200 text-indigo-700 bg-indigo-50/70 hover:bg-indigo-100 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-800 text-xs h-9 font-bold"
+                                className={outlineBtn}
                             >
-                                <Gauge className="h-4 w-4 mr-1.5 text-indigo-600 dark:text-indigo-400" />
-                                Calculation Status ({precomputeStatus?.progressPercentage ?? 100}%)
+                                <Gauge className="h-4 w-4 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
+                                Calculation status ({precomputeStatus?.progressPercentage ?? 100}%)
                             </Button>
 
                             {/* The print button must not appear if PDFs are not ready */}
@@ -1283,113 +1262,113 @@ export default function ResultPrinter() {
                                     <Button
                                         onClick={handleDownloadAllClassesZip}
                                         disabled={isDownloadingPdf}
-                                        className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-sm text-xs h-9"
+                                        className={cn(primaryBtn, "gap-1.5")}
                                     >
                                         {isDownloadingPdf ? (
-                                            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                                            <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
                                         ) : (
-                                            <FolderArchive className="h-4 w-4 mr-2" />
+                                            <FolderArchive className="h-4 w-4" strokeWidth={1.5} />
                                         )}
-                                        Download All Classes (ZIP) ⚡
+                                        Download all classes (ZIP)
                                     </Button>
                                 ) : (
                                     <Button
                                         onClick={handleDownloadCompiledPdf}
                                         disabled={isDownloadingPdf}
-                                        className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-sm text-xs h-9"
+                                        className={cn(primaryBtn, "gap-1.5")}
                                     >
                                         {isDownloadingPdf ? (
-                                            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                                            <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
                                         ) : (
-                                            <Download className="h-4 w-4 mr-2" />
+                                            <Download className="h-4 w-4" strokeWidth={1.5} />
                                         )}
-                                        Download Pre-Built PDF ⚡
+                                        Download pre-built PDF
                                     </Button>
                                 )
                             ) : filters.classId ? (
-                                <div className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-purple-50 text-purple-800 dark:bg-purple-950 dark:text-purple-300 border border-purple-200 dark:border-purple-800 text-xs font-bold animate-pulse">
-                                    <Loader2 className="h-3.5 w-3.5 animate-spin text-purple-600" />
+                                <div className={cn(quietChip, "gap-1.5 px-3 py-1.5")}>
+                                    <Loader2 className="h-4 w-4 animate-spin text-[color:var(--sa-accent-text)]" strokeWidth={1.5} />
                                     <span>
                                         {filters.classId === 'ALL_CLASSES'
-                                            ? `Compiling Class PDFs in Background (0 of ${termClasses.length} ready)…`
-                                            : "PDF Compiling in Background…"}
+                                            ? `Compiling class PDFs in background (0 of ${termClasses.length} ready)…`
+                                            : "PDF compiling in background…"}
                                     </span>
                                 </div>
                             ) : null}
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                        <Card className="md:col-span-2">
+                    <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+                        <Card className={cn(quietCard, "md:col-span-2")}>
                             <CardHeader>
-                                <CardTitle className="text-lg font-bold flex items-center gap-2">
-                                    <Filter className="h-5 w-5" />
-                                    Select Parameters
+                                <CardTitle className="flex items-center gap-2 text-base font-medium text-[color:var(--sa-text)]">
+                                    <Filter className="h-4 w-4 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
+                                    Select parameters
                                 </CardTitle>
                             </CardHeader>
                             <CardContent className="space-y-4">
-                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                                     <div>
-                                        <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Class</label>
+                                        <label className={cn(fieldLabel, "mb-1.5 block")}>Class</label>
                                         <Select
                                             value={filters.classId}
                                             onValueChange={(val) => setFilters(prev => ({ ...prev, classId: val }))}
                                         >
-                                            <SelectTrigger className="h-9 text-xs">
-                                                <SelectValue placeholder="Select Class" />
+                                            <SelectTrigger className="h-9 text-sm">
+                                                <SelectValue placeholder="Select class" />
                                             </SelectTrigger>
                                             <SelectContent>
-                                                <SelectItem value="ALL_CLASSES" className="text-xs font-bold text-emerald-700 dark:text-emerald-400">
-                                                    📦 All Classes (Zipped Folder)
+                                                <SelectItem value="ALL_CLASSES" className="text-sm font-medium">
+                                                    All classes (zipped folder)
                                                 </SelectItem>
                                                 {classes.map(c => (
-                                                    <SelectItem key={c.id} value={c.id} className="text-xs">{c.name}</SelectItem>
+                                                    <SelectItem key={c.id} value={c.id} className="text-sm">{c.name}</SelectItem>
                                                 ))}
                                             </SelectContent>
                                         </Select>
                                     </div>
 
                                     <div>
-                                        <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Term</label>
+                                        <label className={cn(fieldLabel, "mb-1.5 block")}>Term</label>
                                         <Select
                                             value={filters.term}
                                             onValueChange={(val) => setFilters(prev => ({ ...prev, term: val }))}
                                         >
-                                            <SelectTrigger className="h-9 text-xs">
-                                                <SelectValue placeholder="Select Term" />
+                                            <SelectTrigger className="h-9 text-sm">
+                                                <SelectValue placeholder="Select term" />
                                             </SelectTrigger>
                                             <SelectContent>
-                                                <SelectItem value="Term 1" className="text-xs">Term 1</SelectItem>
-                                                <SelectItem value="Term 2" className="text-xs">Term 2</SelectItem>
-                                                <SelectItem value="Term 3" className="text-xs">Term 3</SelectItem>
+                                                <SelectItem value="Term 1" className="text-sm">Term 1</SelectItem>
+                                                <SelectItem value="Term 2" className="text-sm">Term 2</SelectItem>
+                                                <SelectItem value="Term 3" className="text-sm">Term 3</SelectItem>
                                             </SelectContent>
                                         </Select>
                                     </div>
 
                                     <div>
-                                        <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Academic Year</label>
+                                        <label className={cn(fieldLabel, "mb-1.5 block")}>Academic year</label>
                                         <Input
                                             value={filters.academicYear}
                                             onChange={(e) => setFilters(prev => ({ ...prev, academicYear: e.target.value }))}
-                                            className="h-9 text-xs"
+                                            className="h-9 text-sm"
                                         />
                                     </div>
 
                                     <div>
-                                        <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Test Type to Display</label>
+                                        <label className={cn(fieldLabel, "mb-1.5 block")}>Test type to display</label>
                                         <Select
                                             value={selectedTestType}
                                             onValueChange={(val) => setSelectedTestType(val)}
                                         >
-                                            <SelectTrigger className="h-9 text-xs">
-                                                <SelectValue placeholder="All Tests (Combined)" />
+                                            <SelectTrigger className="h-9 text-sm">
+                                                <SelectValue placeholder="All tests (combined)" />
                                             </SelectTrigger>
                                             <SelectContent>
-                                                <SelectItem value="all" className="text-xs font-semibold">
-                                                    All Tests (Combined / Term)
+                                                <SelectItem value="all" className="text-sm font-medium">
+                                                    All tests (combined / term)
                                                 </SelectItem>
                                                 {schoolTestTypes.map(t => (
-                                                    <SelectItem key={t} value={t} className="text-xs">{t}</SelectItem>
+                                                    <SelectItem key={t} value={t} className="text-sm">{t}</SelectItem>
                                                 ))}
                                             </SelectContent>
                                         </Select>
@@ -1397,10 +1376,10 @@ export default function ResultPrinter() {
                                 </div>
 
                                 {selectedTestType === 'all' && schoolTestTypes.length > 0 && (
-                                    <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center gap-4 flex-wrap text-xs">
-                                        <span className="font-semibold text-slate-500">Include Test Columns:</span>
+                                    <div className="flex flex-wrap items-center gap-4 border-t border-[color:var(--sa-hairline)] pt-4">
+                                        <span className={fieldLabel}>Include test columns</span>
                                         {schoolTestTypes.map(t => (
-                                            <label key={t} className="flex items-center gap-1.5 cursor-pointer text-slate-700 dark:text-slate-300">
+                                            <label key={t} className="flex cursor-pointer items-center gap-1.5 text-sm text-[color:var(--sa-text-2)]">
                                                 <input
                                                     type="checkbox"
                                                     checked={visibleTestTypes.includes(t)}
@@ -1411,7 +1390,7 @@ export default function ResultPrinter() {
                                                             setVisibleTestTypes(prev => prev.filter(item => item !== t));
                                                         }
                                                     }}
-                                                    className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 h-3.5 w-3.5"
+                                                    className="h-3.5 w-3.5 rounded border-[color:var(--sa-hairline)] accent-[color:var(--sa-accent)]"
                                                 />
                                                 <span>{t}</span>
                                             </label>
@@ -1422,17 +1401,17 @@ export default function ResultPrinter() {
                         </Card>
 
                         {/* Pre-Built PDF Export Info Card */}
-                        <Card className="bg-gradient-to-br from-emerald-50/60 to-white dark:from-slate-900 dark:to-slate-800/80 border-emerald-200/80 dark:border-slate-700 shadow-sm">
+                        <Card className={quietCard}>
                             <CardHeader className="pb-3">
-                                <CardTitle className="text-sm font-bold flex items-center gap-2 text-slate-900 dark:text-white">
+                                <CardTitle className="flex items-center gap-2 text-base font-medium text-[color:var(--sa-text)]">
                                     {filters.classId === 'ALL_CLASSES' ? (
-                                        <FolderArchive className="h-4 w-4 text-emerald-600" />
+                                        <FolderArchive className="h-4 w-4 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
                                     ) : (
-                                        <FileText className="h-4 w-4 text-emerald-600" />
+                                        <FileText className="h-4 w-4 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
                                     )}
-                                    {filters.classId === 'ALL_CLASSES' ? 'Zipped Class PDFs Export' : 'Pre-Built PDF Export'}
+                                    {filters.classId === 'ALL_CLASSES' ? 'Zipped class PDFs export' : 'Pre-built PDF export'}
                                 </CardTitle>
-                                <CardDescription className="text-xs text-slate-500">
+                                <CardDescription className="text-sm text-[color:var(--sa-text-3)]">
                                     {filters.classId === 'ALL_CLASSES'
                                         ? 'Bundles all ready class report cards into a single downloadable .zip archive.'
                                         : 'Ultra-fast vector report cards generated directly on server.'}
@@ -1443,86 +1422,86 @@ export default function ResultPrinter() {
                                     filters.classId === 'ALL_CLASSES' ? (
                                         isCurrentClassPdfReady ? (
                                             <div className="space-y-2.5">
-                                                <div className="p-2.5 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 rounded-lg text-xs font-semibold flex items-center gap-2">
-                                                    <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
-                                                    <span>{readyClassesInTerm.length} of {termClasses.length} classes ready in package</span>
+                                                <div className="flex items-center gap-2 rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] p-2.5 text-xs text-[color:var(--sa-text-2)]">
+                                                    <CheckCircle2 className="h-4 w-4 shrink-0 text-[color:var(--sa-positive)]" strokeWidth={1.5} />
+                                                    <span className="tabular-nums">{readyClassesInTerm.length} of {termClasses.length} classes ready in package</span>
                                                 </div>
                                                 <Button
                                                     onClick={handleDownloadAllClassesZip}
                                                     disabled={isDownloadingPdf}
-                                                    className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs h-9 shadow-sm"
+                                                    className={cn(primaryBtn, "w-full gap-1.5")}
                                                 >
                                                     {isDownloadingPdf ? (
-                                                        <Loader2 className="h-3.5 w-3.5 mr-2 animate-spin" />
+                                                        <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
                                                     ) : (
-                                                        <FolderArchive className="h-3.5 w-3.5 mr-2" />
+                                                        <FolderArchive className="h-4 w-4" strokeWidth={1.5} />
                                                     )}
-                                                    Download All Classes (ZIP) ⚡
+                                                    Download all classes (ZIP)
                                                 </Button>
                                             </div>
                                         ) : (
-                                            <div className="p-3 bg-purple-50 dark:bg-purple-950/40 text-purple-900 dark:text-purple-300 border border-purple-200 dark:border-purple-800 rounded-lg text-xs space-y-1.5 animate-pulse">
-                                                <div className="flex items-center gap-2 font-bold">
-                                                    <Loader2 className="h-4 w-4 text-purple-600 animate-spin" />
-                                                    <span>Compiling Class PDFs in Background…</span>
+                                            <div className="space-y-1.5 rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] p-3 text-xs">
+                                                <div className="flex items-center gap-2 font-medium text-[color:var(--sa-text-2)]">
+                                                    <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[color:var(--sa-accent-text)]" strokeWidth={1.5} />
+                                                    <span>Compiling class PDFs in background</span>
                                                 </div>
-                                                <p className="text-[11px] text-purple-700 dark:text-purple-400">
+                                                <p className={caption}>
                                                     The ZIP download button will appear as soon as classes complete compiling.
                                                 </p>
                                             </div>
                                         )
                                     ) : isCurrentClassPdfReady ? (
                                         <div className="space-y-2.5">
-                                            <div className="p-2.5 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 rounded-lg text-xs font-semibold flex items-center gap-2">
-                                                <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+                                            <div className="flex items-center gap-2 rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] p-2.5 text-xs text-[color:var(--sa-text-2)]">
+                                                <CheckCircle2 className="h-4 w-4 shrink-0 text-[color:var(--sa-positive)]" strokeWidth={1.5} />
                                                 <span>Pre-compiled A4 PDF ready for download</span>
                                             </div>
                                             <Button
                                                 onClick={handleDownloadCompiledPdf}
                                                 disabled={isDownloadingPdf}
-                                                className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs h-9 shadow-sm"
+                                                className={cn(primaryBtn, "w-full gap-1.5")}
                                             >
                                                 {isDownloadingPdf ? (
-                                                    <Loader2 className="h-3.5 w-3.5 mr-2 animate-spin" />
+                                                    <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
                                                 ) : (
-                                                    <Download className="h-3.5 w-3.5 mr-2" />
+                                                    <Download className="h-4 w-4" strokeWidth={1.5} />
                                                 )}
-                                                Download Class PDF ⚡
+                                                Download class PDF
                                             </Button>
                                         </div>
                                     ) : (
-                                        <div className="p-3 bg-purple-50 dark:bg-purple-950/40 text-purple-900 dark:text-purple-300 border border-purple-200 dark:border-purple-800 rounded-lg text-xs space-y-1.5 animate-pulse">
-                                            <div className="flex items-center gap-2 font-bold">
-                                                <Loader2 className="h-4 w-4 text-purple-600 animate-spin" />
-                                                <span>Compiling Pre-Built PDF…</span>
+                                        <div className="space-y-1.5 rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] p-3 text-xs">
+                                            <div className="flex items-center gap-2 font-medium text-[color:var(--sa-text-2)]">
+                                                <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[color:var(--sa-accent-text)]" strokeWidth={1.5} />
+                                                <span>Compiling pre-built PDF</span>
                                             </div>
-                                            <p className="text-[11px] text-purple-700 dark:text-purple-400">
+                                            <p className={caption}>
                                                 The download button will appear as soon as compilation completes.
                                             </p>
                                         </div>
                                     )
                                 ) : (
-                                    <p className="text-xs text-slate-500 italic">
+                                    <p className={caption}>
                                         Select a class to view its pre-built PDF status.
                                     </p>
                                 )}
-                                <div className="p-2.5 bg-slate-50 dark:bg-slate-800/50 rounded-lg text-[11px] text-slate-600 dark:text-slate-400">
-                                    <p className="font-semibold text-slate-700 dark:text-slate-300 mb-0.5">Need Paper Copies?</p>
-                                    <p>Open the downloaded vector PDF and print directly from your browser or PDF viewer.</p>
+                                <div className="rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] p-2.5 text-xs">
+                                    <p className="mb-0.5 font-medium text-[color:var(--sa-text-2)]">Need paper copies?</p>
+                                    <p className="text-[color:var(--sa-text-3)]">Open the downloaded vector PDF and print directly from your browser or PDF viewer.</p>
                                 </div>
                             </CardContent>
                         </Card>
                     </div>
 
                     {filters.classId === 'ALL_CLASSES' ? (
-                        <Card className="print:hidden">
-                            <CardHeader className="py-4 border-b border-slate-100 dark:border-slate-800 flex flex-row items-center justify-between">
+                        <Card className={cn(quietCard, "print:hidden")}>
+                            <CardHeader className="flex flex-row items-center justify-between border-b border-[color:var(--sa-hairline)] py-4">
                                 <div>
-                                    <CardTitle className="text-sm font-bold flex items-center gap-2">
-                                        <FolderArchive className="h-4 w-4 text-emerald-600" />
-                                        All Classes Status ({readyClassesInTerm.length} of {termClasses.length} Ready for Download)
+                                    <CardTitle className="flex items-center gap-2 text-base font-medium text-[color:var(--sa-text)]">
+                                        <FolderArchive className="h-4 w-4 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
+                                        <span className="tabular-nums">All classes status ({readyClassesInTerm.length} of {termClasses.length} ready for download)</span>
                                     </CardTitle>
-                                    <CardDescription className="text-xs">
+                                    <CardDescription className="text-sm text-[color:var(--sa-text-3)]">
                                         You can download the entire package as a ZIP archive, or download individual class PDFs below.
                                     </CardDescription>
                                 </div>
@@ -1531,66 +1510,66 @@ export default function ResultPrinter() {
                                         size="sm"
                                         onClick={handleDownloadAllClassesZip}
                                         disabled={isDownloadingPdf}
-                                        className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs h-8 shadow-sm"
+                                        className={cn(smallPrimaryBtn, "gap-1.5")}
                                     >
-                                        <FolderArchive className="h-3.5 w-3.5 mr-1.5" />
-                                        Download Ready ({readyClassesInTerm.length}) as ZIP
+                                        <FolderArchive className="h-4 w-4" strokeWidth={1.5} />
+                                        <span className="tabular-nums">Download ready ({readyClassesInTerm.length}) as ZIP</span>
                                     </Button>
                                 )}
                             </CardHeader>
                             <CardContent className="p-0">
                                 <Table>
                                     <TableHeader>
-                                        <TableRow>
-                                            <TableHead>Class Name</TableHead>
-                                            <TableHead>Students</TableHead>
-                                            <TableHead>PDF Status</TableHead>
-                                            <TableHead className="text-right">Actions</TableHead>
+                                        <TableRow className="border-[color:var(--sa-hairline)] hover:bg-transparent">
+                                            <TableHead className={th}>Class name</TableHead>
+                                            <TableHead className={th}>Students</TableHead>
+                                            <TableHead className={th}>PDF status</TableHead>
+                                            <TableHead className={cn(th, "text-right")}>Actions</TableHead>
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
                                         {termClasses.length === 0 ? (
-                                            <TableRow>
-                                                <TableCell colSpan={4} className="text-center py-8 text-slate-500">
+                                            <TableRow className="border-[color:var(--sa-hairline)] hover:bg-transparent">
+                                                <TableCell colSpan={4} className="py-8 text-center text-sm text-[color:var(--sa-text-3)]">
                                                     No classes found for this term.
                                                 </TableCell>
                                             </TableRow>
                                         ) : (
                                             termClasses.map((cls: any) => (
-                                                <TableRow key={cls.classId}>
-                                                    <TableCell className="font-bold text-slate-900 dark:text-white">
+                                                <TableRow key={cls.classId} className="border-[color:var(--sa-hairline)] sa-ease hover:bg-[color:var(--sa-raised)]">
+                                                    <TableCell className={cn(td, "font-medium text-[color:var(--sa-text)]")}>
                                                         {cls.className}
                                                     </TableCell>
-                                                    <TableCell className="text-slate-600 dark:text-slate-400 text-xs">
+                                                    <TableCell className={cn(td, "text-xs tabular-nums text-[color:var(--sa-text-2)]")}>
                                                         {cls.studentCount > 0 ? `${cls.studentCount} students` : '—'}
                                                     </TableCell>
-                                                    <TableCell>
+                                                    <TableCell className={td}>
                                                         {cls.isPdfReady ? (
-                                                            <Badge className="bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border-emerald-300 text-[11px] font-semibold gap-1">
-                                                                <CheckCircle2 className="h-3 w-3 text-emerald-600" />
-                                                                Ready for Print
-                                                            </Badge>
+                                                            <span className={cn(statusText, "text-[color:var(--sa-positive)]")}>
+                                                                <span className="h-1.5 w-1.5 rounded-full bg-[color:var(--sa-positive)]" />
+                                                                Ready for print
+                                                            </span>
                                                         ) : (
-                                                            <Badge variant="outline" className="bg-purple-50 text-purple-700 dark:bg-purple-950/50 dark:text-purple-300 border-purple-300 text-[11px] gap-1 animate-pulse">
-                                                                <Loader2 className="h-3 w-3 animate-spin text-purple-600" />
+                                                            <span className={statusText}>
+                                                                <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[color:var(--sa-accent-text)]" strokeWidth={1.5} />
                                                                 Compiling…
-                                                            </Badge>
+                                                            </span>
                                                         )}
                                                     </TableCell>
-                                                    <TableCell className="text-right">
+                                                    <TableCell className={cn(td, "text-right")}>
                                                         {cls.isPdfReady ? (
                                                             <Button
                                                                 variant="outline"
                                                                 size="sm"
                                                                 onClick={() => handleDownloadSingleClassFromList(cls)}
                                                                 disabled={isDownloadingPdf}
-                                                                className="text-emerald-700 hover:text-emerald-800 border-emerald-200 hover:bg-emerald-50 text-xs h-8 font-semibold"
+                                                                className={cn(smallOutlineBtn, "gap-1.5")}
                                                             >
-                                                                <Download className="h-3.5 w-3.5 mr-1.5" />
+                                                                <Download className="h-4 w-4" strokeWidth={1.5} />
                                                                 Download PDF
                                                             </Button>
                                                         ) : (
-                                                            <span className="text-xs text-slate-400 italic">In progress</span>
+                                                            <span className="text-xs text-[color:var(--sa-text-3)]">In progress</span>
                                                         )}
                                                     </TableCell>
                                                 </TableRow>
@@ -1601,37 +1580,37 @@ export default function ResultPrinter() {
                             </CardContent>
                         </Card>
                     ) : (
-                        <Card className="print:hidden">
+                        <Card className={cn(quietCard, "print:hidden")}>
                             <CardContent className="p-0">
                                 <Table>
                                     <TableHeader>
-                                        <TableRow>
-                                            <TableHead>Student Name</TableHead>
-                                            <TableHead>Student ID</TableHead>
-                                            <TableHead className="text-right">Actions</TableHead>
+                                        <TableRow className="border-[color:var(--sa-hairline)] hover:bg-transparent">
+                                            <TableHead className={th}>Student name</TableHead>
+                                            <TableHead className={th}>Student ID</TableHead>
+                                            <TableHead className={cn(th, "text-right")}>Actions</TableHead>
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
                                         {students.length === 0 ? (
-                                            <TableRow>
-                                                <TableCell colSpan={3} className="text-center py-8 text-slate-500">
+                                            <TableRow className="border-[color:var(--sa-hairline)] hover:bg-transparent">
+                                                <TableCell colSpan={3} className="py-8 text-center text-sm text-[color:var(--sa-text-3)]">
                                                     {filters.classId ? "No students found in this class." : "Please select a class to see students."}
                                                 </TableCell>
                                             </TableRow>
                                         ) : (
                                             students.map(student => (
-                                                <TableRow key={student.id}>
-                                                    <TableCell className="font-medium">{student.full_name}</TableCell>
-                                                    <TableCell className="text-slate-500 font-mono text-xs">{student.student_number}</TableCell>
-                                                    <TableCell className="text-right flex items-center justify-end gap-2">
+                                                <TableRow key={student.id} className="border-[color:var(--sa-hairline)] sa-ease hover:bg-[color:var(--sa-raised)]">
+                                                    <TableCell className={cn(td, "font-medium text-[color:var(--sa-text)]")}>{student.full_name}</TableCell>
+                                                    <TableCell className={cn(td, "font-mono text-xs text-[color:var(--sa-text-3)]")}>{student.student_number}</TableCell>
+                                                    <TableCell className={cn(td, "text-right")}>
                                                         <Button
                                                             variant="outline"
                                                             size="sm"
                                                             onClick={() => handlePreview(student.id)}
-                                                            className="text-indigo-600 hover:text-indigo-700 border-indigo-200 text-xs h-8 font-medium"
+                                                            className={cn(smallOutlineBtn, "gap-1.5")}
                                                         >
-                                                            <Eye className="h-3.5 w-3.5 mr-1.5" />
-                                                            Preview Report Card
+                                                            <Eye className="h-4 w-4" strokeWidth={1.5} />
+                                                            Preview report card
                                                         </Button>
                                                     </TableCell>
                                                 </TableRow>
@@ -1647,15 +1626,15 @@ export default function ResultPrinter() {
 
             {/* Preview Dialog */}
             <Dialog open={isPreviewOpen} onOpenChange={setIsPreviewOpen}>
-                <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto">
+                <DialogContent className={cn(quietDialog, "max-h-[90vh] max-w-5xl overflow-y-auto")}>
                     <DialogHeader>
-                        <DialogTitle>Report Card Preview</DialogTitle>
-                        <DialogDescription>
+                        <DialogTitle className="text-lg font-medium text-[color:var(--sa-text)]">Report card preview</DialogTitle>
+                        <DialogDescription className="text-sm text-[color:var(--sa-text-2)]">
                             Review student report card before exporting.
                         </DialogDescription>
                     </DialogHeader>
                     {previewData && (
-                        <div className="bg-slate-50 dark:bg-slate-900/50 p-4 rounded-lg">
+                        <div className="rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] p-4">
                             <ReportCardContent
                                 data={previewData}
                                 term={filters.term}
@@ -1666,29 +1645,29 @@ export default function ResultPrinter() {
                             />
                         </div>
                     )}
-                    <div className="flex flex-wrap justify-between items-center gap-3 mt-4 pt-2 border-t border-slate-100 dark:border-slate-800">
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[color:var(--sa-hairline)] pt-4">
                         <div className="flex items-center gap-2">
-                            <span className="text-xs font-bold text-slate-600 dark:text-slate-400">Test Type to Display:</span>
+                            <span className={fieldLabel}>Test type to display</span>
                             <Select value={selectedTestType} onValueChange={setSelectedTestType}>
-                                <SelectTrigger className="h-8 w-52 text-xs bg-white dark:bg-slate-800">
-                                    <SelectValue placeholder="All Tests (Combined)" />
+                                <SelectTrigger className="h-9 w-52 bg-[color:var(--sa-card)] text-sm">
+                                    <SelectValue placeholder="All tests (combined)" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="all" className="text-xs font-semibold">All Tests (Combined / Term)</SelectItem>
+                                    <SelectItem value="all" className="text-sm font-medium">All tests (combined / term)</SelectItem>
                                     {schoolTestTypes.map(t => (
-                                        <SelectItem key={t} value={t} className="text-xs">{t}</SelectItem>
+                                        <SelectItem key={t} value={t} className="text-sm">{t}</SelectItem>
                                     ))}
                                 </SelectContent>
                             </Select>
                         </div>
                         <div className="flex items-center gap-2">
-                            <Button variant="outline" onClick={() => setIsPreviewOpen(false)}>Close</Button>
+                            <Button variant="outline" onClick={() => setIsPreviewOpen(false)} className={outlineBtn}>Close</Button>
                             <Button
                                 onClick={() => window.print()}
-                                className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs h-9 flex items-center gap-1.5"
+                                className={cn(primaryBtn, "gap-1.5")}
                             >
-                                <Printer className="h-4 w-4 mr-1.5" />
-                                Print Report Card
+                                <Printer className="h-4 w-4" strokeWidth={1.5} />
+                                Print report card
                             </Button>
                             {isCurrentClassPdfReady && (
                                 <Button
@@ -1696,10 +1675,10 @@ export default function ResultPrinter() {
                                         setIsPreviewOpen(false);
                                         handleDownloadCompiledPdf();
                                     }}
-                                    className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs h-9"
+                                    className={cn(outlineBtn, "gap-1.5")}
                                 >
-                                    <Download className="h-4 w-4 mr-2" />
-                                    Download Class PDF ⚡
+                                    <Download className="h-4 w-4" strokeWidth={1.5} />
+                                    Download class PDF
                                 </Button>
                             )}
                         </div>
@@ -1709,26 +1688,26 @@ export default function ResultPrinter() {
 
             {/* Print Blocker Dialog */}
             <AlertDialog open={isBlockerOpen} onOpenChange={setIsBlockerOpen}>
-                <AlertDialogContent>
+                <AlertDialogContent className={quietDialog}>
                     <AlertDialogHeader>
-                        <AlertDialogTitle className="flex items-center gap-2 text-red-600">
-                            <AlertCircle className="h-5 w-5" />
-                            Printing Blocked
+                        <AlertDialogTitle className="flex items-center gap-2 text-lg font-medium text-[color:var(--sa-text)]">
+                            <AlertCircle className="h-4 w-4 text-[color:var(--sa-negative)]" strokeWidth={1.5} />
+                            Printing blocked
                         </AlertDialogTitle>
-                        <AlertDialogDescription className="text-slate-600">
+                        <AlertDialogDescription className="text-sm text-[color:var(--sa-text-2)]">
                             {blockerMessage}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel onClick={() => setIsBlockerOpen(false)}>Close</AlertDialogCancel>
-                        <AlertDialogAction 
+                        <AlertDialogCancel onClick={() => setIsBlockerOpen(false)} className={outlineBtn}>Close</AlertDialogCancel>
+                        <AlertDialogAction
                             onClick={() => {
                                 setIsBlockerOpen(false);
                                 navigate('/school-admin/data-audit');
                             }}
-                            className="bg-red-600 hover:bg-red-700"
+                            className={cn(primaryBtn, "bg-[color:var(--sa-negative)] hover:bg-[color:var(--sa-negative)]/90")}
                         >
-                            Go to Data Audit
+                            Go to data audit
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>

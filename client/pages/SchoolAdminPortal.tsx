@@ -28,7 +28,6 @@ import {
 } from 'lucide-react';
 import TuckshopManagement from '@/components/school-admin/TuckshopManagement';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { SubmitButton } from '@/components/ui/submit-button';
@@ -647,7 +646,7 @@ export default function SchoolAdminPortal() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-900">
+    <div className="school-admin min-h-screen">
       <SchoolAdminNavbar
         isSidebarOpen={isSidebarOpen}
         setIsSidebarOpen={setIsSidebarOpen}
@@ -660,37 +659,44 @@ export default function SchoolAdminPortal() {
 
       <div className="flex">
         {/* Sidebar */}
-        <aside className={`${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0 fixed lg:sticky lg:top-20 lg:h-[calc(100vh-80px)] inset-y-0 left-0 z-40 w-64 bg-white dark:bg-slate-800 border-r border-slate-200 dark:border-slate-700 transition-transform duration-300 ease-in-out`}>
+        <aside className={cn(
+          "fixed lg:sticky top-0 lg:top-16 inset-y-0 lg:inset-y-auto left-0 z-40 w-64 shrink-0 bg-[color:var(--sa-sidebar)] border-r border-[color:var(--sa-hairline)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] lg:h-[calc(100vh-64px)]",
+          isSidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
+        )}>
           <div className="flex flex-col h-full pt-16 lg:pt-0">
-            <nav className="flex-1 px-4 py-6 space-y-8 overflow-y-auto scrollbar-thin scrollbar-thumb-slate-200 dark:scrollbar-thumb-slate-700">
+            <nav className="flex-1 px-3 py-4 space-y-6 overflow-y-auto scrollbar-thin scrollbar-thumb-slate-200 dark:scrollbar-thumb-slate-700">
               {filteredSidebarGroups.map((group) => (
-                <div key={group.label} className="space-y-2">
-                  <h3 className="px-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">
+                <div key={group.label}>
+                  <h3 className="px-3 mb-2 text-xs font-medium text-[color:var(--sa-text-3)]">
                     {group.label}
                   </h3>
                   <div className="space-y-1">
                     {group.items.map((item) => {
                       const Icon = item.icon;
+                      const isActive = activeTab === item.id;
                       return (
                         <Button
                           key={item.id}
                           id={`sidebar-${item.id}`}
-                          variant={activeTab === item.id ? "default" : "ghost"}
+                          variant="ghost"
                           className={cn(
-                            "w-full justify-start h-9 px-4 transition-all duration-200",
-                            activeTab === item.id 
-                              ? "bg-blue-600 text-white shadow-md hover:bg-blue-700" 
-                              : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700/50"
+                            "w-full justify-start gap-2 h-9 px-3 rounded-lg sa-ease",
+                            isActive
+                              ? "sa-active-row text-[color:var(--sa-text)] hover:bg-[color:var(--sa-raised)]"
+                              : "text-[color:var(--sa-text-2)] hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-text)]"
                           )}
                           onClick={() => {
                             navigate(`${portalBase}/${item.id}`);
                             setIsSidebarOpen(false);
                           }}
                         >
-                          <Icon className={cn(
-                            "h-4 w-4 mr-3 transition-transform",
-                            activeTab === item.id ? "scale-110" : "scale-100"
-                          )} />
+                          <Icon
+                            className={cn(
+                              "h-4 w-4 shrink-0",
+                              isActive ? "text-[color:var(--sa-accent-text)]" : "text-[color:var(--sa-text-3)]"
+                            )}
+                            strokeWidth={1.5}
+                          />
                           <span className="text-sm font-medium">{item.label}</span>
                         </Button>
                       );
@@ -699,15 +705,15 @@ export default function SchoolAdminPortal() {
                 </div>
               ))}
             </nav>
-            <div className="p-4 border-t border-slate-200 dark:border-slate-700">
-              <Button 
-                size="sm" 
-                variant="outline" 
-                className="w-full text-xs flex items-center justify-center gap-2 border-red-200 bg-red-50/50 hover:bg-red-50 text-red-700 hover:text-red-800 dark:border-red-900/30 dark:bg-red-950/10 dark:hover:bg-red-950/20 dark:text-red-400"
+            <div className="p-3 border-t border-[color:var(--sa-hairline)]">
+              <Button
+                size="sm"
+                variant="outline"
+                className="w-full h-9 justify-center gap-2 rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] text-xs font-medium text-[color:var(--sa-text-2)] hover:bg-[color:var(--sa-card)] hover:text-[color:var(--sa-text)] sa-ease"
                 onClick={() => window.open('https://wa.me/260570260374', '_blank')}
               >
-                <MessageSquare className="h-3.5 w-3.5" />
-                Report a Problem
+                <MessageSquare className="h-4 w-4" strokeWidth={1.5} />
+                Report a problem
               </Button>
             </div>
           </div>
@@ -716,13 +722,13 @@ export default function SchoolAdminPortal() {
         {/* Overlay for mobile */}
         {isSidebarOpen && (
           <div
-            className="fixed inset-0 bg-black bg-opacity-50 z-30 lg:hidden"
+            className="fixed inset-0 bg-black/40 z-30 lg:hidden"
             onClick={() => setIsSidebarOpen(false)}
           />
         )}
 
         {/* Main Content */}
-        <main className="flex-1 p-4 sm:p-6 overflow-y-auto h-[calc(100vh-64px)] pb-24 lg:pb-6">
+        <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 lg:overflow-y-auto lg:h-[calc(100vh-64px)] pb-24 lg:pb-8">
           <Routes>
             <Route index element={<Navigate to="dashboard" replace />} />
             
@@ -892,8 +898,8 @@ export default function SchoolAdminPortal() {
       />
 
       {/* Mobile Bottom Navigation */}
-      <div className="lg:hidden fixed bottom-0 left-0 right-0 bg-white dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700 z-40 px-2 py-2 safe-area-bottom shadow-[0_-2px_10px_rgba(0,0,0,0.05)]">
-        <div className="flex justify-around items-center">
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 bg-[color:var(--sa-card)] border-t border-[color:var(--sa-hairline)] z-40 px-2 py-1.5 safe-area-bottom">
+        <div className="flex justify-around items-center gap-1">
           {[
             filteredSidebarGroups.flatMap(g => g.items).find(i => i.id === 'dashboard'),
             filteredSidebarGroups.flatMap(g => g.items).find(i => i.id === 'students'),
@@ -903,18 +909,20 @@ export default function SchoolAdminPortal() {
           ].map((item) => {
             if (!item) return null;
             const Icon = item.icon;
+            const isActive = activeTab === item.id;
             return (
               <button
                 key={item.id}
                 onClick={() => navigate(`${portalBase}/${item.id}`)}
-                className={`flex flex-col items-center justify-center p-2 rounded-lg transition-all duration-200 min-w-[64px] ${
-                  activeTab === item.id 
-                    ? "text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20" 
-                    : "text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800"
-                }`}
+                className={cn(
+                  "flex flex-col items-center justify-center gap-1 h-14 flex-1 rounded-lg sa-ease",
+                  isActive
+                    ? "sa-active-row text-[color:var(--sa-accent-text)]"
+                    : "text-[color:var(--sa-text-3)] hover:bg-[color:var(--sa-raised)]"
+                )}
               >
-                <Icon className={`h-5 w-5 mb-1 ${activeTab === item.id ? "scale-110" : "scale-100"} transition-transform`} />
-                <span className="text-[10px] font-medium truncate max-w-full">{item.label}</span>
+                <Icon className="h-[18px] w-[18px]" strokeWidth={1.5} />
+                <span className="text-[11px] font-medium truncate max-w-full">{item.label}</span>
               </button>
             );
           })}
@@ -923,28 +931,28 @@ export default function SchoolAdminPortal() {
       {isIctMissing && (
         <Dialog open={isIctMissing}>
           <DialogContent
-            className="sm:max-w-[500px] border border-blue-100 dark:border-blue-900/50 shadow-2xl bg-white dark:bg-slate-900 [&>button.absolute]:hidden"
+            className="sm:max-w-[480px] border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-[0_8px_24px_rgba(0,0,0,0.08)] [&>button.absolute]:hidden"
             onInteractOutside={(e) => e.preventDefault()}
             onEscapeKeyDown={(e) => e.preventDefault()}
           >
             <DialogHeader className="space-y-3">
-              <div className="mx-auto w-12 h-12 bg-amber-50 dark:bg-amber-950/30 rounded-full flex items-center justify-center border border-amber-200 dark:border-amber-900 animate-pulse">
-                <ShieldAlert className="h-6 w-6 text-amber-600 dark:text-amber-400" />
+              <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-lg bg-[color:var(--sa-raised)] border border-[color:var(--sa-hairline)]">
+                <ShieldAlert className="h-5 w-5 text-amber-600" strokeWidth={1.5} />
               </div>
-              <DialogTitle className="text-center text-xl font-black text-slate-900 dark:text-white">
-                Data / ICT Support Required
+              <DialogTitle className="text-center text-lg font-medium text-[color:var(--sa-text)]">
+                Data / ICT support required
               </DialogTitle>
-              <DialogDescription className="text-center text-slate-600 dark:text-slate-400 text-sm leading-relaxed">
-                To continue using MUCHI, you must configure the contact details for your school's designated Data or ICT Support Personnel.
-                <span className="block mt-2 font-semibold text-blue-600 dark:text-blue-400">
+              <DialogDescription className="text-center text-sm text-[color:var(--sa-text-2)] leading-relaxed">
+                To continue using MUCHI, you must configure the contact details for your school's designated Data or ICT support personnel.
+                <span className="block mt-2 font-medium text-[color:var(--sa-text)]">
                   This contact information is mandatory and will be displayed to teachers so they can request profile updates or support.
                 </span>
               </DialogDescription>
             </DialogHeader>
             <form onSubmit={handleSaveIct} className="mt-4 space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="modal_ict_name" className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  Full Names <span className="text-rose-500">*</span>
+                <Label htmlFor="modal_ict_name" className="text-sm font-normal text-[color:var(--sa-text-2)]">
+                  Full names <span className="text-[color:var(--sa-negative)]">*</span>
                 </Label>
                 <Input
                   id="modal_ict_name"
@@ -956,11 +964,11 @@ export default function SchoolAdminPortal() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="modal_ict_email" className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  Email Address <span className="text-rose-500">*</span>
+                <Label htmlFor="modal_ict_email" className="text-sm font-normal text-[color:var(--sa-text-2)]">
+                  Email address <span className="text-[color:var(--sa-negative)]">*</span>
                 </Label>
                 <div className="relative">
-                  <Mail className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
+                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
                   <Input
                     id="modal_ict_email"
                     name="ict_email"
@@ -974,11 +982,11 @@ export default function SchoolAdminPortal() {
                 </div>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="modal_ict_phone" className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  Phone Number (WhatsApp) <span className="text-rose-500">*</span>
+                <Label htmlFor="modal_ict_phone" className="text-sm font-normal text-[color:var(--sa-text-2)]">
+                  Phone number (WhatsApp) <span className="text-[color:var(--sa-negative)]">*</span>
                 </Label>
                 <div className="relative">
-                  <Phone className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
+                  <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
                   <Input
                     id="modal_ict_phone"
                     name="ict_phone"
@@ -995,7 +1003,7 @@ export default function SchoolAdminPortal() {
                 className="w-full"
                 loading={isSavingIct}
               >
-                Save Contact Details
+                Save contact details
               </SubmitButton>
             </form>
           </DialogContent>
@@ -1006,28 +1014,28 @@ export default function SchoolAdminPortal() {
       {!isIctMissing && isBoardingMissing && (
         <Dialog open={isBoardingMissing}>
           <DialogContent
-            className="sm:max-w-[500px] border border-indigo-100 dark:border-indigo-900/50 shadow-2xl bg-white dark:bg-slate-900 [&>button.absolute]:hidden"
+            className="sm:max-w-[480px] border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-[0_8px_24px_rgba(0,0,0,0.08)] [&>button.absolute]:hidden"
             onInteractOutside={(e) => e.preventDefault()}
             onEscapeKeyDown={(e) => e.preventDefault()}
           >
             <DialogHeader className="space-y-3">
-              <div className="mx-auto w-12 h-12 bg-indigo-50 dark:bg-indigo-950/30 rounded-full flex items-center justify-center border border-indigo-200 dark:border-indigo-900 animate-pulse">
-                <Building2 className="h-6 w-6 text-indigo-600 dark:text-indigo-400" />
+              <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-lg bg-[color:var(--sa-raised)] border border-[color:var(--sa-hairline)]">
+                <Building2 className="h-5 w-5 text-[color:var(--sa-text-2)]" strokeWidth={1.5} />
               </div>
-              <DialogTitle className="text-center text-xl font-black text-slate-900 dark:text-white">
-                Boarding Configuration Required
+              <DialogTitle className="text-center text-lg font-medium text-[color:var(--sa-text)]">
+                Boarding configuration required
               </DialogTitle>
-              <DialogDescription className="text-center text-slate-600 dark:text-slate-400 text-sm leading-relaxed">
+              <DialogDescription className="text-center text-sm text-[color:var(--sa-text-2)] leading-relaxed">
                 To continue using MUCHI, you must configure the boarding status and gender composition of your school.
-                <span className="block mt-2 font-semibold text-indigo-600 dark:text-indigo-400">
-                  This helps properly set up Analytics and Hostels.
+                <span className="block mt-2 font-medium text-[color:var(--sa-text)]">
+                  This helps properly set up analytics and hostels.
                 </span>
               </DialogDescription>
             </DialogHeader>
             <form onSubmit={handleSaveBoarding} className="mt-4 space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="modal_boarding_status" className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  Boarding Status <span className="text-rose-500">*</span>
+                <Label htmlFor="modal_boarding_status" className="text-sm font-normal text-[color:var(--sa-text-2)]">
+                  Boarding status <span className="text-[color:var(--sa-negative)]">*</span>
                 </Label>
                 <Select
                   value={boardingForm.boarding_status}
@@ -1035,19 +1043,19 @@ export default function SchoolAdminPortal() {
                   required
                 >
                   <SelectTrigger id="modal_boarding_status" className="w-full">
-                    <SelectValue placeholder="Select Boarding Status" />
+                    <SelectValue placeholder="Select boarding status" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="Day">Day School Only</SelectItem>
-                    <SelectItem value="Both">Day and Boarding</SelectItem>
-                    <SelectItem value="Boarding">Boarding Only</SelectItem>
+                    <SelectItem value="Day">Day school only</SelectItem>
+                    <SelectItem value="Both">Day and boarding</SelectItem>
+                    <SelectItem value="Boarding">Boarding only</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="modal_gender_composition" className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  Gender Composition <span className="text-rose-500">*</span>
+                <Label htmlFor="modal_gender_composition" className="text-sm font-normal text-[color:var(--sa-text-2)]">
+                  Gender composition <span className="text-[color:var(--sa-negative)]">*</span>
                 </Label>
                 <Select
                   value={boardingForm.gender_composition}
@@ -1055,10 +1063,10 @@ export default function SchoolAdminPortal() {
                   required
                 >
                   <SelectTrigger id="modal_gender_composition" className="w-full">
-                    <SelectValue placeholder="Select Gender Composition" />
+                    <SelectValue placeholder="Select gender composition" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="Co-educational">Co-educational (Boys and Girls)</SelectItem>
+                    <SelectItem value="Co-educational">Co-educational (boys and girls)</SelectItem>
                     <SelectItem value="Boys only">Boys only</SelectItem>
                     <SelectItem value="Girls only">Girls only</SelectItem>
                   </SelectContent>
@@ -1072,8 +1080,8 @@ export default function SchoolAdminPortal() {
                 loadingText="Saving..."
                 disabled={!schoolSettings}
               >
-                <Save className="mr-2 h-4 w-4" />
-                Save & Continue
+                <Save className="mr-2 h-4 w-4" strokeWidth={1.5} />
+                Save and continue
               </SubmitButton>
             </form>
           </DialogContent>
@@ -1110,7 +1118,7 @@ const AdminMinistryCalendar = () => {
   if (loading) {
     return (
       <div className="flex h-64 items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+        <Loader2 className="h-5 w-5 animate-spin text-[color:var(--sa-accent-text)]" strokeWidth={1.5} />
       </div>
     );
   }
@@ -1130,79 +1138,75 @@ const AdminMinistryCalendar = () => {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="space-y-8">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Ministry School Calendar</h2>
-          <p className="text-slate-600 dark:text-slate-400">Official term dates, mid-term breaks, and holidays issued by the Ministry of Education.</p>
+          <h2 className="sa-register-rule inline-block text-2xl font-medium text-[color:var(--sa-text)]">Ministry school calendar</h2>
+          <p className="text-sm text-[color:var(--sa-text-2)] mt-2">Official term dates, mid-term breaks and holidays issued by the Ministry of Education.</p>
         </div>
         <Button
           onClick={handleCopyLink}
           disabled={calendar.length === 0}
-          className="bg-blue-600 hover:bg-blue-700 text-white gap-2 rounded-xl shadow-lg shadow-blue-600/10 h-10 px-4 text-sm font-semibold transition-all active:scale-95"
+          className="h-10 px-4 gap-2 rounded-lg bg-[color:var(--sa-accent)] hover:bg-[color:var(--sa-accent)]/90 text-white text-sm font-medium sa-ease"
         >
-          {copied ? <CheckCircle className="h-4 w-4" /> : <Share2 className="h-4 w-4" />}
-          {copied ? 'Link Copied!' : 'Share Calendar'}
+          {copied ? <CheckCircle className="h-4 w-4" strokeWidth={1.5} /> : <Share2 className="h-4 w-4" strokeWidth={1.5} />}
+          {copied ? 'Link copied' : 'Share calendar'}
         </Button>
       </div>
 
       <div className="space-y-8">
-        {/* Terms Timeline */}
+        {/* Terms timeline */}
         <div className="space-y-4">
-          <h3 className="text-sm font-black text-slate-400 uppercase tracking-wider">Official Term Timelines (2026 - 2030)</h3>
+          <h3 className="text-sm font-medium text-[color:var(--sa-text-2)]">Official term timelines (2026 to 2030)</h3>
           {terms.length === 0 ? (
-            <div className="text-center py-6 text-sm text-slate-500 italic">No calendar terms seeded yet.</div>
+            <div className="text-center py-6 text-sm text-[color:var(--sa-text-3)]">No calendar terms seeded yet.</div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {terms
                 .sort((a, b) => new Date(a.start_date).getTime() - new Date(b.start_date).getTime())
                 .map((term, idx) => {
-                  const isCurrent = 
+                  const isCurrent =
                     new Date(term.start_date).getTime() <= new Date().getTime() &&
                     new Date(term.end_date).getTime() >= new Date().getTime();
 
                   return (
-                    <Card 
-                      key={term.id || idx} 
-                      className={`border shadow-sm transition-all ${
-                        isCurrent 
-                          ? 'bg-blue-50/30 dark:bg-blue-950/10 border-blue-200 dark:border-blue-800' 
-                          : 'bg-white dark:bg-slate-800/40 border-slate-200 dark:border-slate-800'
-                      }`}
+                    <Card
+                      key={term.id || idx}
+                      className="rounded-xl border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-none"
                     >
                       <CardHeader className="pb-3 flex flex-row items-center justify-between space-y-0">
-                        <CardTitle className="text-base font-bold text-slate-900 dark:text-white">
+                        <CardTitle className="text-base font-medium text-[color:var(--sa-text)]">
                           {term.name} ({term.year})
                         </CardTitle>
                         {isCurrent && (
-                          <Badge className="bg-blue-600 text-white font-bold text-[9px] uppercase tracking-wider py-0.5 px-2">Active</Badge>
+                          <span className="text-xs font-medium text-[color:var(--sa-accent-text)]">Current term</span>
                         )}
                       </CardHeader>
-                      <CardContent className="space-y-3 text-xs">
-                        <div className="flex justify-between">
-                          <span className="text-slate-400">Opens</span>
-                          <span className="font-semibold text-slate-700 dark:text-slate-300">
+                      <CardContent className="space-y-2 text-xs">
+                        <div className="flex justify-between gap-2">
+                          <span className="text-[color:var(--sa-text-3)]">Opens</span>
+                          <span className="font-medium text-[color:var(--sa-text)] tabular-nums">
                             {new Date(term.start_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
                           </span>
                         </div>
-                        <div className="flex justify-between">
-                          <span className="text-slate-400">Closes</span>
-                          <span className="font-semibold text-slate-700 dark:text-slate-300">
+                        <div className="flex justify-between gap-2">
+                          <span className="text-[color:var(--sa-text-3)]">Closes</span>
+                          <span className="font-medium text-[color:var(--sa-text)] tabular-nums">
                             {new Date(term.end_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
                           </span>
                         </div>
                         {term.midterm_begin && (
-                          <div className="border-t border-slate-100 dark:border-slate-700/50 pt-3 mt-3">
-                            <span className="text-[10px] font-bold uppercase tracking-wide text-blue-600 dark:text-blue-400">Mid-Term Break</span>
-                            <div className="flex justify-between mt-1 text-[11px]">
-                              <span className="text-slate-400">Starts</span>
-                              <span className="font-semibold text-slate-700 dark:text-slate-300">
+                          <div className="border-t border-[color:var(--sa-hairline)] pt-3 mt-3 space-y-2">
+                            <span className="block text-xs font-medium text-[color:var(--sa-accent-text)]">Mid-term break</span>
+                            <div className="flex justify-between gap-2">
+                              <span className="text-[color:var(--sa-text-3)]">Starts</span>
+                              <span className="font-medium text-[color:var(--sa-text)] tabular-nums">
                                 {new Date(term.midterm_begin).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
                               </span>
                             </div>
-                            <div className="flex justify-between text-[11px] mt-0.5">
-                              <span className="text-slate-400">Ends</span>
-                              <span className="font-semibold text-slate-700 dark:text-slate-300">
+                            <div className="flex justify-between gap-2">
+                              <span className="text-[color:var(--sa-text-3)]">Ends</span>
+                              <span className="font-medium text-[color:var(--sa-text)] tabular-nums">
                                 {new Date(term.midterm_end).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
                               </span>
                             </div>
@@ -1216,20 +1220,20 @@ const AdminMinistryCalendar = () => {
           )}
         </div>
 
-        {/* Public Holidays */}
-        <div className="space-y-4 border-t border-slate-200 dark:border-slate-800/80 pt-6">
-          <h3 className="text-sm font-black text-slate-400 uppercase tracking-wider">National Public Holidays</h3>
+        {/* Public holidays */}
+        <div className="space-y-4 border-t border-[color:var(--sa-hairline)] pt-6">
+          <h3 className="text-sm font-medium text-[color:var(--sa-text-2)]">National public holidays</h3>
           {holidays.length === 0 ? (
-            <div className="text-center py-6 text-sm text-slate-500 italic">No public holidays seeded yet.</div>
+            <div className="text-center py-6 text-sm text-[color:var(--sa-text-3)]">No public holidays seeded yet.</div>
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
               {holidays
                 .sort((a, b) => new Date(a.start_date).getTime() - new Date(b.start_date).getTime())
                 .map((holiday, idx) => (
-                  <Card key={holiday.id || idx} className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/20 text-center">
-                    <CardContent className="p-3.5">
-                      <p className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">{holiday.name}</p>
-                      <p className="text-[10px] text-slate-500 mt-1 font-semibold">
+                  <Card key={holiday.id || idx} className="rounded-xl border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-none">
+                    <CardContent className="p-4">
+                      <p className="text-sm font-medium text-[color:var(--sa-text)] truncate">{holiday.name}</p>
+                      <p className="text-xs text-[color:var(--sa-text-3)] mt-1 tabular-nums">
                         {new Date(holiday.start_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
                       </p>
                     </CardContent>
@@ -1320,25 +1324,25 @@ const AdminLeavesManagement = () => {
   if (loading) {
     return (
       <div className="flex h-64 items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+        <Loader2 className="h-5 w-5 animate-spin text-[color:var(--sa-accent-text)]" strokeWidth={1.5} />
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="space-y-8">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Leave Requests Management</h2>
-          <p className="text-slate-600 dark:text-slate-400">Review and manage teacher leave applications.</p>
+          <h2 className="sa-register-rule inline-block text-2xl font-medium text-[color:var(--sa-text)]">Leave requests</h2>
+          <p className="text-sm text-[color:var(--sa-text-2)] mt-2">Review and manage teacher leave applications.</p>
         </div>
         <div className="flex gap-2">
           <Select value={filter} onValueChange={(val: any) => setFilter(val)}>
-            <SelectTrigger className="w-[150px]">
+            <SelectTrigger className="w-[160px] h-9">
               <SelectValue placeholder="Filter by status" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="All">All Statuses</SelectItem>
+              <SelectItem value="All">All statuses</SelectItem>
               <SelectItem value="Pending">Pending</SelectItem>
               <SelectItem value="Approved">Approved</SelectItem>
               <SelectItem value="Rejected">Rejected</SelectItem>
@@ -1347,9 +1351,9 @@ const AdminLeavesManagement = () => {
         </div>
       </div>
 
-      <Card>
+      <Card className="rounded-xl border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-none">
         <CardHeader>
-          <CardTitle>Applications List</CardTitle>
+          <CardTitle className="text-base font-medium text-[color:var(--sa-text)]">Applications</CardTitle>
         </CardHeader>
         <CardContent>
           {filteredLeaves.length > 0 ? (
@@ -1357,7 +1361,7 @@ const AdminLeavesManagement = () => {
               <TableHeader>
                 <TableRow>
                   <TableHead>Teacher</TableHead>
-                  <TableHead>Leave Type</TableHead>
+                  <TableHead>Leave type</TableHead>
                   <TableHead>Duration</TableHead>
                   <TableHead>Reason</TableHead>
                   <TableHead>Status</TableHead>
@@ -1367,36 +1371,36 @@ const AdminLeavesManagement = () => {
               <TableBody>
                 {filteredLeaves.map((leave) => (
                   <TableRow key={leave.id}>
-                    <TableCell className="font-semibold">{leave.profiles?.full_name || 'Unknown Teacher'}</TableCell>
+                    <TableCell className="font-medium">{leave.profiles?.full_name || 'Unknown teacher'}</TableCell>
                     <TableCell>{leave.leave_type}</TableCell>
                     <TableCell>
                       <div className="flex flex-col text-xs">
-                        <span>{new Date(leave.start_date).toLocaleDateString()} to {new Date(leave.end_date).toLocaleDateString()}</span>
-                        <span className="text-slate-400">
+                        <span className="tabular-nums">{new Date(leave.start_date).toLocaleDateString()} to {new Date(leave.end_date).toLocaleDateString()}</span>
+                        <span className="text-[color:var(--sa-text-3)] tabular-nums">
                           {Math.ceil((new Date(leave.end_date).getTime() - new Date(leave.start_date).getTime()) / (1000 * 60 * 60 * 24)) + 1} days
                         </span>
                       </div>
                     </TableCell>
                     <TableCell className="max-w-xs truncate" title={leave.reason}>{leave.reason}</TableCell>
                     <TableCell>
-                      <Badge
-                        className={cn(
-                          "font-bold text-[10px] uppercase tracking-wider py-0.5 px-2",
-                          leave.status === 'Approved' ? "bg-green-100 text-green-700 hover:bg-green-100 border-green-200" :
-                          leave.status === 'Rejected' ? "bg-red-100 text-red-700 hover:bg-red-100 border-red-200" :
-                          "bg-amber-100 text-amber-700 hover:bg-amber-100 border-amber-200"
-                        )}
-                        variant="outline"
-                      >
+                      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[color:var(--sa-text-2)]">
+                        <span
+                          className={cn(
+                            "h-1.5 w-1.5 rounded-full",
+                            leave.status === 'Approved' ? "bg-[color:var(--sa-positive)]" :
+                            leave.status === 'Rejected' ? "bg-[color:var(--sa-negative)]" :
+                            "bg-amber-500"
+                          )}
+                        />
                         {leave.status}
-                      </Badge>
+                      </span>
                     </TableCell>
                     <TableCell className="text-right">
                       {leave.status === 'Pending' ? (
                         <div className="flex justify-end gap-2">
                           <Button
                             size="sm"
-                            className="bg-green-600 hover:bg-green-700 text-white font-bold"
+                            className="h-8 text-xs font-medium bg-[color:var(--sa-accent)] hover:bg-[color:var(--sa-accent)]/90 text-white sa-ease"
                             onClick={() => {
                               setSelectedLeave(leave);
                               setReviewAction('Approved');
@@ -1406,8 +1410,8 @@ const AdminLeavesManagement = () => {
                           </Button>
                           <Button
                             size="sm"
-                            variant="destructive"
-                            className="font-bold"
+                            variant="outline"
+                            className="h-8 text-xs font-medium text-[color:var(--sa-negative)] border-[color:var(--sa-hairline)] hover:bg-[color:var(--sa-raised)] sa-ease"
                             onClick={() => {
                               setSelectedLeave(leave);
                               setReviewAction('Rejected');
@@ -1417,7 +1421,7 @@ const AdminLeavesManagement = () => {
                           </Button>
                         </div>
                       ) : (
-                        <span className="text-xs text-slate-400">Reviewed</span>
+                        <span className="text-xs text-[color:var(--sa-text-3)]">Reviewed</span>
                       )}
                     </TableCell>
                   </TableRow>
@@ -1425,51 +1429,55 @@ const AdminLeavesManagement = () => {
               </TableBody>
             </Table>
           ) : (
-            <div className="text-center py-8 text-slate-500 dark:text-slate-400">
-              No leave requests found matching this filter.
+            <div className="text-center py-8 text-sm text-[color:var(--sa-text-3)]">
+              No leave requests match this filter.
             </div>
           )}
         </CardContent>
       </Card>
 
       <Dialog open={!!selectedLeave} onOpenChange={(open) => !open && setSelectedLeave(null)}>
-        <DialogContent className="sm:max-w-[425px]">
+        <DialogContent className="sm:max-w-[425px] border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)]">
           <DialogHeader>
-            <DialogTitle>{reviewAction} Leave Request</DialogTitle>
-            <DialogDescription>
-              Review leave request for {selectedLeave?.profiles?.full_name} ({selectedLeave?.leave_type}).
+            <DialogTitle className="text-base font-medium text-[color:var(--sa-text)]">
+              {reviewAction === 'Approved' ? 'Approve leave request' : 'Reject leave request'}
+            </DialogTitle>
+            <DialogDescription className="text-sm text-[color:var(--sa-text-2)]">
+              {selectedLeave?.profiles?.full_name} · {selectedLeave?.leave_type}
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleReviewLeave} className="space-y-4 pt-4">
             <div className="space-y-2">
-              <Label htmlFor="admin_notes">Admin Notes</Label>
+              <Label htmlFor="admin_notes" className="text-sm font-normal text-[color:var(--sa-text-2)]">Admin notes</Label>
               <Textarea
                 id="admin_notes"
-                placeholder="Optional notes or reasons for approval/rejection..."
+                placeholder="Optional notes for this decision"
                 value={adminNotes}
                 onChange={(e) => setAdminNotes(e.target.value)}
                 rows={4}
               />
             </div>
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setSelectedLeave(null)}>
+              <Button type="button" variant="outline" className="h-9 text-sm font-medium" onClick={() => setSelectedLeave(null)}>
                 Cancel
               </Button>
               <Button
                 type="submit"
                 disabled={isSubmittingReview}
                 className={cn(
-                  reviewAction === 'Approved' ? 'bg-green-600 hover:bg-green-700' : 'bg-red-600 hover:bg-red-700',
-                  'text-white font-bold'
+                  "h-9 text-sm font-medium text-white sa-ease",
+                  reviewAction === 'Approved'
+                    ? 'bg-[color:var(--sa-accent)] hover:bg-[color:var(--sa-accent)]/90'
+                    : 'bg-[color:var(--sa-negative)] hover:bg-[color:var(--sa-negative)]/90'
                 )}
               >
                 {isSubmittingReview ? (
                   <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Submitting...
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" strokeWidth={1.5} />
+                    Submitting
                   </>
                 ) : (
-                  `Confirm ${reviewAction}`
+                  `Confirm ${reviewAction.toLowerCase()}`
                 )}
               </Button>
             </DialogFooter>

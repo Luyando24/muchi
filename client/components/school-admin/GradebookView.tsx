@@ -13,7 +13,6 @@ import {
   Users,
   ArrowRightLeft,
   Trash2,
-  Sparkles,
   Clock
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -35,7 +34,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from "@/components/ui/use-toast";
 import { cn } from "@/lib/utils";
@@ -45,7 +43,7 @@ import { getProfileSchoolId, schoolCacheKey, filterBySchoolId } from '@/lib/scho
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { useLocation } from 'react-router-dom';
-import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import ReportCardPreview from './ReportCardPreview';
 import {
   resolveGradingScale,
@@ -456,7 +454,7 @@ export default function GradebookView() {
     if (hasInvalidGrades) {
       if (!autoSave) {
         toast({
-          title: "Cannot Save Grades",
+          title: "Cannot save grades",
           description: `Please correct the marks. For this class, marks cannot exceed ${maxAllowed}.`,
           variant: "destructive"
         });
@@ -715,7 +713,7 @@ export default function GradebookView() {
         const now = Date.now();
         if (now - lastRoundingToastTime.current > 4000) {
           toast({
-            title: "Mark Rounded",
+            title: "Mark rounded",
             description: "Decimal scores are automatically rounded to the nearest integer.",
           });
           lastRoundingToastTime.current = now;
@@ -741,7 +739,7 @@ export default function GradebookView() {
           if (pct > maxAllowed) {
             setErrorStudentId(studentId);
             toast({ 
-              title: "Double Check Mark", 
+              title: "Double check mark", 
               description: `Marks above ${maxAllowed} are not accepted. Please verify the input.`, 
               variant: "destructive" 
             });
@@ -780,7 +778,7 @@ export default function GradebookView() {
     const hasInvalidGrades = Object.values(grades).some(g => g.percentage !== '' && Number(g.percentage) > maxAllowed);
     if (hasInvalidGrades) {
       toast({
-        title: "Cannot Submit Grades",
+        title: "Cannot submit grades",
         description: `Please correct the marks. For this class, marks cannot exceed ${maxAllowed}.`,
         variant: "destructive"
       });
@@ -887,38 +885,38 @@ export default function GradebookView() {
   }
 
   return (
-    <div className="space-y-4 sm:space-y-6 pb-20 sm:pb-0">
-      <div className="sticky top-0 z-30 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 -mx-4 px-4 sm:mx-0 sm:px-0 py-3 sm:py-4 border-b mb-2 sm:mb-4 transition-all duration-200">
-        <div className="flex flex-col gap-3 sm:gap-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div className="space-y-6 pb-20 sm:pb-0">
+      <div className="sticky top-0 z-30 -mx-4 mb-2 border-b border-[color:var(--sa-hairline)] bg-[color:var(--sa-page)] px-4 py-3 sm:mx-0 sm:mb-4 sm:px-0 sm:py-4">
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
             <div className="hidden sm:block">
-              <h2 className="text-lg sm:text-2xl font-black text-slate-900 dark:text-white leading-tight">Gradebook</h2>
-              <p className="text-sm text-slate-600 dark:text-slate-400">Enter and manage student grades.</p>
+              <h2 className="sa-register-rule inline-block text-2xl font-medium text-[color:var(--sa-text)]">Gradebook</h2>
+              <p className="mt-2 text-sm text-[color:var(--sa-text-2)]">Enter and manage student grades</p>
             </div>
-            <div className="flex flex-col sm:flex-row gap-2 sm:items-center w-full sm:w-auto">
-              <div className="flex items-center justify-between sm:hidden w-full mb-1">
+            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+              <div className="mb-1 flex w-full items-center justify-between sm:hidden">
                 <div className="flex items-center gap-2">
-                  <div className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Active Session</span>
+                  <div className="h-1.5 w-1.5 rounded-full bg-[color:var(--sa-positive)]" />
+                  <span className="text-xs font-medium text-[color:var(--sa-text-3)]">Active session</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  {saving && <span className="text-[10px] text-muted-foreground animate-pulse">Saving...</span>}
-                  {!saving && lastSaved && <span className="text-[10px] text-muted-foreground">{lastSaved.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>}
+                  {saving && <span className="text-xs text-[color:var(--sa-text-3)]">Saving...</span>}
+                  {!saving && lastSaved && <span className="text-xs tabular-nums text-[color:var(--sa-text-3)]">{lastSaved.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>}
                 </div>
               </div>
-              <div className="hidden sm:flex items-center justify-end gap-2 px-1">
-                {saving && <span className="text-sm text-muted-foreground animate-pulse">Saving...</span>}
-                {!saving && lastSaved && <span className="text-xs text-muted-foreground">Saved {lastSaved.toLocaleTimeString()}</span>}
+              <div className="hidden items-center justify-end gap-2 px-1 sm:flex">
+                {saving && <span className="text-xs text-[color:var(--sa-text-3)]">Saving...</span>}
+                {!saving && lastSaved && <span className="text-xs tabular-nums text-[color:var(--sa-text-3)]">Saved {lastSaved.toLocaleTimeString()}</span>}
               </div>
-              <div className="flex flex-row flex-wrap sm:flex-nowrap gap-2">
+              <div className="flex flex-row flex-wrap gap-2 sm:flex-nowrap">
                 <Button 
                   variant="outline" 
                   size="sm" 
                   onClick={() => setIsMigrateModalOpen(true)}
                   disabled={!selectedClass || !selectedSubject || !selectedTerm || students.length === 0}
-                  className="flex-1 sm:flex-none h-11 sm:h-9 font-bold text-xs sm:text-xs px-2"
+                  className="h-9 flex-1 gap-1.5 border-[color:var(--sa-hairline)] px-3 text-xs font-medium shadow-none sa-ease sm:flex-none"
                 >
-                  <ArrowRightLeft className="h-4 w-4 sm:h-4 sm:w-4 mr-1 sm:mr-2" />
+                  <ArrowRightLeft className="h-4 w-4" strokeWidth={1.5} />
                   Move
                 </Button>
                 <Button 
@@ -926,29 +924,29 @@ export default function GradebookView() {
                   size="sm" 
                   onClick={() => setIsClearModalOpen(true)}
                   disabled={!selectedClass || !selectedSubject || !selectedTerm || students.length === 0}
-                  className="flex-1 sm:flex-none h-11 sm:h-9 font-bold text-xs sm:text-xs px-2 text-red-600 hover:bg-red-50 dark:hover:bg-red-950 border-red-200"
+                  className="h-9 flex-1 gap-1.5 border-[color:var(--sa-hairline)] px-3 text-xs font-medium text-[color:var(--sa-negative)] shadow-none hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-negative)] sa-ease sm:flex-none"
                 >
-                  <Trash2 className="h-4 w-4 sm:h-4 sm:w-4 mr-1 sm:mr-2" />
+                  <Trash2 className="h-4 w-4" strokeWidth={1.5} />
                   Clear
                 </Button>
-                <div className="flex flex-1 sm:flex-none gap-2">
+                <div className="flex flex-1 gap-2 sm:flex-none">
                   <Button 
                     variant="outline" 
                     size="sm" 
                     onClick={() => handleSaveAll(false)} 
                     disabled={loading || saving} 
-                    className="flex-1 sm:flex-none h-11 sm:h-9 font-bold text-xs sm:text-xs px-2"
+                    className="h-9 flex-1 gap-1.5 border-[color:var(--sa-hairline)] px-3 text-xs font-medium shadow-none sa-ease sm:flex-none"
                   >
-                    {loading ? <Loader2 className="h-4 w-4 sm:h-4 sm:w-4 animate-spin mr-1 sm:mr-2" /> : <Save className="h-4 w-4 sm:h-4 sm:w-4 mr-1 sm:mr-2" />}
+                    {loading ? <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} /> : <Save className="h-4 w-4" strokeWidth={1.5} />}
                     Save
                   </Button>
                   <Button 
                     size="sm" 
                     onClick={() => setIsSubmitModalOpen(true)} 
                     disabled={loading || !selectedClass || !selectedSubject} 
-                    className="flex-1 sm:flex-none h-11 sm:h-9 font-bold text-xs sm:text-xs px-2 bg-blue-600 hover:bg-blue-700"
+                    className="h-9 flex-1 gap-1.5 bg-[color:var(--sa-accent)] px-3 text-xs font-medium text-white shadow-none hover:bg-[color:var(--sa-accent)]/90 sa-ease sm:flex-none"
                   >
-                    <Send className="h-4 w-4 sm:h-4 sm:w-4 mr-1 sm:mr-2" />
+                    <Send className="h-4 w-4" strokeWidth={1.5} />
                     Submit
                   </Button>
                 </div>
@@ -958,24 +956,24 @@ export default function GradebookView() {
 
           {/* Sticky Tabs and Search */}
           {selectedClass && selectedSubject && (
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100 dark:border-slate-800">
-              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 w-full md:w-auto">
+            <div className="flex flex-col justify-between gap-3 border-t border-[color:var(--sa-hairline)] pt-3 sm:border-t-0 sm:pt-0 md:flex-row md:items-center">
+              <div className="flex w-full flex-col items-start gap-3 sm:flex-row sm:items-center md:w-auto">
                 <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full sm:w-auto">
-                  <TabsList className="grid w-full grid-cols-2 max-w-[400px] sm:w-[220px] h-11 sm:h-9">
-                    <TabsTrigger value="all" className="text-sm sm:text-sm font-bold">
+                  <TabsList className="grid h-9 w-full max-w-[400px] grid-cols-2 rounded-lg bg-[color:var(--sa-raised)] p-1 sm:w-[220px]">
+                    <TabsTrigger value="all" className="rounded-md text-sm font-medium text-[color:var(--sa-text-2)] data-[state=active]:bg-[color:var(--sa-card)] data-[state=active]:text-[color:var(--sa-text)] data-[state=active]:shadow-none sa-ease">
                       All ({students.length})
                     </TabsTrigger>
-                    <TabsTrigger value="pending" className="text-sm sm:text-sm font-bold">
+                    <TabsTrigger value="pending" className="rounded-md text-sm font-medium text-[color:var(--sa-text-2)] data-[state=active]:bg-[color:var(--sa-card)] data-[state=active]:text-[color:var(--sa-text)] data-[state=active]:shadow-none sa-ease">
                       Pending ({students.filter(s => !grades[s.id] || grades[s.id].percentage === '').length})
                     </TabsTrigger>
                   </TabsList>
                 </Tabs>
               </div>
               <div className="relative w-full md:w-64">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
                 <Input
-                  placeholder="Search student..."
-                  className="pl-10 h-11 sm:h-9 text-sm sm:text-sm bg-white dark:bg-slate-900 border-slate-200"
+                  placeholder="Search student"
+                  className="h-9 border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] pl-9 text-sm"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
@@ -985,24 +983,24 @@ export default function GradebookView() {
         </div>
       </div>
 
-      <Card className="shadow-sm border-slate-200 dark:border-slate-800">
-        <CardHeader className="p-4 sm:p-6 border-b border-slate-100 dark:border-slate-800/50">
-          <div className="flex items-center justify-between">
+      <Card className="rounded-xl border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-none">
+        <CardHeader className="border-b border-[color:var(--sa-hairline)] p-5">
+          <div className="flex items-center justify-between gap-3">
             <div>
-              <CardTitle className="text-base sm:text-lg font-bold">Filters</CardTitle>
-              <CardDescription className="text-[10px] sm:text-sm">Select class and subject to enter grades.</CardDescription>
+              <CardTitle className="text-base font-medium text-[color:var(--sa-text)]">Filters</CardTitle>
+              <CardDescription className="text-sm text-[color:var(--sa-text-3)]">Select a class and subject to enter grades.</CardDescription>
             </div>
-            <Badge variant="outline" className="sm:hidden bg-slate-50 text-[10px]">
+            <span className="rounded-md border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] px-2 py-1 text-xs tabular-nums text-[color:var(--sa-text-2)] sm:hidden">
               {selectedYear} {selectedTerm}
-            </Badge>
+            </span>
           </div>
         </CardHeader>
-        <CardContent className="p-3 sm:p-6">
-          <div className={cn("grid grid-cols-2 gap-2 sm:gap-4", gridColsClass)}>
-            <div className="space-y-1">
-              <Label className="hidden sm:block text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-500">Year</Label>
+        <CardContent className="p-5">
+          <div className={cn("grid grid-cols-2 gap-3 sm:gap-4", gridColsClass)}>
+            <div className="space-y-2">
+              <Label className="hidden text-xs font-medium text-[color:var(--sa-text-3)] sm:block">Year</Label>
               <Select value={selectedYear} onValueChange={setSelectedYear}>
-                <SelectTrigger className="h-11 sm:h-9 text-sm sm:text-sm">
+                <SelectTrigger className="h-9 text-sm">
                   <SelectValue placeholder="Year" />
                 </SelectTrigger>
                 <SelectContent>
@@ -1012,10 +1010,10 @@ export default function GradebookView() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-1">
-              <Label className="hidden sm:block text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-500">Term</Label>
+            <div className="space-y-2">
+              <Label className="hidden text-xs font-medium text-[color:var(--sa-text-3)] sm:block">Term</Label>
               <Select value={selectedTerm} onValueChange={setSelectedTerm}>
-                <SelectTrigger className="h-11 sm:h-9 text-sm sm:text-sm">
+                <SelectTrigger className="h-9 text-sm">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -1026,8 +1024,8 @@ export default function GradebookView() {
               </Select>
             </div>
             {!simplifiedAssessmentMode && (
-              <div className="space-y-1">
-                <Label className="hidden sm:block text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-500">Assessment</Label>
+              <div className="space-y-2">
+                <Label className="hidden text-xs font-medium text-[color:var(--sa-text-3)] sm:block">Assessment</Label>
                 <Select value={selectedExamType} onValueChange={(val) => {
                   setSelectedExamType(val);
                   const list = schoolTestTypes.length > 0 ? schoolTestTypes : ['Test 1', 'Test 2', 'Test 3'];
@@ -1042,7 +1040,7 @@ export default function GradebookView() {
                   }
                   setSelectedTestType(targetTest);
                 }}>
-                  <SelectTrigger className="h-11 sm:h-9 text-sm sm:text-sm">
+                  <SelectTrigger className="h-9 text-sm">
                     <SelectValue placeholder="Type" />
                   </SelectTrigger>
                   <SelectContent>
@@ -1054,11 +1052,11 @@ export default function GradebookView() {
               </div>
             )}
             {validTestTypes.length > 0 && (testTypesEnabled || simplifiedAssessmentMode) && (selectedExamType === 'Mid Term' || selectedExamType === 'End of Term' || selectedExamType === 'Term') && (
-              <div className="space-y-1">
-                <Label className="hidden sm:block text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-500">Test Type</Label>
+              <div className="space-y-2">
+                <Label className="hidden text-xs font-medium text-[color:var(--sa-text-3)] sm:block">Test type</Label>
                 <Select value={selectedTestType} onValueChange={setSelectedTestType}>
-                  <SelectTrigger className="h-11 sm:h-9 text-sm sm:text-sm">
-                    <SelectValue placeholder="Select test type..." />
+                  <SelectTrigger className="h-9 text-sm">
+                    <SelectValue placeholder="Select test type" />
                   </SelectTrigger>
                   <SelectContent>
                     {validTestTypes.map(type => (
@@ -1068,10 +1066,10 @@ export default function GradebookView() {
                 </Select>
               </div>
             )}
-            <div className="space-y-1">
-              <Label className="hidden sm:block text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-500">Class</Label>
+            <div className="space-y-2">
+              <Label className="hidden text-xs font-medium text-[color:var(--sa-text-3)] sm:block">Class</Label>
               <Select value={selectedClass} onValueChange={setSelectedClass}>
-                <SelectTrigger className="h-11 sm:h-9 text-sm sm:text-sm">
+                <SelectTrigger className="h-9 text-sm">
                   <SelectValue placeholder="Class" />
                 </SelectTrigger>
                 <SelectContent>
@@ -1081,10 +1079,10 @@ export default function GradebookView() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-1 col-span-2 md:col-span-1">
-              <Label className="hidden sm:block text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-500">Subject</Label>
+            <div className="col-span-2 space-y-2 md:col-span-1">
+              <Label className="hidden text-xs font-medium text-[color:var(--sa-text-3)] sm:block">Subject</Label>
               <Select value={selectedSubject} onValueChange={setSelectedSubject}>
-                <SelectTrigger className="h-11 sm:h-9 text-sm sm:text-sm">
+                <SelectTrigger className="h-9 text-sm">
                   <SelectValue placeholder="Subject" />
                 </SelectTrigger>
                 <SelectContent>
@@ -1100,175 +1098,153 @@ export default function GradebookView() {
 
       {/* Confirmation Dialog for Submitting Results */}
       <Dialog open={isSubmitModalOpen} onOpenChange={setIsSubmitModalOpen}>
-        <DialogContent className="sm:max-w-[425px]">
-          <div className="space-y-4">
-            <div className="flex items-center gap-3 text-amber-600">
-              <div className="bg-amber-100 dark:bg-amber-900/30 p-2 rounded-full">
-                <AlertCircle className="h-6 w-6" />
-              </div>
-              <h3 className="font-bold text-lg text-slate-900 dark:text-white">Submit Results?</h3>
-            </div>
-            <p className="text-sm text-slate-600 dark:text-slate-400">
+        <DialogContent className="border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-[0_8px_24px_rgba(0,0,0,0.08)] sm:max-w-[425px]">
+          <DialogHeader className="space-y-2">
+            <DialogTitle className="text-base font-medium text-[color:var(--sa-text)]">Submit results?</DialogTitle>
+            <DialogDescription className="text-sm leading-relaxed text-[color:var(--sa-text-2)]">
               Are you sure you want to submit these grades? This will send them to the school administration for review and calculation.
-            </p>
-            <div className="flex flex-col sm:flex-row justify-end gap-2 pt-4">
-              <Button variant="outline" onClick={() => setIsSubmitModalOpen(false)} className="w-full sm:w-auto">Cancel</Button>
-              <Button onClick={handleSubmit} disabled={loading} className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700">
-                {loading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <CheckCircle2 className="h-4 w-4 mr-2" />}
-                Confirm Submission
-              </Button>
-            </div>
-          </div>
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2 pt-2 sm:gap-2">
+            <Button variant="outline" onClick={() => setIsSubmitModalOpen(false)} className="h-9 w-full border-[color:var(--sa-hairline)] text-sm font-medium shadow-none sm:w-auto">Cancel</Button>
+            <Button onClick={handleSubmit} disabled={loading} className="h-9 w-full gap-1.5 bg-[color:var(--sa-accent)] text-sm font-medium text-white shadow-none hover:bg-[color:var(--sa-accent)]/90 sa-ease sm:w-auto">
+              {loading ? <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} /> : <CheckCircle2 className="h-4 w-4" strokeWidth={1.5} />}
+              Confirm submission
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
       {/* Migration Dialog */}
       <Dialog open={isMigrateModalOpen} onOpenChange={setIsMigrateModalOpen}>
-        <DialogContent className="sm:max-w-[425px]">
-          <div className="space-y-4">
-            <div className="flex items-center gap-3 text-blue-600">
-              <div className="bg-blue-100 dark:bg-blue-900/30 p-2 rounded-full">
-                <ArrowRightLeft className="h-6 w-6" />
-              </div>
-              <h3 className="font-bold text-lg text-slate-900 dark:text-white">Move Grades?</h3>
-            </div>
-            <p className="text-sm text-slate-600 dark:text-slate-400">
-              Move all grades currently visible under <strong>{currentActiveAssessment}</strong> to a different assessment type.
-            </p>
-            <div className="space-y-2 pt-2">
-              <Label>Destination Assessment Type</Label>
-              <Select value={targetExamType} onValueChange={setTargetExamType}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select destination..." />
-                </SelectTrigger>
-                <SelectContent>
-                  {allGradebookMigrationTargets.map(type => (
-                    <SelectItem key={type} value={type}>{type}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="flex flex-col sm:flex-row justify-end gap-2 pt-4">
-              <Button variant="outline" onClick={() => setIsMigrateModalOpen(false)} className="w-full sm:w-auto">Cancel</Button>
-              <Button onClick={handleMigrate} disabled={loading || !targetExamType} className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700">
-                {loading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <ArrowRightLeft className="h-4 w-4 mr-2" />}
-                Confirm Move
-              </Button>
-            </div>
+        <DialogContent className="border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-[0_8px_24px_rgba(0,0,0,0.08)] sm:max-w-[425px]">
+          <DialogHeader className="space-y-2">
+            <DialogTitle className="text-base font-medium text-[color:var(--sa-text)]">Move grades?</DialogTitle>
+            <DialogDescription className="text-sm leading-relaxed text-[color:var(--sa-text-2)]">
+              Move all grades currently visible under <span className="font-medium text-[color:var(--sa-text)]">{currentActiveAssessment}</span> to a different assessment type.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2 py-2">
+            <Label className="text-sm font-normal text-[color:var(--sa-text-2)]">Destination assessment type</Label>
+            <Select value={targetExamType} onValueChange={setTargetExamType}>
+              <SelectTrigger className="h-9">
+                <SelectValue placeholder="Select destination" />
+              </SelectTrigger>
+              <SelectContent>
+                {allGradebookMigrationTargets.map(type => (
+                  <SelectItem key={type} value={type}>{type}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
+          <DialogFooter className="gap-2 pt-2 sm:gap-2">
+            <Button variant="outline" onClick={() => setIsMigrateModalOpen(false)} className="h-9 w-full border-[color:var(--sa-hairline)] text-sm font-medium shadow-none sm:w-auto">Cancel</Button>
+            <Button onClick={handleMigrate} disabled={loading || !targetExamType} className="h-9 w-full gap-1.5 bg-[color:var(--sa-accent)] text-sm font-medium text-white shadow-none hover:bg-[color:var(--sa-accent)]/90 sa-ease sm:w-auto">
+              {loading ? <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} /> : <ArrowRightLeft className="h-4 w-4" strokeWidth={1.5} />}
+              Confirm move
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
       {/* Clear Grades Dialog */}
       <Dialog open={isClearModalOpen} onOpenChange={setIsClearModalOpen}>
-        <DialogContent className="sm:max-w-[425px]">
-          <div className="space-y-4">
-            <div className="flex items-center gap-3 text-red-600">
-              <div className="bg-red-100 dark:bg-red-900/30 p-2 rounded-full">
-                <Trash2 className="h-6 w-6" />
-              </div>
-              <h3 className="font-bold text-lg text-slate-900 dark:text-white">Clear Grades?</h3>
-            </div>
-            <p className="text-sm text-slate-600 dark:text-slate-400">
-              Are you sure you want to permanently delete all grades for <strong>{selectedExamType}</strong> in this subject? 
+        <DialogContent className="border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-[0_8px_24px_rgba(0,0,0,0.08)] sm:max-w-[425px]">
+          <DialogHeader className="space-y-2">
+            <DialogTitle className="text-base font-medium text-[color:var(--sa-text)]">Clear grades?</DialogTitle>
+            <DialogDescription className="text-sm leading-relaxed text-[color:var(--sa-text-2)]">
+              Are you sure you want to permanently delete all grades for <span className="font-medium text-[color:var(--sa-text)]">{selectedExamType}</span> in this subject? 
               This action cannot be undone, and it will also reverse any "Submitted" or "Published" statuses.
-            </p>
-            <div className="flex flex-col sm:flex-row justify-end gap-2 pt-4">
-              <Button variant="outline" onClick={() => setIsClearModalOpen(false)} className="w-full sm:w-auto">Cancel</Button>
-              <Button onClick={handleClearGrades} disabled={loading} className="w-full sm:w-auto bg-red-600 hover:bg-red-700">
-                {loading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Trash2 className="h-4 w-4 mr-2" />}
-                Confirm Delete
-              </Button>
-            </div>
-          </div>
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2 pt-2 sm:gap-2">
+            <Button variant="outline" onClick={() => setIsClearModalOpen(false)} className="h-9 w-full border-[color:var(--sa-hairline)] text-sm font-medium shadow-none sm:w-auto">Cancel</Button>
+            <Button onClick={handleClearGrades} disabled={loading} className="h-9 w-full gap-1.5 bg-[color:var(--sa-negative)] text-sm font-medium text-white shadow-none hover:bg-[color:var(--sa-negative)]/90 sa-ease sm:w-auto">
+              {loading ? <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} /> : <Trash2 className="h-4 w-4" strokeWidth={1.5} />}
+              Clear grades
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
       {/* Test Type Warning Dialog */}
       <Dialog open={showTestTypeWarning} onOpenChange={setShowTestTypeWarning}>
-        <DialogContent className="sm:max-w-[450px]">
-          <div className="space-y-4">
-            <div className="flex items-center gap-3 text-blue-600">
-              <div className="bg-blue-100 dark:bg-blue-900/30 p-2 rounded-full">
-                <Sparkles className="h-6 w-6 text-blue-600" />
-              </div>
-              <h3 className="font-bold text-lg text-slate-900 dark:text-white">Default Assessment Type</h3>
-            </div>
-            <div className="space-y-2">
-              <p className="text-sm text-slate-600 dark:text-slate-400">
-                The gradebook has automatically selected <strong className="text-blue-600 font-bold">{selectedTestType}</strong> as the active test type based on the current term and month.
+        <DialogContent className="border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-[0_8px_24px_rgba(0,0,0,0.08)] sm:max-w-[450px]">
+          <DialogHeader className="space-y-2">
+            <DialogTitle className="text-base font-medium text-[color:var(--sa-text)]">Default assessment type</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            <p className="text-sm leading-relaxed text-[color:var(--sa-text-2)]">
+              The gradebook has automatically selected <span className="font-medium text-[color:var(--sa-accent-text)]">{selectedTestType}</span> as the active test type based on the current term and month.
+            </p>
+            <div className="flex items-start gap-2 rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] p-3">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" strokeWidth={1.5} />
+              <p className="text-xs leading-relaxed text-[color:var(--sa-text-2)]">
+                Please leave this setting as is unless explicitly advised by {ictContact?.name || 'the ICT personnel'}.
               </p>
-              <p className="text-xs text-amber-600 font-bold bg-amber-50 dark:bg-amber-950/20 p-3 rounded-lg border border-amber-200">
-                ⚠️ Advice: Please leave this setting as is unless explicitly advised by {ictContact?.name || 'the ICT personnel'}.
-              </p>
-            </div>
-            <div className="flex justify-end pt-2">
-              <Button onClick={() => setShowTestTypeWarning(false)} className="bg-blue-600 hover:bg-blue-700 font-bold text-white">
-                Understood
-              </Button>
             </div>
           </div>
+          <DialogFooter className="gap-2 pt-2 sm:gap-2">
+            <Button onClick={() => setShowTestTypeWarning(false)} className="h-9 bg-[color:var(--sa-accent)] text-sm font-medium text-white shadow-none hover:bg-[color:var(--sa-accent)]/90 sa-ease">
+              Understood
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
       {/* Missing Student Dialog */}
       <Dialog open={isMissingStudentModalOpen} onOpenChange={setIsMissingStudentModalOpen}>
-        <DialogContent className="sm:max-w-[450px]">
-          <div className="space-y-4">
-            <div className="flex items-center gap-3 text-indigo-600">
-              <div className="bg-indigo-100 dark:bg-indigo-900/30 p-2 rounded-full">
-                <Users className="h-6 w-6 text-indigo-600" />
-              </div>
-              <h3 className="font-bold text-lg text-slate-900 dark:text-white">Missing Student?</h3>
-            </div>
-            <div className="space-y-3">
-              <p className="text-sm text-slate-600 dark:text-slate-400">
-                If a student is enrolled in your class but is missing from this gradebook roster, please notify the school's ICT personnel. Only the ICT administrator can register and enroll new students.
-              </p>
-              <div className="bg-slate-50 dark:bg-slate-900 p-4 rounded-xl border border-slate-200 space-y-2">
-                <div className="text-xs font-bold text-slate-500 uppercase tracking-wider">ICT contact details</div>
-                {ictContact ? (
-                  <div className="space-y-1 text-sm font-medium text-slate-700 dark:text-slate-300">
-                    <div><span className="text-slate-400">Name:</span> {ictContact.name}</div>
-                    {ictContact.phone && <div><span className="text-slate-400">Phone:</span> {ictContact.phone}</div>}
-                    {ictContact.email && <div><span className="text-slate-400">Email:</span> {ictContact.email}</div>}
-                  </div>
-                ) : (
-                  <div className="text-sm text-slate-500 italic">No contact details loaded. Please contact school admin.</div>
-                )}
-              </div>
-            </div>
-            <div className="flex justify-end pt-2">
-              <Button onClick={() => setIsMissingStudentModalOpen(false)} className="bg-blue-600 hover:bg-blue-700 font-bold text-white">
-                Close
-              </Button>
+        <DialogContent className="border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-[0_8px_24px_rgba(0,0,0,0.08)] sm:max-w-[450px]">
+          <DialogHeader className="space-y-2">
+            <DialogTitle className="text-base font-medium text-[color:var(--sa-text)]">Missing student?</DialogTitle>
+            <DialogDescription className="text-sm leading-relaxed text-[color:var(--sa-text-2)]">
+              If a student is enrolled in your class but is missing from this gradebook roster, please notify the school's ICT personnel. Only the ICT administrator can register and enroll new students.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div className="space-y-2 rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] p-4">
+              <div className="text-xs font-medium text-[color:var(--sa-text-3)]">ICT contact details</div>
+              {ictContact ? (
+                <div className="space-y-1 text-sm text-[color:var(--sa-text)]">
+                  <div><span className="text-[color:var(--sa-text-3)]">Name:</span> {ictContact.name}</div>
+                  {ictContact.phone && <div><span className="text-[color:var(--sa-text-3)]">Phone:</span> {ictContact.phone}</div>}
+                  {ictContact.email && <div><span className="text-[color:var(--sa-text-3)]">Email:</span> {ictContact.email}</div>}
+                </div>
+              ) : (
+                <div className="text-sm text-[color:var(--sa-text-3)]">No contact details loaded. Please contact school admin.</div>
+              )}
             </div>
           </div>
+          <DialogFooter className="gap-2 pt-2 sm:gap-2">
+            <Button onClick={() => setIsMissingStudentModalOpen(false)} className="h-9 bg-[color:var(--sa-accent)] text-sm font-medium text-white shadow-none hover:bg-[color:var(--sa-accent)]/90 sa-ease">
+              Close
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
       {selectedClass && selectedSubject ? (
-        <Card className="shadow-sm overflow-hidden border-slate-200 dark:border-slate-800">
+        <Card className="overflow-hidden rounded-xl border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-none">
           <CardContent className="p-0">
             {fetchingStudents ? (
-              <div className="p-12 flex flex-col items-center justify-center gap-3">
-                <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
-                <p className="text-sm text-slate-500 animate-pulse font-medium">Loading roster...</p>
+              <div className="flex flex-col items-center justify-center gap-3 p-12">
+                <Loader2 className="h-5 w-5 animate-spin text-[color:var(--sa-accent-text)]" strokeWidth={1.5} />
+                <p className="text-sm text-[color:var(--sa-text-3)]">Loading roster...</p>
               </div>
             ) : students.length > 0 ? (
               <>
                 {/* Desktop View Table */}
-                <div className="hidden sm:block overflow-x-auto">
+                <div className="hidden overflow-x-auto sm:block">
                   <Table>
-                    <TableHeader className="bg-slate-50 dark:bg-slate-900/50">
-                      <TableRow>
-                        <TableHead className="w-[200px] text-[10px] font-bold uppercase tracking-wider text-slate-500">Student Name</TableHead>
-                        <TableHead className="w-[120px] text-[10px] font-bold uppercase tracking-wider text-slate-500 text-center">Percentage (%)</TableHead>
-                        <TableHead className="w-[80px] text-[10px] font-bold uppercase tracking-wider text-slate-500 text-center">Grade</TableHead>
-                        <TableHead className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Grade Description</TableHead>
-                        <TableHead className="w-[120px] text-[10px] font-bold uppercase tracking-wider text-slate-500">Status</TableHead>
-                        <TableHead className="w-[140px] text-[10px] font-bold uppercase tracking-wider text-slate-500">Last Edited</TableHead>
-                        <TableHead className="w-[60px] text-right text-[10px] font-bold uppercase tracking-wider text-slate-500">View</TableHead>
+                    <TableHeader className="sticky top-0 z-10 bg-[color:var(--sa-card)] [&_tr]:border-b [&_tr]:border-[color:var(--sa-hairline)]">
+                      <TableRow className="border-b border-[color:var(--sa-hairline)] hover:bg-transparent">
+                        <TableHead className="w-[200px] bg-[color:var(--sa-card)] text-xs font-medium text-[color:var(--sa-text-3)]">Student</TableHead>
+                        <TableHead className="w-[120px] bg-[color:var(--sa-card)] text-right text-xs font-medium text-[color:var(--sa-text-3)]">Percentage (%)</TableHead>
+                        <TableHead className="w-[80px] bg-[color:var(--sa-card)] text-center text-xs font-medium text-[color:var(--sa-text-3)]">Grade</TableHead>
+                        <TableHead className="bg-[color:var(--sa-card)] text-xs font-medium text-[color:var(--sa-text-3)]">Grade description</TableHead>
+                        <TableHead className="w-[120px] bg-[color:var(--sa-card)] text-xs font-medium text-[color:var(--sa-text-3)]">Status</TableHead>
+                        <TableHead className="w-[140px] bg-[color:var(--sa-card)] text-xs font-medium text-[color:var(--sa-text-3)]">Last edited</TableHead>
+                        <TableHead className="w-[60px] bg-[color:var(--sa-card)] text-right text-xs font-medium text-[color:var(--sa-text-3)]">View</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -1296,13 +1272,13 @@ export default function GradebookView() {
                           };
                           const isBlocked = errorStudentId !== null && errorStudentId !== student.id;
                           return (
-                            <TableRow key={student.id} className="group hover:bg-slate-50/50 dark:hover:bg-slate-800/50 transition-colors">
-                              <TableCell className="py-4">
-                                <div className="font-bold text-slate-900 dark:text-white text-sm">{student.fullName}</div>
-                                <div className="text-[10px] text-slate-500 font-mono uppercase tracking-tight">{student.studentNumber}</div>
+                            <TableRow key={student.id} className="border-b border-[color:var(--sa-hairline)] hover:bg-[color:var(--sa-raised)]/60 sa-ease">
+                              <TableCell className="py-3">
+                                <div className="text-sm font-medium text-[color:var(--sa-text)]">{student.fullName}</div>
+                                <div className="font-mono text-xs text-[color:var(--sa-text-3)]">{student.studentNumber}</div>
                               </TableCell>
-                              <TableCell className="py-4">
-                                <div className="flex flex-col items-center gap-1">
+                              <TableCell className="py-3">
+                                <div className="flex flex-col items-end gap-1">
                                   <Input
                                     type="number"
                                     min="0"
@@ -1319,43 +1295,47 @@ export default function GradebookView() {
                                       }
                                     }}
                                     className={cn(
-                                      "h-9 w-20 text-center font-bold focus:ring-2 border-slate-200 dark:border-slate-700 transition-all duration-200",
+                                      "h-9 w-20 border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] pr-2 text-right text-sm font-medium tabular-nums focus-visible:ring-2",
                                       entry.percentage !== '' && Number(entry.percentage) > maxAllowed 
-                                        ? "border-red-500 focus:ring-red-500/20 text-red-600 bg-red-50 dark:bg-red-950/20 shadow-[0_0_0_2px_rgba(239,68,68,0.2)] font-black animate-pulse"
-                                        : "focus:ring-blue-500/20"
+                                        ? "border-[color:var(--sa-negative)] bg-[color:var(--sa-negative)]/5 text-[color:var(--sa-negative)] focus-visible:ring-[color:var(--sa-negative)]/20"
+                                        : "focus-visible:ring-[color:var(--sa-accent)]/20"
                                     )}
                                     value={entry.percentage}
                                     onChange={(e) => handleGradeChange(student.id, 'percentage', e.target.value)}
                                   />
                                   {entry.percentage !== '' && Number(entry.percentage) > maxAllowed && (
-                                    <span className="text-[9px] font-bold text-red-600">Max {maxAllowed}%</span>
+                                    <span className="text-xs font-medium text-[color:var(--sa-negative)]">Max {maxAllowed}%</span>
                                   )}
                                 </div>
                               </TableCell>
-                              <TableCell className="py-4 text-center">
-                                <Badge 
-                                  variant={entry.grade === 'F' || entry.grade === '9' ? 'destructive' : 'secondary'}
-                                  className="font-bold min-w-[30px] justify-center h-7"
+                              <TableCell className="py-3 text-center">
+                                <span
+                                  className={cn(
+                                    "inline-flex h-6 min-w-[32px] items-center justify-center rounded-md border px-2 text-sm font-medium tabular-nums",
+                                    entry.grade === 'F' || entry.grade === '9'
+                                      ? "border-[color:var(--sa-negative)]/30 bg-[color:var(--sa-negative)]/5 text-[color:var(--sa-negative)]"
+                                      : "border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] text-[color:var(--sa-text)]"
+                                  )}
                                 >
                                   {entry.grade}
-                                </Badge>
+                                </span>
                               </TableCell>
-                              <TableCell className="py-4 font-semibold text-slate-700 dark:text-slate-300 text-sm">
+                              <TableCell className="py-3 text-sm">
                                 {entry.comments ? (
                                   <span className={cn(
-                                    "transition-colors duration-200",
-                                    entry.grade === 'F' || entry.grade === '9' ? "text-red-500 font-bold" : "text-slate-700 dark:text-slate-300"
+                                    "sa-ease",
+                                    entry.grade === 'F' || entry.grade === '9' ? "font-medium text-[color:var(--sa-negative)]" : "text-[color:var(--sa-text-2)]"
                                   )}>
                                     {entry.comments}
                                   </span>
                                 ) : (
-                                  <span className="text-slate-400 dark:text-slate-600 font-normal italic">
-                                    Grade description...
+                                  <span className="text-[color:var(--sa-text-3)]">
+                                    Grade description
                                   </span>
                                 )}
                               </TableCell>
-                              <TableCell className="py-4">
-                                <div className="flex flex-col gap-1 items-start">
+                              <TableCell className="py-3">
+                                <div className="flex flex-col items-start gap-1">
                                   {(() => {
                                     let displayStatus = entry.status;
                                     if (entry.isDirty) displayStatus = 'Draft';
@@ -1363,44 +1343,64 @@ export default function GradebookView() {
 
                                     switch (displayStatus) {
                                       case 'Published':
-                                        return <Badge variant="default" className="bg-green-600 hover:bg-green-700 text-[10px] h-5 px-1.5 font-bold">Published</Badge>;
+                                        return (
+                                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[color:var(--sa-text-2)]">
+                                            <span className="h-1.5 w-1.5 rounded-full bg-[color:var(--sa-positive)]" />
+                                            Published
+                                          </span>
+                                        );
                                       case 'Submitted':
-                                        return <Badge variant="default" className="bg-blue-600 hover:bg-blue-700 text-[10px] h-5 px-1.5 font-bold">Submitted</Badge>;
+                                        return (
+                                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[color:var(--sa-text-2)]">
+                                            <span className="h-1.5 w-1.5 rounded-full bg-[color:var(--sa-accent)]" />
+                                            Submitted
+                                          </span>
+                                        );
                                       case 'Absent':
-                                        return <Badge variant="destructive" className="text-[10px] h-5 px-1.5 font-bold">Absent</Badge>;
+                                        return (
+                                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[color:var(--sa-text-2)]">
+                                            <span className="h-1.5 w-1.5 rounded-full bg-[color:var(--sa-negative)]" />
+                                            Absent
+                                          </span>
+                                        );
                                       default:
-                                        return <Badge variant="outline" className="text-[10px] h-5 px-1.5 font-bold border-slate-300">Draft</Badge>;
+                                        return (
+                                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[color:var(--sa-text-2)]">
+                                            <span className="h-1.5 w-1.5 rounded-full bg-[color:var(--sa-text-3)]" />
+                                            Draft
+                                          </span>
+                                        );
                                     }
                                   })()}
-                                  {entry.isDirty && <span className="text-[10px] text-amber-500 font-bold italic animate-pulse">Unsaved Changes</span>}
+                                  {entry.isDirty && <span className="text-xs text-amber-600 dark:text-amber-400">Unsaved changes</span>}
                                 </div>
                               </TableCell>
-                              <TableCell className="py-4">
+                              <TableCell className="py-3">
                                 <div className="flex flex-col justify-center">
                                   {entry.isDirty ? (
-                                    <span className="text-[11px] font-semibold text-amber-600 dark:text-amber-400 whitespace-nowrap">
-                                      Editing now...
+                                    <span className="whitespace-nowrap text-xs text-amber-600 dark:text-amber-400">
+                                      Editing now
                                     </span>
                                   ) : entry.updatedAt ? (
                                     <span 
-                                      className="text-xs font-medium text-slate-600 dark:text-slate-300 whitespace-nowrap"
+                                      className="whitespace-nowrap text-xs tabular-nums text-[color:var(--sa-text-2)]"
                                       title={new Date(entry.updatedAt).toLocaleString()}
                                     >
                                       {formatLastUpdated(entry.updatedAt)}
                                     </span>
                                   ) : (
-                                    <span className="text-slate-400 dark:text-slate-600 italic text-[11px]">-</span>
+                                    <span className="text-xs text-[color:var(--sa-text-3)]">-</span>
                                   )}
                                 </div>
                               </TableCell>
-                              <TableCell className="py-4 text-right">
+                              <TableCell className="py-3 text-right">
                                 <Dialog>
                                   <DialogTrigger asChild>
-                                    <Button variant="ghost" size="icon" disabled={isBlocked} className="h-8 w-8 hover:bg-blue-50 dark:hover:bg-blue-900/20">
-                                      <Eye className="h-4 w-4 text-blue-600" />
+                                    <Button variant="ghost" size="icon" disabled={isBlocked} className="h-8 w-8 text-[color:var(--sa-text-3)] hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-text)]">
+                                      <Eye className="h-4 w-4" strokeWidth={1.5} />
                                     </Button>
                                   </DialogTrigger>
-                                  <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto p-0 sm:p-6">
+                                  <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] p-0 sm:p-6">
                                     <ReportCardPreview
                                       studentId={student.id}
                                       term={selectedTerm}
@@ -1418,7 +1418,7 @@ export default function GradebookView() {
                 </div>
 
                 {/* Mobile View Cards */}
-                <div className="sm:hidden space-y-4 p-4 bg-slate-50 dark:bg-slate-900/50">
+                <div className="space-y-4 border-t border-[color:var(--sa-hairline)] p-4 sm:hidden">
                   {students
                     .filter(student => {
                       const matchesSearch = student.fullName.toLowerCase().includes(searchQuery.toLowerCase()) || 
@@ -1443,26 +1443,30 @@ export default function GradebookView() {
                       };
                       const isBlocked = errorStudentId !== null && errorStudentId !== student.id;
                       return (
-                        <div key={student.id} className="p-5 space-y-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm">
-                          <div className="flex items-start justify-between">
-                            <div>
-                              <div className="font-black text-slate-900 dark:text-white text-lg leading-tight">{student.fullName}</div>
-                              <div className="text-xs text-slate-500 font-mono uppercase mt-1 font-bold">{student.studentNumber}</div>
+                        <div key={student.id} className="space-y-4 rounded-xl border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] p-4">
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="min-w-0">
+                              <div className="truncate text-base font-medium leading-tight text-[color:var(--sa-text)]">{student.fullName}</div>
+                              <div className="mt-1 font-mono text-xs text-[color:var(--sa-text-3)]">{student.studentNumber}</div>
                             </div>
                             <div className="flex items-center gap-2">
-                              <Badge 
-                                variant={entry.grade === 'F' || entry.grade === '9' ? 'destructive' : 'secondary'}
-                                className="font-black h-9 min-w-[40px] justify-center text-base"
+                              <span
+                                className={cn(
+                                  "inline-flex h-8 min-w-[40px] items-center justify-center rounded-md border px-2 text-base font-medium tabular-nums",
+                                  entry.grade === 'F' || entry.grade === '9'
+                                    ? "border-[color:var(--sa-negative)]/30 bg-[color:var(--sa-negative)]/5 text-[color:var(--sa-negative)]"
+                                    : "border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] text-[color:var(--sa-text)]"
+                                )}
                               >
                                 {entry.grade}
-                              </Badge>
+                              </span>
                               <Dialog>
                                 <DialogTrigger asChild>
-                                  <Button variant="ghost" size="icon" disabled={isBlocked} className="h-8 w-8 text-blue-600">
-                                    <Eye className="h-5 w-5" />
+                                  <Button variant="ghost" size="icon" disabled={isBlocked} className="h-8 w-8 text-[color:var(--sa-text-3)] hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-text)]">
+                                    <Eye className="h-4 w-4" strokeWidth={1.5} />
                                   </Button>
                                 </DialogTrigger>
-                                <DialogContent className="p-0 max-h-[90vh] overflow-y-auto">
+                                <DialogContent className="max-h-[90vh] overflow-y-auto border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] p-0">
                                   <ReportCardPreview
                                     studentId={student.id}
                                     term={selectedTerm}
@@ -1474,9 +1478,9 @@ export default function GradebookView() {
                             </div>
                           </div>
 
-                          <div className="grid grid-cols-12 gap-3 items-center">
-                            <div className="col-span-5 space-y-1.5">
-                              <Label className="text-xs font-black text-slate-400 uppercase tracking-wider">Score (%)</Label>
+                          <div className="grid grid-cols-12 items-center gap-3">
+                            <div className="col-span-5 space-y-2">
+                              <Label className="text-xs font-medium text-[color:var(--sa-text-3)]">Score (%)</Label>
                               <Input
                                 type="number"
                                 min="0"
@@ -1493,22 +1497,22 @@ export default function GradebookView() {
                                   }
                                 }}
                                 className={cn(
-                                  "h-14 text-center font-black text-2xl border-slate-300 focus:ring-4 transition-all duration-200",
+                                  "h-12 border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] text-center text-xl font-medium tabular-nums focus-visible:ring-2",
                                   entry.percentage !== '' && Number(entry.percentage) > maxAllowed 
-                                    ? "border-red-500 focus:ring-red-500/20 text-red-600 bg-red-50 dark:bg-red-950/20 shadow-[0_0_0_2px_rgba(239,68,68,0.2)] animate-pulse"
-                                    : "focus:ring-blue-500/20"
+                                    ? "border-[color:var(--sa-negative)] bg-[color:var(--sa-negative)]/5 text-[color:var(--sa-negative)] focus-visible:ring-[color:var(--sa-negative)]/20"
+                                    : "focus-visible:ring-[color:var(--sa-accent)]/20"
                                 )}
                                 value={entry.percentage}
                                 onChange={(e) => handleGradeChange(student.id, 'percentage', e.target.value)}
                                 onFocus={() => setIsInputFocused(true)}
                               />
                             </div>
-                            <div className="col-span-7 space-y-1.5">
+                            <div className="col-span-7 space-y-2">
                               <div className="flex items-center justify-between">
-                                <Label className="text-xs font-black text-slate-400 uppercase tracking-wider">Status</Label>
-                                {entry.isDirty && <span className="text-[10px] text-amber-600 font-black uppercase animate-pulse">Unsaved</span>}
+                                <Label className="text-xs font-medium text-[color:var(--sa-text-3)]">Status</Label>
+                                {entry.isDirty && <span className="text-xs text-amber-600 dark:text-amber-400">Unsaved</span>}
                               </div>
-                              <div className="h-14 flex items-center bg-slate-50 dark:bg-slate-800/50 rounded-md px-4 border border-slate-300 dark:border-slate-800">
+                              <div className="flex h-12 items-center rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] px-3">
                                 {(() => {
                                   let displayStatus = entry.status;
                                   if (entry.isDirty) displayStatus = 'Draft';
@@ -1516,32 +1520,32 @@ export default function GradebookView() {
 
                                   switch (displayStatus) {
                                     case 'Published':
-                                      return <div className="flex items-center gap-2 text-green-600 font-black text-sm uppercase"><CheckCircle2 className="h-4 w-4" /> Published</div>;
+                                      return <div className="flex items-center gap-2 text-sm font-medium text-[color:var(--sa-positive)]"><span className="h-1.5 w-1.5 rounded-full bg-[color:var(--sa-positive)]" /> Published</div>;
                                     case 'Submitted':
-                                      return <div className="flex items-center gap-2 text-blue-600 font-black text-sm uppercase"><Send className="h-4 w-4" /> Submitted</div>;
+                                      return <div className="flex items-center gap-2 text-sm font-medium text-[color:var(--sa-text)]"><span className="h-1.5 w-1.5 rounded-full bg-[color:var(--sa-accent)]" /> Submitted</div>;
                                     case 'Absent':
-                                      return <div className="flex items-center gap-2 text-rose-600 font-black text-sm uppercase"><AlertCircle className="h-4 w-4" /> Absent</div>;
+                                      return <div className="flex items-center gap-2 text-sm font-medium text-[color:var(--sa-negative)]"><span className="h-1.5 w-1.5 rounded-full bg-[color:var(--sa-negative)]" /> Absent</div>;
                                     default:
-                                      return <div className="flex items-center gap-2 text-slate-500 font-black text-sm uppercase"><Filter className="h-4 w-4" /> Draft</div>;
+                                      return <div className="flex items-center gap-2 text-sm font-medium text-[color:var(--sa-text-2)]"><span className="h-1.5 w-1.5 rounded-full bg-[color:var(--sa-text-3)]" /> Draft</div>;
                                   }
                                 })()}
                               </div>
                             </div>
                           </div>
 
-                          <div className="flex items-center justify-between text-xs pt-3 border-t border-slate-100 dark:border-slate-800">
-                            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                              <Clock className="h-3.5 w-3.5 text-slate-400" /> Last Edited
+                          <div className="flex items-center justify-between border-t border-[color:var(--sa-hairline)] pt-3 text-xs">
+                            <span className="flex items-center gap-1.5 text-xs text-[color:var(--sa-text-3)]">
+                              <Clock className="h-3.5 w-3.5" strokeWidth={1.5} /> Last edited
                             </span>
-                            <span className="font-medium text-slate-700 dark:text-slate-300">
+                            <span className="font-medium text-[color:var(--sa-text-2)]">
                               {entry.isDirty ? (
-                                <span className="text-amber-600 dark:text-amber-400 font-semibold text-[11px]">Editing now...</span>
+                                <span className="text-xs text-amber-600 dark:text-amber-400">Editing now</span>
                               ) : entry.updatedAt ? (
                                 <span title={new Date(entry.updatedAt).toLocaleString()}>
                                   {formatLastUpdated(entry.updatedAt)}
                                 </span>
                               ) : (
-                                <span className="text-slate-400 dark:text-slate-600 italic">-</span>
+                                <span className="text-[color:var(--sa-text-3)]">-</span>
                               )}
                             </span>
                           </div>
@@ -1552,17 +1556,15 @@ export default function GradebookView() {
                 </div>
               </>
             ) : (
-              <div className="p-12 text-center flex flex-col items-center gap-4">
-                <div className="bg-slate-100 dark:bg-slate-800 p-4 rounded-full">
-                  <Users className="h-10 w-10 text-slate-400" />
-                </div>
+              <div className="flex flex-col items-center gap-3 p-12 text-center">
+                <Users className="h-5 w-5 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
                 <div>
-                  <h3 className="text-lg font-bold text-slate-900 dark:text-white">Empty Roster</h3>
-                  <p className="text-sm text-slate-500 mb-4">No students are currently enrolled in this class for the selected year.</p>
+                  <h3 className="text-sm font-medium text-[color:var(--sa-text)]">Empty roster</h3>
+                  <p className="mx-auto mb-4 mt-1 max-w-sm text-sm text-[color:var(--sa-text-3)]">No students are currently enrolled in this class for the selected year.</p>
                   <Button 
                     variant="outline"
                     onClick={() => setIsMissingStudentModalOpen(true)}
-                    className="border-dashed border-blue-200 text-blue-600 hover:bg-blue-50 font-bold"
+                    className="h-9 border-dashed border-[color:var(--sa-hairline)] text-sm font-medium text-[color:var(--sa-accent-text)] shadow-none hover:bg-[color:var(--sa-raised)] sa-ease"
                   >
                     What to do if students are missing?
                   </Button>
@@ -1572,12 +1574,10 @@ export default function GradebookView() {
           </CardContent>
         </Card>
       ) : (
-        <div className="flex flex-col items-center justify-center p-12 sm:p-20 border-2 border-dashed rounded-xl bg-slate-50/50 dark:bg-slate-900/30 border-slate-200 dark:border-slate-800">
-          <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm mb-6">
-            <Filter className="h-10 w-10 text-blue-600" />
-          </div>
-          <h3 className="text-xl font-black text-slate-900 dark:text-white mb-2 tracking-tight">Select Class and Subject</h3>
-          <p className="text-slate-500 text-center max-w-[280px] text-sm font-medium">Please select a class and subject from the filters above to start entering grades.</p>
+        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] p-12 text-center sm:p-20">
+          <Filter className="h-5 w-5 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
+          <h3 className="mt-4 text-lg font-medium text-[color:var(--sa-text)]">Select class and subject</h3>
+          <p className="mt-1 max-w-[280px] text-center text-sm text-[color:var(--sa-text-3)]">Select a class and subject from the filters above to start entering grades.</p>
         </div>
       )}
     </div>

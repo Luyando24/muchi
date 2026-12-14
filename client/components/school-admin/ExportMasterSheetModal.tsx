@@ -93,14 +93,14 @@ export default function ExportMasterSheetModal({
       else if (selectedFormat === 'csv') await exportToCSV(res);
 
       toast({
-        title: "Export Successful",
+        title: "Export successful",
         description: `Your ${selectedFormat.toUpperCase()} file has been generated.`,
       });
       setIsOpen(false);
     } catch (error: any) {
       console.error("Export Error:", error);
       toast({
-        title: "Export Failed",
+        title: "Export failed",
         description: error.message,
         variant: "destructive",
       });
@@ -419,166 +419,163 @@ export default function ExportMasterSheetModal({
       <DialogTrigger asChild>
         <Button 
           variant="outline" 
-          className="w-full md:w-auto bg-blue-600 text-white hover:bg-blue-700 hover:text-white border-none shadow-md"
+          className="h-9 w-full border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] text-sm font-medium text-[color:var(--sa-text)] shadow-none hover:bg-[color:var(--sa-raised)] md:w-auto sa-ease"
           disabled={disabled}
         >
-          <Download className="h-4 w-4 mr-2" />
-          Download Report
+          <Download className="h-4 w-4" strokeWidth={1.5} />
+          Download report
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[550px] bg-white dark:bg-slate-950 p-0 overflow-hidden border-none shadow-2xl">
+      <DialogContent className="overflow-hidden border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] p-0 shadow-[0_8px_24px_rgba(0,0,0,0.08)] sm:max-w-[550px]">
         <DialogHeader className="p-6 pb-0">
-          <DialogTitle className="text-2xl font-bold text-slate-900 dark:text-white">Download Master Sheet</DialogTitle>
-          <DialogDescription className="text-slate-500">
+          <DialogTitle className="text-lg font-medium text-[color:var(--sa-text)]">Download master sheet</DialogTitle>
+          <DialogDescription className="text-sm text-[color:var(--sa-text-2)]">
             Select your preferred file format for the master score sheet.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="p-6 space-y-6">
+        <div className="space-y-6 p-6">
           {/* Metadata Summary */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="flex items-center gap-3">
-              <div className="bg-white dark:bg-slate-800 p-2 rounded-lg shadow-sm">
-                <GraduationCap className="h-4 w-4 text-blue-600" />
-              </div>
-              <div>
-                <p className="text-[10px] uppercase text-slate-400 font-bold tracking-wider">Target Grade</p>
-                <p className="text-sm font-semibold text-slate-700 dark:text-slate-200 truncate">{gradeName || 'All Grades'}</p>
+              <GraduationCap className="h-4 w-4 shrink-0 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
+              <div className="min-w-0">
+                <p className="text-xs text-[color:var(--sa-text-3)]">Target grade</p>
+                <p className="truncate text-sm font-medium text-[color:var(--sa-text)]">{gradeName || 'All grades'}</p>
               </div>
             </div>
             <div className="flex items-center gap-3">
-              <div className="bg-white dark:bg-slate-800 p-2 rounded-lg shadow-sm">
-                <GraduationCap className="h-4 w-4 text-blue-600" />
-              </div>
-              <div>
-                <p className="text-[10px] uppercase text-slate-400 font-bold tracking-wider">Target Class</p>
-                <p className="text-sm font-semibold text-slate-700 dark:text-slate-200 truncate">{className || 'Entire School'}</p>
+              <GraduationCap className="h-4 w-4 shrink-0 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
+              <div className="min-w-0">
+                <p className="text-xs text-[color:var(--sa-text-3)]">Target class</p>
+                <p className="truncate text-sm font-medium text-[color:var(--sa-text)]">{className || 'Entire school'}</p>
               </div>
             </div>
             <div className="flex items-center gap-3">
-              <div className="bg-white dark:bg-slate-800 p-2 rounded-lg shadow-sm">
-                <BookOpen className="h-4 w-4 text-blue-600" />
-              </div>
-              <div>
-                <p className="text-[10px] uppercase text-slate-400 font-bold tracking-wider">Target Subject</p>
-                <p className="text-sm font-semibold text-slate-700 dark:text-slate-200 truncate">{subjectName || 'All Subjects'}</p>
+              <BookOpen className="h-4 w-4 shrink-0 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
+              <div className="min-w-0">
+                <p className="text-xs text-[color:var(--sa-text-3)]">Target subject</p>
+                <p className="truncate text-sm font-medium text-[color:var(--sa-text)]">{subjectName || 'All subjects'}</p>
               </div>
             </div>
             <div className="flex items-center gap-3">
-              <div className="bg-white dark:bg-slate-800 p-2 rounded-lg shadow-sm">
-                <Calendar className="h-4 w-4 text-blue-600" />
-              </div>
-              <div>
-                <p className="text-[10px] uppercase text-slate-400 font-bold tracking-wider">Academic Period</p>
-                <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">{term} {year}</p>
+              <Calendar className="h-4 w-4 shrink-0 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
+              <div className="min-w-0">
+                <p className="text-xs text-[color:var(--sa-text-3)]">Academic period</p>
+                <p className="truncate text-sm font-medium tabular-nums text-[color:var(--sa-text)]">{term} {year}</p>
               </div>
             </div>
             <div className="flex items-center gap-3">
-              <div className="bg-white dark:bg-slate-800 p-2 rounded-lg shadow-sm">
-                <BookOpen className="h-4 w-4 text-blue-600" />
-              </div>
-              <div>
-                <p className="text-[10px] uppercase text-slate-400 font-bold tracking-wider">Assessment</p>
-                <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">{examType}</p>
+              <BookOpen className="h-4 w-4 shrink-0 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
+              <div className="min-w-0">
+                <p className="text-xs text-[color:var(--sa-text-3)]">Assessment</p>
+                <p className="truncate text-sm font-medium text-[color:var(--sa-text)]">{examType}</p>
               </div>
             </div>
             <div className="flex items-center gap-3">
-              <div className="bg-white dark:bg-slate-800 p-2 rounded-lg shadow-sm">
-                <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-              </div>
-              <div>
-                <p className="text-[10px] uppercase text-slate-400 font-bold tracking-wider">Status</p>
-                <p className="text-sm font-semibold text-emerald-600">Finalized</p>
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-[color:var(--sa-positive)]" strokeWidth={1.5} />
+              <div className="min-w-0">
+                <p className="text-xs text-[color:var(--sa-text-3)]">Status</p>
+                <p className="flex items-center gap-1.5 text-sm font-medium text-[color:var(--sa-positive)]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[color:var(--sa-positive)]" />
+                  Finalized
+                </p>
               </div>
             </div>
+          </div>
 
           {/* Format Selection */}
           <div className="grid grid-cols-3 gap-3">
             <button
               onClick={() => setSelectedFormat('excel')}
               className={cn(
-                "flex flex-col items-center justify-center p-4 rounded-2xl border-2 transition-all gap-2 group",
-                selectedFormat === 'excel' 
-                  ? "border-blue-600 bg-blue-50/50 dark:bg-blue-900/10" 
-                  : "border-slate-100 dark:border-slate-800 hover:border-slate-200 dark:hover:border-slate-700"
+                "flex flex-col items-center justify-center gap-2 rounded-lg border p-4 sa-ease",
+                selectedFormat === 'excel'
+                  ? "border-[color:var(--sa-accent)] bg-[color:var(--sa-raised)]"
+                  : "border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] hover:bg-[color:var(--sa-raised)]"
               )}
             >
-              <div className={cn(
-                "p-3 rounded-full transition-colors",
-                selectedFormat === 'excel' ? "bg-blue-600 text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-400 group-hover:text-slate-600"
-              )}>
-                <FileSpreadsheet className="h-6 w-6" />
-              </div>
+              <FileSpreadsheet
+                className={cn(
+                  "h-4 w-4",
+                  selectedFormat === 'excel' ? "text-[color:var(--sa-accent-text)]" : "text-[color:var(--sa-text-3)]"
+                )}
+                strokeWidth={1.5}
+              />
               <span className={cn(
-                "text-xs font-bold",
-                selectedFormat === 'excel' ? "text-blue-700 dark:text-blue-400" : "text-slate-500"
+                "text-xs font-medium",
+                selectedFormat === 'excel' ? "text-[color:var(--sa-text)]" : "text-[color:var(--sa-text-2)]"
               )}>Excel</span>
             </button>
 
             <button
               onClick={() => setSelectedFormat('pdf')}
               className={cn(
-                "flex flex-col items-center justify-center p-4 rounded-2xl border-2 transition-all gap-2 group",
-                selectedFormat === 'pdf' 
-                  ? "border-blue-600 bg-blue-50/50 dark:bg-blue-900/10" 
-                  : "border-slate-100 dark:border-slate-800 hover:border-slate-200 dark:hover:border-slate-700"
+                "flex flex-col items-center justify-center gap-2 rounded-lg border p-4 sa-ease",
+                selectedFormat === 'pdf'
+                  ? "border-[color:var(--sa-accent)] bg-[color:var(--sa-raised)]"
+                  : "border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] hover:bg-[color:var(--sa-raised)]"
               )}
             >
-              <div className={cn(
-                "p-3 rounded-full transition-colors",
-                selectedFormat === 'pdf' ? "bg-blue-600 text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-400 group-hover:text-slate-600"
-              )}>
-                <FileText className="h-6 w-6" />
-              </div>
+              <FileText
+                className={cn(
+                  "h-4 w-4",
+                  selectedFormat === 'pdf' ? "text-[color:var(--sa-accent-text)]" : "text-[color:var(--sa-text-3)]"
+                )}
+                strokeWidth={1.5}
+              />
               <span className={cn(
-                "text-xs font-bold",
-                selectedFormat === 'pdf' ? "text-blue-700 dark:text-blue-400" : "text-slate-500"
-              )}>PDF Doc</span>
+                "text-xs font-medium",
+                selectedFormat === 'pdf' ? "text-[color:var(--sa-text)]" : "text-[color:var(--sa-text-2)]"
+              )}>PDF</span>
             </button>
 
             <button
               onClick={() => setSelectedFormat('csv')}
               className={cn(
-                "flex flex-col items-center justify-center p-4 rounded-2xl border-2 transition-all gap-2 group",
-                selectedFormat === 'csv' 
-                  ? "border-blue-600 bg-blue-50/50 dark:bg-blue-900/10" 
-                  : "border-slate-100 dark:border-slate-800 hover:border-slate-200 dark:hover:border-slate-700"
+                "flex flex-col items-center justify-center gap-2 rounded-lg border p-4 sa-ease",
+                selectedFormat === 'csv'
+                  ? "border-[color:var(--sa-accent)] bg-[color:var(--sa-raised)]"
+                  : "border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] hover:bg-[color:var(--sa-raised)]"
               )}
             >
-              <div className={cn(
-                "p-3 rounded-full transition-colors",
-                selectedFormat === 'csv' ? "bg-blue-600 text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-400 group-hover:text-slate-600"
-              )}>
-                <TableIcon className="h-6 w-6" />
-              </div>
+              <TableIcon
+                className={cn(
+                  "h-4 w-4",
+                  selectedFormat === 'csv' ? "text-[color:var(--sa-accent-text)]" : "text-[color:var(--sa-text-3)]"
+                )}
+                strokeWidth={1.5}
+              />
               <span className={cn(
-                "text-xs font-bold",
-                selectedFormat === 'csv' ? "text-blue-700 dark:text-blue-400" : "text-slate-500"
-              )}>Simple CSV</span>
+                "text-xs font-medium",
+                selectedFormat === 'csv' ? "text-[color:var(--sa-text)]" : "text-[color:var(--sa-text-2)]"
+              )}>CSV</span>
             </button>
           </div>
         </div>
 
-        <DialogFooter className="p-6 bg-slate-50/80 dark:bg-slate-900/80 border-t border-slate-100 dark:border-slate-800">
+        <DialogFooter className="gap-2 border-t border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] p-6 sm:gap-2">
           <Button 
-            variant="ghost" 
+            variant="outline" 
             onClick={() => setIsOpen(false)}
             disabled={isGenerating}
+            className="h-9 border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] text-sm font-medium shadow-none hover:bg-[color:var(--sa-raised)] sa-ease"
           >
             Cancel
           </Button>
           <Button 
             onClick={handleExport}
             disabled={isGenerating}
-            className="px-8 bg-blue-600 text-white hover:bg-blue-700 shadow-[0_4px_10px_rgba(37,99,235,0.3)] transition-all active:scale-95"
+            className="h-9 bg-[color:var(--sa-accent)] px-4 text-sm font-medium text-white shadow-none hover:bg-[color:var(--sa-accent)]/90 sa-ease"
           >
             {isGenerating ? (
               <>
-                <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                Processing...
+                <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
+                Processing
               </>
             ) : (
               <>
-                Confirm & Download
+                Confirm and download
               </>
             )}
           </Button>

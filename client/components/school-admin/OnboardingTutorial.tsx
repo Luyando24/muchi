@@ -9,7 +9,6 @@ import {
   LayoutDashboard,
   ArrowRight,
   Sparkles,
-  PartyPopper,
   Play,
   FileSpreadsheet,
   BookOpen
@@ -28,42 +27,42 @@ interface Step {
 
 const steps: Step[] = [
   {
-    title: "Welcome to MUCHI!",
-    description: "We are happy to have your institution on board. This quick tour will help you set up your school for success.",
-    icon: PartyPopper,
+    title: "Welcome to MUCHI",
+    description: "We are glad to have your institution on board. This quick tour will help you set up your school for success.",
+    icon: LayoutDashboard,
     tab: "dashboard"
   },
   {
-    title: "Import Students",
-    description: "The first step is adding your students. Navigate to the 'Students' tab to bulk import your entire student body via Excel.",
+    title: "Import students",
+    description: "Start by adding your students. Open the Students tab to bulk import your student body from an Excel file.",
     icon: Users,
     targetId: "sidebar-students",
     tab: "students"
   },
   {
-    title: "Manage Teachers",
-    description: "Add your teaching staff and assign them to subjects and classes in the 'Teachers' module.",
+    title: "Manage teachers",
+    description: "Add your teaching staff and assign them to subjects and classes in the Teachers module.",
     icon: GraduationCap,
     targetId: "sidebar-teachers",
     tab: "teachers"
   },
   {
-    title: "Academics & Results",
-    description: "Set up your academic structure. Manage subjects, grading scales, and examination results to keep track of student performance.",
+    title: "Academics and results",
+    description: "Set up your academic structure. Manage subjects, grading scales and examination results to keep track of student performance.",
     icon: BookOpen,
     targetId: "sidebar-academics",
     tab: "academics"
   },
   {
-    title: "Institutional Branding",
-    description: "Make the platform yours! Go to 'Settings' to add your school logo, motto, and contact details for official reports.",
+    title: "Institutional branding",
+    description: "Go to Settings to add your school logo, motto and contact details for official reports.",
     icon: Settings,
     targetId: "sidebar-settings",
     tab: "settings"
   },
   {
-    title: "Your School Website",
-    description: "Every school on MUCHI gets its own public website. Use the 'Website' tab to manage your public presence.",
+    title: "Your school website",
+    description: "Every school on MUCHI gets its own public website. Use the Website tab to manage your public presence.",
     icon: Globe,
     targetId: "sidebar-website",
     tab: "website"
@@ -169,13 +168,13 @@ export default function OnboardingTutorial({ onComplete, onStepChange, userId }:
   const arrowYOffset = !coords.centered ? (coords.y + coords.h / 2) - clampedY : 0;
 
   return (
-    <div className="fixed inset-0 z-[100] overflow-hidden pointer-events-none">
+    <div className="pointer-events-none fixed inset-0 z-[100] overflow-hidden">
       {/* 
           SVG Mask System for 100% Clarity 
           We use an SVG mask to define the 'hole'. 
           The hole is black (transparent in mask) and the rest is white (opaque in mask).
       */}
-      <svg className="absolute inset-0 w-full h-full">
+      <svg className="absolute inset-0 h-full w-full">
         <defs>
           <mask id="spotlight-mask">
             {/* The white part covers the whole screen (showing the overlay) */}
@@ -190,24 +189,23 @@ export default function OnboardingTutorial({ onComplete, onStepChange, userId }:
                   width: coords.w + 24,
                   height: coords.h + 24,
                 }}
-                rx="16"
+                rx="12"
                 fill="black"
               />
             )}
           </mask>
         </defs>
-        {/* We apply the mask to a rect that has both color and backdrop-blur */}
         <rect 
           x="0" 
           y="0" 
           width="100%" 
           height="100%" 
-          fill="rgba(15, 23, 42, 0.75)" 
+          fill="rgba(17, 24, 39, 0.6)" 
           mask="url(#spotlight-mask)"
         />
       </svg>
 
-      {/* Pulsing Pointer */}
+      {/* Pointer to the highlighted item */}
       {!coords.centered && (
         <motion.div
           initial={false}
@@ -215,81 +213,79 @@ export default function OnboardingTutorial({ onComplete, onStepChange, userId }:
             top: coords.y + coords.h / 2,
             left: coords.x + coords.w + 15,
           }}
-          className="absolute z-[102] w-8 h-8 -translate-y-1/2 flex items-center justify-center pointer-events-none"
+          className="pointer-events-none absolute z-[102] flex h-8 w-8 -translate-y-1/2 items-center justify-center"
         >
-          <div className="absolute w-full h-full bg-blue-500 rounded-full animate-ping opacity-70" />
-          <div className="absolute w-4 h-4 bg-blue-600 rounded-full shadow-2xl shadow-blue-500/80 border-2 border-white" />
+          <div className="h-3 w-3 rounded-full border-2 border-[color:var(--sa-card)] bg-[color:var(--sa-accent)]" />
         </motion.div>
       )}
 
       <AnimatePresence mode="wait">
         <motion.div
           key={currentStep}
-          initial={{ opacity: 0, scale: 0.8 }}
+          initial={{ opacity: 0 }}
           animate={{ 
-            opacity: 1, 
-            scale: 1,
+            opacity: 1,
             left: cardX,
             top: cardY,
             translateX: coords.centered ? '-50%' : '0%',
             translateY: '-50%'
           }}
-          exit={{ opacity: 0, scale: 0.8 }}
-          transition={{ type: "spring", damping: 25, stiffness: 150 }}
-          className="fixed w-full max-w-sm pointer-events-auto z-[103]"
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+          className="pointer-events-auto fixed z-[103] w-full max-w-sm"
         >
-          <Card className="border-none shadow-2xl shadow-blue-500/40 overflow-hidden rounded-[32px] relative bg-white dark:bg-slate-900 max-h-[calc(100vh-40px)] flex flex-col">
+          <Card className="relative flex max-h-[calc(100vh-40px)] flex-col overflow-hidden rounded-xl border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-[0_8px_24px_rgba(0,0,0,0.08)]">
             {!coords.centered && (
               <div 
                 style={{ top: `calc(50% + ${arrowYOffset}px)` }}
-                className="absolute left-[-8px] -translate-y-1/2 w-4 h-4 bg-white dark:bg-slate-900 rotate-45 border-l border-b border-slate-100 dark:border-slate-800 z-10" 
+                className="absolute left-[-8px] z-10 h-4 w-4 -translate-y-1/2 rotate-45 border-b border-l border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)]" 
               />
             )}
             
-            <div className="h-2 w-full bg-slate-100 dark:bg-slate-800">
+            <div className="h-1 w-full bg-[color:var(--sa-raised)]">
               <motion.div 
-                className="h-full bg-gradient-to-r from-blue-600 to-indigo-600"
+                className="h-full bg-[color:var(--sa-accent)]"
                 initial={{ width: 0 }}
                 animate={{ width: `${((currentStep + 1) / steps.length) * 100}%` }}
+                transition={{ duration: 0.2, ease: 'easeOut' }}
               />
             </div>
             
-            <CardHeader className="text-center pt-8 pb-4 relative px-6">
-              <div className="absolute top-3 right-4 text-[11px] font-black text-slate-400 bg-slate-100 dark:bg-zinc-800 px-3 py-1 rounded-full border border-slate-200 dark:border-zinc-700">
-                Step {currentStep + 1} of {steps.length}
+            <CardHeader className="relative px-5 pb-3 pt-5">
+              <div className="mb-4 flex items-center justify-between gap-4">
+                <activeStep.icon className="h-4 w-4 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
+                <span className="text-xs font-medium tabular-nums text-[color:var(--sa-text-3)]">
+                  Step {currentStep + 1} of {steps.length}
+                </span>
               </div>
               
-              <div className="w-16 h-16 bg-blue-50 dark:bg-blue-900/40 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-xl shadow-blue-500/10 rotate-3">
-                <activeStep.icon className="h-8 w-8 text-blue-600" />
-              </div>
-              
-              <CardTitle className="text-[28px] font-black text-slate-900 dark:text-white tracking-tight leading-tight">
+              <CardTitle className="sa-register-rule inline-block self-start text-lg font-medium text-[color:var(--sa-text)]">
                 {activeStep.title}
               </CardTitle>
             </CardHeader>
             
-            <CardContent className="space-y-6 pb-10 px-10 overflow-y-auto custom-scrollbar">
-              <p className="text-center text-slate-600 dark:text-slate-400 text-lg leading-relaxed font-semibold">
+            <CardContent className="space-y-5 overflow-y-auto px-5 pb-5">
+              <CardDescription className="text-sm leading-relaxed text-[color:var(--sa-text-2)]">
                 {activeStep.description}
-              </p>
+              </CardDescription>
               
               <Button 
                 onClick={handleNext}
-                className="w-full h-14 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-black text-xl rounded-2xl shadow-2xl shadow-blue-500/30 transition-all active:scale-[0.98]"
+                className="h-9 w-full bg-[color:var(--sa-accent)] font-medium text-white shadow-none hover:bg-[color:var(--sa-accent)]/90 sa-ease"
                 disabled={isFinishing}
               >
                 {isFinishing ? (
                   "Almost there..."
                 ) : currentStep === steps.length - 1 ? (
-                  "Launch Portal"
+                  "Launch portal"
                 ) : (
-                  <>Continue <ArrowRight className="ml-2 h-6 w-6" /></>
+                  <>Continue <ArrowRight className="ml-2 h-4 w-4" strokeWidth={1.5} /></>
                 )}
               </Button>
               
               {currentStep === 0 && (
-                <div className="flex items-center justify-center gap-2 text-[11px] font-black text-blue-500 uppercase tracking-widest bg-blue-50 dark:bg-blue-900/20 py-2 rounded-xl">
-                  Mandatory Institution Setup
+                <div className="flex items-center justify-center gap-2 rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] py-2 text-xs font-medium text-[color:var(--sa-text-2)]">
+                  Mandatory institution setup
                 </div>
               )}
             </CardContent>

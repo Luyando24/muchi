@@ -1,15 +1,12 @@
-
 import React, { useState, useEffect } from 'react';
-import { 
-  ArrowLeft, 
-  Mail, 
-  Phone, 
-  MapPin, 
-  Calendar, 
-  User, 
-  BookOpen, 
-  GraduationCap, 
-  Clock,
+import {
+  ArrowLeft,
+  Mail,
+  Phone,
+  MapPin,
+  Calendar,
+  User,
+  BookOpen,
   MoreHorizontal,
   Download,
   Edit,
@@ -20,13 +17,13 @@ import {
   CheckCircle,
   AlertCircle,
   BrainCircuit,
-  Lightbulb
+  Lightbulb,
+  Loader2
 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { SubmitButton } from '@/components/ui/submit-button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { supabase } from '@/lib/supabase';
@@ -51,6 +48,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { cn } from '@/lib/utils';
 
 import ReportCardPreview from './ReportCardPreview';
 
@@ -108,6 +106,45 @@ interface StudentDetails {
   };
 }
 
+const quietCard = "rounded-xl border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-none";
+const cardHeader = "border-b border-[color:var(--sa-hairline)] p-5 pb-4";
+const fieldLabel = "text-sm font-normal text-[color:var(--sa-text-2)]";
+const caption = "text-xs text-[color:var(--sa-text-3)]";
+const chip = "inline-flex items-center gap-1.5 rounded-md border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] px-2.5 py-1 text-xs text-[color:var(--sa-text-2)]";
+const th = "h-9 px-3 text-xs font-medium text-[color:var(--sa-text-3)]";
+const td = "px-3 py-2.5";
+const rowClass = "border-[color:var(--sa-hairline)] hover:bg-[color:var(--sa-raised)]";
+const headRowClass = "border-[color:var(--sa-hairline)] hover:bg-transparent";
+const quietDialog = "rounded-xl border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-[0_8px_24px_rgba(0,0,0,0.08)]";
+const dialogTitle = "text-lg font-medium text-[color:var(--sa-text)]";
+const outlineBtn = "h-9 border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] font-medium text-[color:var(--sa-text)] shadow-none hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-text)] sa-ease";
+const primaryBtn = "h-9 bg-[color:var(--sa-accent)] font-medium text-white shadow-none hover:bg-[color:var(--sa-accent)]/90 sa-ease";
+const primaryBtnSm = "h-8 bg-[color:var(--sa-accent)] text-xs font-medium text-white shadow-none hover:bg-[color:var(--sa-accent)]/90 sa-ease";
+const tabTrigger = "sa-ease rounded-md text-sm font-medium text-[color:var(--sa-text-2)] data-[state=active]:bg-[color:var(--sa-card)] data-[state=active]:text-[color:var(--sa-text)] data-[state=active]:shadow-none";
+const emptyState = "rounded-lg border border-dashed border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] py-8 text-center text-sm text-[color:var(--sa-text-3)]";
+
+function DetailBlock({
+  label,
+  value,
+  icon: Icon,
+  valueClassName
+}: {
+  label: string;
+  value: React.ReactNode;
+  icon?: React.ElementType;
+  valueClassName?: string;
+}) {
+  return (
+    <div className="space-y-1 py-2.5 first:pt-0 last:pb-0">
+      <p className="flex items-center gap-1.5 text-xs text-[color:var(--sa-text-3)]">
+        {Icon && <Icon className="h-4 w-4 shrink-0" strokeWidth={1.5} />}
+        {label}
+      </p>
+      <p className={cn("text-sm text-[color:var(--sa-text)]", valueClassName)}>{value}</p>
+    </div>
+  );
+}
+
 export default function StudentDetailsView({ studentId, onBack, userRole = 'school_admin' }: StudentDetailsViewProps) {
   const [student, setStudent] = useState<StudentDetails | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -146,14 +183,14 @@ export default function StudentDetailsView({ studentId, onBack, userRole = 'scho
         // Fetch settings first
         const settings = await syncFetch('/api/school/settings', { headers });
         let settingsObj = { academic_year: new Date().getFullYear().toString(), current_term: 'Term 1' };
-        
+
         if (settings) {
-            settingsObj = { 
-                academic_year: settings.academic_year || settingsObj.academic_year, 
-                current_term: settings.current_term || settingsObj.current_term 
+            settingsObj = {
+                academic_year: settings.academic_year || settingsObj.academic_year,
+                current_term: settings.current_term || settingsObj.current_term
             };
         }
-        
+
         setSelectedTerm(settingsObj.current_term);
         setCurrentAcademicYear(settingsObj.academic_year);
         setEnrollForm(prev => ({ ...prev, academicYear: settingsObj.academic_year }));
@@ -169,7 +206,7 @@ export default function StudentDetailsView({ studentId, onBack, userRole = 'scho
         if (!studentData) throw new Error('Failed to fetch student details');
 
         setStudent(studentData);
-        
+
         // Initialize profile form
         setProfileForm({
           firstName: studentData.profile.full_name.split(' ')[0],
@@ -356,17 +393,17 @@ export default function StudentDetailsView({ studentId, onBack, userRole = 'scho
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center h-96">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      <div className="flex h-96 items-center justify-center">
+        <Loader2 className="h-5 w-5 animate-spin text-[color:var(--sa-accent-text)]" strokeWidth={1.5} />
       </div>
     );
   }
 
   if (!student) {
     return (
-      <div className="flex flex-col items-center justify-center h-96 space-y-4">
-        <h3 className="text-xl font-semibold">Student not found</h3>
-        <Button onClick={onBack}>Go Back</Button>
+      <div className="flex h-96 flex-col items-center justify-center gap-4">
+        <h3 className="text-xl font-medium text-[color:var(--sa-text)]">Student not found</h3>
+        <Button onClick={onBack} className={primaryBtn}>Go back</Button>
       </div>
     );
   }
@@ -375,8 +412,8 @@ export default function StudentDetailsView({ studentId, onBack, userRole = 'scho
 
   // Intelligent Analysis Logic
   const grades = academics.grades || [];
-  const averagePercentage = grades.length > 0 
-    ? Math.round(grades.reduce((acc, g) => acc + (g.percentage || 0), 0) / grades.length) 
+  const averagePercentage = grades.length > 0
+    ? Math.round(grades.reduce((acc, g) => acc + (g.percentage || 0), 0) / grades.length)
     : 0;
 
   // Performance Trend
@@ -434,123 +471,130 @@ export default function StudentDetailsView({ studentId, onBack, userRole = 'scho
   }
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-500">
+    <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center space-x-4">
-          <Button variant="ghost" size="icon" onClick={onBack}>
-            <ArrowLeft className="h-5 w-5" />
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex items-start gap-3">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onBack}
+            aria-label="Back"
+            className="h-9 w-9 shrink-0 text-[color:var(--sa-text-2)] hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-text)] sa-ease"
+          >
+            <ArrowLeft className="h-4 w-4" strokeWidth={1.5} />
           </Button>
           <div>
-            <h2 className="text-2xl font-bold tracking-tight">{profile.full_name}</h2>
-            <div className="flex items-center space-x-2 text-muted-foreground text-sm">
-              <Badge variant="outline">{profile.student_number || 'No ID'}</Badge>
-              <span>•</span>
+            <h2 className="sa-register-rule inline-block text-2xl font-medium text-[color:var(--sa-text)]">{profile.full_name}</h2>
+            <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-sm text-[color:var(--sa-text-2)]">
+              <span className={cn(chip, "tabular-nums")}>{profile.student_number || 'No ID'}</span>
+              <span className="text-[color:var(--sa-text-3)]">·</span>
               <span>{profile.className}</span>
-              <span>•</span>
-              <Badge className={
-                profile.enrollment_status === 'Active' ? 'bg-green-500' : 
-                profile.enrollment_status === 'Graduated' ? 'bg-blue-500' : 'bg-gray-500'
-              }>
+              <span className="text-[color:var(--sa-text-3)]">·</span>
+              <span className="inline-flex items-center gap-1.5">
+                <span
+                  className={cn(
+                    "h-1.5 w-1.5 rounded-full",
+                    profile.enrollment_status === 'Active' ? "bg-[color:var(--sa-positive)]" :
+                    profile.enrollment_status === 'Graduated' ? "bg-[color:var(--sa-accent)]" : "bg-[color:var(--sa-text-3)]"
+                  )}
+                />
                 {profile.enrollment_status || 'Unknown'}
-              </Badge>
+              </span>
             </div>
           </div>
         </div>
-        <div className="flex items-center space-x-2">
+        <div className="flex flex-wrap items-center gap-2">
           {userRole !== 'student' && (
-            <Button variant="outline" onClick={() => setIsEditProfileOpen(true)}>
-              <Edit className="mr-2 h-4 w-4" />
-              Edit Profile
+            <Button variant="outline" onClick={() => setIsEditProfileOpen(true)} className={outlineBtn}>
+              <Edit className="h-4 w-4" strokeWidth={1.5} />
+              Edit profile
             </Button>
           )}
-          <Button variant="outline" onClick={() => setIsReportCardOpen(true)}>
-            <Download className="mr-2 h-4 w-4" />
-            View Report Card
+          <Button variant="outline" onClick={() => setIsReportCardOpen(true)} className={outlineBtn}>
+            <Download className="h-4 w-4" strokeWidth={1.5} />
+            View report card
           </Button>
           <Button variant="outline" size="icon" onClick={() => {
             if (profile.temp_password) {
               navigator.clipboard.writeText(profile.temp_password);
               toast({ title: "Copied", description: "Password copied to clipboard" });
             }
-          }} title="Copy Temp Password">
-            <MoreHorizontal className="h-4 w-4" />
+          }} title="Copy temp password" className={cn(outlineBtn, "w-9 px-0")}>
+            <MoreHorizontal className="h-4 w-4" strokeWidth={1.5} />
           </Button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
         {/* Left Column - Profile Info */}
         <div className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Personal Information</CardTitle>
+          <Card className={quietCard}>
+            <CardHeader className={cardHeader}>
+              <CardTitle className="text-base font-medium text-[color:var(--sa-text)]">Personal information</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-6">
+            <CardContent className="space-y-5 p-5">
               <div className="flex justify-center">
-                <Avatar className="h-32 w-32">
-                  <AvatarImage src={profile.avatar_url} />
-                  <AvatarFallback className="text-4xl">{profile.full_name.charAt(0)}</AvatarFallback>
+                <Avatar className="h-32 w-32 rounded-lg border border-[color:var(--sa-hairline)]">
+                  <AvatarImage src={profile.avatar_url} className="rounded-lg object-cover" />
+                  <AvatarFallback className="rounded-lg bg-[color:var(--sa-raised)] text-4xl font-normal text-[color:var(--sa-text-3)]">
+                    {profile.full_name.charAt(0)}
+                  </AvatarFallback>
                 </Avatar>
               </div>
-              
-              <div className="space-y-4">
-                <div className="flex items-center space-x-3 text-sm">
-                  <Mail className="h-4 w-4 text-muted-foreground" />
-                  <span className="truncate">{profile.email || 'No email provided'}</span>
-                </div>
-                <div className="flex items-center space-x-3 text-sm">
-                  <Phone className="h-4 w-4 text-muted-foreground" />
-                  <span>{profile.phone_number || 'No phone number'}</span>
-                </div>
-                <div className="flex items-start space-x-3 text-sm">
-                  <MapPin className="h-4 w-4 text-muted-foreground mt-0.5" />
-                  <span>{profile.address || 'No address provided'}</span>
-                </div>
-                <div className="flex items-center space-x-3 text-sm">
-                  <Calendar className="h-4 w-4 text-muted-foreground" />
-                  <span>DOB: {profile.date_of_birth ? new Date(profile.date_of_birth).toLocaleDateString() : 'Not set'}</span>
-                </div>
-                <div className="flex items-center space-x-3 text-sm">
-                  <User className="h-4 w-4 text-muted-foreground" />
-                  <span>Gender: {profile.gender || 'Not specified'}</span>
-                </div>
-                {profile.is_temp_password && profile.temp_password && (
-                  <div className="flex items-center space-x-3 text-sm p-2 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-md">
-                    <AlertCircle className="h-4 w-4 text-yellow-600" />
-                    <div className="flex-1">
-                      <p className="text-[10px] font-bold text-yellow-800 dark:text-yellow-500 uppercase">Temporary Password</p>
-                      <p className="font-mono font-bold text-slate-900 dark:text-slate-100">{profile.temp_password}</p>
+
+              <div className="divide-y divide-[color:var(--sa-hairline)] border-t border-[color:var(--sa-hairline)] pt-1">
+                <DetailBlock label="Email" icon={Mail} value={profile.email || 'No email provided'} valueClassName="truncate" />
+                <DetailBlock label="Phone" icon={Phone} value={profile.phone_number || 'No phone number'} />
+                <DetailBlock label="Address" icon={MapPin} value={profile.address || 'No address provided'} />
+                <DetailBlock
+                  label="Date of birth"
+                  icon={Calendar}
+                  value={profile.date_of_birth ? new Date(profile.date_of_birth).toLocaleDateString() : 'Not set'}
+                  valueClassName="tabular-nums"
+                />
+                <DetailBlock label="Gender" icon={User} value={profile.gender || 'Not specified'} />
+              </div>
+
+              {profile.is_temp_password && profile.temp_password && (
+                <div className="rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] p-3">
+                  <div className="flex items-start gap-2.5">
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" strokeWidth={1.5} />
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <p className="text-xs text-[color:var(--sa-text-3)]">Temporary password</p>
+                      <p className="truncate font-mono text-sm font-medium text-[color:var(--sa-text)]">{profile.temp_password}</p>
                     </div>
-                    <Button 
-                      variant="ghost" 
-                      size="sm" 
-                      className="h-8 w-8 p-0"
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8 shrink-0 text-[color:var(--sa-text-3)] hover:bg-[color:var(--sa-card)] hover:text-[color:var(--sa-positive)] sa-ease"
                       onClick={() => {
                         navigator.clipboard.writeText(profile.temp_password!);
                         toast({ title: "Copied", description: "Password copied to clipboard" });
                       }}
                     >
-                      <CheckCircle className="h-4 w-4 text-green-600" />
+                      <CheckCircle className="h-4 w-4" strokeWidth={1.5} />
                     </Button>
                   </div>
-                )}
-              </div>
+                </div>
+              )}
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Guardian Details</CardTitle>
+          <Card className={quietCard}>
+            <CardHeader className={cardHeader}>
+              <CardTitle className="text-base font-medium text-[color:var(--sa-text)]">Guardian details</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div>
-                <p className="text-sm font-medium text-muted-foreground">Name</p>
-                <p>{profile.guardian_name || 'Not listed'}</p>
-              </div>
-              <div>
-                <p className="text-sm font-medium text-muted-foreground">Contact</p>
-                <p>{profile.guardian_contact || 'Not listed'}</p>
+            <CardContent className="p-5">
+              <div className="divide-y divide-[color:var(--sa-hairline)]">
+                <div className="space-y-1 pb-3">
+                  <p className={caption}>Name</p>
+                  <p className="text-sm text-[color:var(--sa-text)]">{profile.guardian_name || 'Not listed'}</p>
+                </div>
+                <div className="space-y-1 pt-3">
+                  <p className={caption}>Contact</p>
+                  <p className="text-sm tabular-nums text-[color:var(--sa-text)]">{profile.guardian_contact || 'Not listed'}</p>
+                </div>
               </div>
             </CardContent>
           </Card>
@@ -559,211 +603,230 @@ export default function StudentDetailsView({ studentId, onBack, userRole = 'scho
         {/* Right Column - Tabs */}
         <div className="md:col-span-2">
           <Tabs defaultValue="academics" className="w-full">
-            <TabsList className="grid w-full grid-cols-4">
-              <TabsTrigger value="academics">Academics</TabsTrigger>
-              <TabsTrigger value="attendance">Attendance</TabsTrigger>
-              <TabsTrigger value="finance">Finance</TabsTrigger>
-              <TabsTrigger value="analysis" className="flex items-center gap-1.5">
-                <BrainCircuit className="h-3.5 w-3.5" />
+            <TabsList className="grid h-10 w-full grid-cols-4 rounded-lg bg-[color:var(--sa-raised)] p-1">
+              <TabsTrigger value="academics" className={tabTrigger}>Academics</TabsTrigger>
+              <TabsTrigger value="attendance" className={tabTrigger}>Attendance</TabsTrigger>
+              <TabsTrigger value="finance" className={tabTrigger}>Finance</TabsTrigger>
+              <TabsTrigger value="analysis" className={cn(tabTrigger, "flex items-center gap-1.5")}>
+                <BrainCircuit className="h-4 w-4" strokeWidth={1.5} />
                 Analysis
               </TabsTrigger>
             </TabsList>
 
             {/* Academics Tab */}
-            <TabsContent value="academics" className="space-y-6 mt-6">
+            <TabsContent value="academics" className="mt-6 space-y-6">
               <div className="grid grid-cols-2 gap-4">
-                <Card>
-                  <CardHeader className="pb-2">
-                    <div className="flex justify-between items-center">
-                      <CardTitle className="text-sm font-medium text-muted-foreground">Current Class</CardTitle>
+                <Card className={quietCard}>
+                  <CardContent className="p-5">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-medium text-[color:var(--sa-text-3)]">Current class</p>
                       {userRole !== 'student' && (
-                        <Button variant="ghost" size="sm" onClick={() => setIsEnrollOpen(true)}><Edit className="h-3 w-3" /></Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => setIsEnrollOpen(true)}
+                          className="h-8 w-8 text-[color:var(--sa-text-3)] hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-text)] sa-ease"
+                        >
+                          <Edit className="h-4 w-4" strokeWidth={1.5} />
+                        </Button>
                       )}
                     </div>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-2xl font-bold">{profile.className}</div>
-                    <p className="text-xs text-muted-foreground">Academic Year {profile.academicYear}</p>
+                    <p className="mt-2 text-2xl font-medium leading-none text-[color:var(--sa-text)]">{profile.className}</p>
+                    <p className="mt-1.5 text-xs tabular-nums text-[color:var(--sa-text-3)]">Academic year {profile.academicYear}</p>
                   </CardContent>
                 </Card>
-                <Card>
-                  <CardHeader className="pb-2">
-                    <CardTitle className="text-sm font-medium text-muted-foreground">Subjects Taken</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-2xl font-bold">{academics.subjects.length}</div>
-                    <p className="text-xs text-muted-foreground">Active subjects</p>
+                <Card className={quietCard}>
+                  <CardContent className="p-5">
+                    <p className="text-xs font-medium text-[color:var(--sa-text-3)]">Subjects taken</p>
+                    <p className="mt-2 text-2xl font-medium leading-none tabular-nums text-[color:var(--sa-text)]">{academics.subjects.length}</p>
+                    <p className="mt-1.5 text-xs text-[color:var(--sa-text-3)]">Active subjects</p>
                   </CardContent>
                 </Card>
               </div>
 
-              <Card>
-                <CardHeader>
-                  <div className="flex justify-between items-center">
-                    <CardTitle>Subjects & Performance</CardTitle>
-                    <Button size="sm" onClick={() => setIsGradeOpen(true)}><Plus className="mr-2 h-4 w-4" /> Add Grade</Button>
+              <Card className={quietCard}>
+                <CardHeader className={cardHeader}>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <CardTitle className="text-base font-medium text-[color:var(--sa-text)]">Subjects and performance</CardTitle>
+                    <Button size="sm" onClick={() => setIsGradeOpen(true)} className={primaryBtnSm}>
+                      <Plus className="h-4 w-4" strokeWidth={1.5} />
+                      Add grade
+                    </Button>
                   </div>
-                  <CardDescription>Recent grades and subjects</CardDescription>
+                  <CardDescription className="text-sm text-[color:var(--sa-text-3)]">Recent grades and subjects</CardDescription>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="space-y-5 p-5">
                   {academics.subjects.length > 0 ? (
-                    <div className="flex flex-wrap gap-2 mb-6">
+                    <div className="flex flex-wrap gap-2">
                       {academics.subjects.map((subject, i) => (
-                        <Badge key={i} variant="secondary">{subject}</Badge>
+                        <span key={i} className={chip}>
+                          <BookOpen className="h-4 w-4 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
+                          {subject}
+                        </span>
                       ))}
                     </div>
                   ) : (
-                    <p className="text-sm text-muted-foreground mb-6">No subjects assigned yet.</p>
+                    <p className={caption}>No subjects assigned yet.</p>
                   )}
 
-                  <h4 className="font-semibold mb-4">Recent Grades</h4>
-                  {academics.grades.length > 0 ? (
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>Subject</TableHead>
-                          <TableHead>Grade</TableHead>
-                          <TableHead>Score</TableHead>
-                          <TableHead>Term</TableHead>
-                          <TableHead>Year</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {academics.grades.map((grade) => (
-                          <TableRow key={grade.id}>
-                            <TableCell className="font-medium">{grade.subjects?.name || 'Unknown'}</TableCell>
-                            <TableCell>
-                              <Badge variant={
-                                ['A', 'A+', 'D1', 'D2'].includes(grade.grade) ? 'default' : 
-                                ['F', '9'].includes(grade.grade) ? 'destructive' : 'secondary'
-                              }>
-                                {grade.grade}
-                              </Badge>
-                            </TableCell>
-                            <TableCell>{grade.percentage}%</TableCell>
-                            <TableCell>{grade.term}</TableCell>
-                            <TableCell>{grade.academic_year}</TableCell>
+                  <div>
+                    <h4 className="mb-3 text-sm font-medium text-[color:var(--sa-text)]">Recent grades</h4>
+                    {academics.grades.length > 0 ? (
+                      <Table>
+                        <TableHeader>
+                          <TableRow className={headRowClass}>
+                            <TableHead className={th}>Subject</TableHead>
+                            <TableHead className={th}>Grade</TableHead>
+                            <TableHead className={cn(th, "text-right")}>Score</TableHead>
+                            <TableHead className={th}>Term</TableHead>
+                            <TableHead className={cn(th, "text-right")}>Year</TableHead>
                           </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  ) : (
-                    <div className="text-center py-8 text-muted-foreground">
-                      No grades recorded yet.
-                    </div>
-                  )}
+                        </TableHeader>
+                        <TableBody>
+                          {academics.grades.map((grade) => (
+                            <TableRow key={grade.id} className={rowClass}>
+                              <TableCell className={cn(td, "font-medium")}>{grade.subjects?.name || 'Unknown'}</TableCell>
+                              <TableCell className={td}>
+                                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[color:var(--sa-text-2)]">
+                                  <span
+                                    className={cn(
+                                      "h-1.5 w-1.5 rounded-full",
+                                      ['A', 'A+', 'D1', 'D2'].includes(grade.grade) ? "bg-[color:var(--sa-positive)]" :
+                                      ['F', '9'].includes(grade.grade) ? "bg-[color:var(--sa-negative)]" : "bg-[color:var(--sa-text-3)]"
+                                    )}
+                                  />
+                                  {grade.grade}
+                                </span>
+                              </TableCell>
+                              <TableCell className={cn(td, "text-right tabular-nums")}>{grade.percentage}%</TableCell>
+                              <TableCell className={td}>{grade.term}</TableCell>
+                              <TableCell className={cn(td, "text-right tabular-nums")}>{grade.academic_year}</TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    ) : (
+                      <div className={emptyState}>
+                        No grades recorded yet.
+                      </div>
+                    )}
+                  </div>
                 </CardContent>
               </Card>
             </TabsContent>
 
             {/* Attendance Tab */}
-            <TabsContent value="attendance" className="space-y-6 mt-6">
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <Card>
-                  <CardHeader className="pb-2">
-                    <CardTitle className="text-sm font-medium text-muted-foreground">Attendance Rate</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-2xl font-bold">{attendance.rate}%</div>
+            <TabsContent value="attendance" className="mt-6 space-y-6">
+              <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+                <Card className={quietCard}>
+                  <CardContent className="p-5">
+                    <p className="text-xs font-medium text-[color:var(--sa-text-3)]">Attendance rate</p>
+                    <p className="mt-2 text-2xl font-medium leading-none tabular-nums text-[color:var(--sa-text)]">{attendance.rate}%</p>
                   </CardContent>
                 </Card>
-                <Card>
-                  <CardHeader className="pb-2">
-                    <CardTitle className="text-sm font-medium text-muted-foreground">Present</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-2xl font-bold text-green-600">{attendance.present}</div>
+                <Card className={quietCard}>
+                  <CardContent className="p-5">
+                    <p className="text-xs font-medium text-[color:var(--sa-text-3)]">Present</p>
+                    <p className="mt-2 text-2xl font-medium leading-none tabular-nums text-[color:var(--sa-positive)]">{attendance.present}</p>
                   </CardContent>
                 </Card>
-                <Card>
-                  <CardHeader className="pb-2">
-                    <CardTitle className="text-sm font-medium text-muted-foreground">Absent</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-2xl font-bold text-red-600">{attendance.absent}</div>
+                <Card className={quietCard}>
+                  <CardContent className="p-5">
+                    <p className="text-xs font-medium text-[color:var(--sa-text-3)]">Absent</p>
+                    <p className="mt-2 text-2xl font-medium leading-none tabular-nums text-[color:var(--sa-negative)]">{attendance.absent}</p>
                   </CardContent>
                 </Card>
-                <Card>
-                  <CardHeader className="pb-2">
-                    <CardTitle className="text-sm font-medium text-muted-foreground">Late</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-2xl font-bold text-yellow-600">{attendance.late}</div>
+                <Card className={quietCard}>
+                  <CardContent className="p-5">
+                    <p className="text-xs font-medium text-[color:var(--sa-text-3)]">Late</p>
+                    <p className="mt-2 text-2xl font-medium leading-none tabular-nums text-amber-600 dark:text-amber-400">{attendance.late}</p>
                   </CardContent>
                 </Card>
               </div>
-              
-              <Card>
-                <CardHeader>
-                  <div className="flex justify-between items-center">
-                    <CardTitle>Attendance History</CardTitle>
-                    <Button size="sm" onClick={() => setIsAttendanceOpen(true)}><Plus className="mr-2 h-4 w-4" /> Mark Attendance</Button>
+
+              <Card className={quietCard}>
+                <CardHeader className={cardHeader}>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <CardTitle className="text-base font-medium text-[color:var(--sa-text)]">Attendance history</CardTitle>
+                    <Button size="sm" onClick={() => setIsAttendanceOpen(true)} className={primaryBtnSm}>
+                      <Plus className="h-4 w-4" strokeWidth={1.5} />
+                      Mark attendance
+                    </Button>
                   </div>
-                  <CardDescription>Recent attendance records would appear here.</CardDescription>
+                  <CardDescription className="text-sm text-[color:var(--sa-text-3)]">Recent attendance records would appear here.</CardDescription>
                 </CardHeader>
-                <CardContent className="h-40 flex items-center justify-center text-muted-foreground">
-                  <p>Detailed attendance history chart coming soon.</p>
+                <CardContent className="p-5">
+                  <div className="flex h-40 items-center justify-center rounded-lg border border-dashed border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)]">
+                    <p className="text-sm text-[color:var(--sa-text-3)]">Detailed attendance history chart coming soon.</p>
+                  </div>
                 </CardContent>
               </Card>
             </TabsContent>
 
             {/* Finance Tab */}
-            <TabsContent value="finance" className="space-y-6 mt-6">
-              <Card>
-                <CardHeader>
-                  <div className="flex justify-between items-center">
-                    <CardTitle>Financial Status</CardTitle>
+            <TabsContent value="finance" className="mt-6 space-y-6">
+              <Card className={quietCard}>
+                <CardHeader className={cardHeader}>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <CardTitle className="text-base font-medium text-[color:var(--sa-text)]">Financial status</CardTitle>
                     {userRole === 'school_admin' && (
-                      <Button size="sm" onClick={() => setIsFinanceOpen(true)}><Edit className="mr-2 h-4 w-4" /> Update Status</Button>
+                      <Button size="sm" onClick={() => setIsFinanceOpen(true)} className={primaryBtnSm}>
+                        <Edit className="h-4 w-4" strokeWidth={1.5} />
+                        Update status
+                      </Button>
                     )}
                   </div>
                 </CardHeader>
-                <CardContent>
-                  <div className="space-y-4">
-                     <div className="flex justify-between items-center p-4 bg-muted rounded-lg">
-                        <span className="font-medium">Current Status</span>
-                        <Badge variant="outline" className={
-                          profile.fees_status === 'Paid' || profile.fees_status === 'Paid/Free Education' ? 'bg-green-50 text-green-700 border-green-200 text-lg py-1 px-3' : 
-                          profile.fees_status === 'Pending' ? 'bg-yellow-50 text-yellow-700 border-yellow-200 text-lg py-1 px-3' : 
-                          profile.fees_status === 'Partial' ? 'bg-blue-50 text-blue-700 border-blue-200 text-lg py-1 px-3' :
-                          'bg-red-50 text-red-700 border-red-200 text-lg py-1 px-3'
-                        }>
-                          {profile.fees_status || 'Pending'}
-                        </Badge>
-                     </div>
-                     <p className="text-muted-foreground text-center py-8">
-                       Detailed transaction history is not yet available.
-                     </p>
+                <CardContent className="space-y-4 p-5">
+                  <div className="flex items-center justify-between gap-3 rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] p-4">
+                    <span className="text-sm text-[color:var(--sa-text-2)]">Current status</span>
+                    <span className="inline-flex items-center gap-2 text-sm font-medium text-[color:var(--sa-text)]">
+                      <span
+                        className={cn(
+                          "h-1.5 w-1.5 rounded-full",
+                          profile.fees_status === 'Paid' || profile.fees_status === 'Paid/Free Education' ? "bg-[color:var(--sa-positive)]" :
+                          !profile.fees_status || profile.fees_status === 'Pending' ? "bg-amber-500" :
+                          profile.fees_status === 'Partial' ? "bg-[color:var(--sa-accent)]" : "bg-[color:var(--sa-negative)]"
+                        )}
+                      />
+                      {profile.fees_status || 'Pending'}
+                    </span>
                   </div>
+                  <p className="py-8 text-center text-sm text-[color:var(--sa-text-3)]">
+                    Detailed transaction history is not yet available.
+                  </p>
                 </CardContent>
               </Card>
             </TabsContent>
 
             {/* Analysis Tab */}
-            <TabsContent value="analysis" className="space-y-6 mt-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <TrendingUp className="h-5 w-5 text-indigo-600" />
-                      Performance Overview
+            <TabsContent value="analysis" className="mt-6 space-y-6">
+              <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                <Card className={quietCard}>
+                  <CardHeader className={cardHeader}>
+                    <CardTitle className="flex items-center gap-2 text-base font-medium text-[color:var(--sa-text)]">
+                      <TrendingUp className="h-4 w-4 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
+                      Performance overview
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="space-y-6">
-                    <div className="flex justify-between items-center">
+                  <CardContent className="space-y-6 p-5">
+                    <div className="flex items-start justify-between gap-4">
                       <div>
-                        <p className="text-sm text-muted-foreground font-medium uppercase tracking-wider">Overall Average</p>
-                        <p className="text-4xl font-black">{averagePercentage}%</p>
+                        <p className={caption}>Overall average</p>
+                        <p className="mt-1 text-4xl font-medium leading-none tabular-nums text-[color:var(--sa-text)]">{averagePercentage}%</p>
                       </div>
                       <div className="text-right">
-                        <p className="text-sm text-muted-foreground font-medium uppercase tracking-wider">Trend</p>
-                        <div className={`flex items-center gap-1.5 font-bold ${
-                          trend === 'Improving' ? 'text-green-600' : 
-                          trend === 'Declining' ? 'text-red-600' : 'text-slate-600'
-                        }`}>
-                          {trend === 'Improving' ? <TrendingUp className="h-4 w-4" /> : 
-                           trend === 'Declining' ? <TrendingDown className="h-4 w-4" /> : 
-                           <Minus className="h-4 w-4" />}
+                        <p className={caption}>Trend</p>
+                        <div
+                          className={cn(
+                            "mt-1 flex items-center justify-end gap-1.5 text-sm font-medium",
+                            trend === 'Improving' ? "text-[color:var(--sa-positive)]" :
+                            trend === 'Declining' ? "text-[color:var(--sa-negative)]" : "text-[color:var(--sa-text-2)]"
+                          )}
+                        >
+                          {trend === 'Improving' ? <TrendingUp className="h-4 w-4" strokeWidth={1.5} /> :
+                           trend === 'Declining' ? <TrendingDown className="h-4 w-4" strokeWidth={1.5} /> :
+                           <Minus className="h-4 w-4" strokeWidth={1.5} />}
                           {trend}
                         </div>
                       </div>
@@ -771,49 +834,54 @@ export default function StudentDetailsView({ studentId, onBack, userRole = 'scho
 
                     <div className="space-y-4">
                       <div>
-                        <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">Academic Strengths</p>
+                        <p className="mb-2 text-xs font-medium text-[color:var(--sa-text-3)]">Academic strengths</p>
                         <div className="flex flex-wrap gap-2">
                           {strengths.length > 0 ? strengths.map((s, i) => (
-                            <Badge key={i} className="bg-green-100 text-green-700 hover:bg-green-100 border-green-200">
-                              {s.subjects?.name} ({s.percentage}%)
-                            </Badge>
-                          )) : <p className="text-sm text-slate-500 italic">None identified yet.</p>}
+                            <span key={i} className={chip}>
+                              <span className="h-1.5 w-1.5 rounded-full bg-[color:var(--sa-positive)]" />
+                              <span className="tabular-nums">{s.subjects?.name} ({s.percentage}%)</span>
+                            </span>
+                          )) : <p className={caption}>None identified yet.</p>}
                         </div>
                       </div>
                       <div>
-                        <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">Needs Improvement</p>
+                        <p className="mb-2 text-xs font-medium text-[color:var(--sa-text-3)]">Needs improvement</p>
                         <div className="flex flex-wrap gap-2">
                           {weaknesses.length > 0 ? weaknesses.map((w, i) => (
-                            <Badge key={i} className="bg-red-100 text-red-700 hover:bg-red-100 border-red-200">
-                              {w.subjects?.name} ({w.percentage}%)
-                            </Badge>
-                          )) : <p className="text-sm text-slate-500 italic">None identified yet.</p>}
+                            <span key={i} className={chip}>
+                              <span className="h-1.5 w-1.5 rounded-full bg-[color:var(--sa-negative)]" />
+                              <span className="tabular-nums">{w.subjects?.name} ({w.percentage}%)</span>
+                            </span>
+                          )) : <p className={caption}>None identified yet.</p>}
                         </div>
                       </div>
                     </div>
                   </CardContent>
                 </Card>
 
-                <Card className="bg-indigo-50/30 border-indigo-100">
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <Lightbulb className="h-5 w-5 text-yellow-600" />
-                      Smart Recommendations
+                <Card className={quietCard}>
+                  <CardHeader className={cardHeader}>
+                    <CardTitle className="flex items-center gap-2 text-base font-medium text-[color:var(--sa-text)]">
+                      <Lightbulb className="h-4 w-4 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
+                      Smart recommendations
                     </CardTitle>
-                    <CardDescription>AI-generated insights based on academic performance and attendance.</CardDescription>
+                    <CardDescription className="text-sm text-[color:var(--sa-text-3)]">
+                      AI-generated insights based on academic performance and attendance.
+                    </CardDescription>
                   </CardHeader>
-                  <CardContent className="space-y-4">
+                  <CardContent className="space-y-3 p-5">
                     {recommendations.map((rec, i) => (
-                      <div key={i} className="flex gap-4 p-4 bg-white rounded-xl shadow-sm border border-slate-100">
-                        <div className={`mt-1 h-8 w-8 rounded-full flex items-center justify-center shrink-0 ${
-                          rec.priority === 'High' ? 'bg-red-100 text-red-600' :
-                          rec.priority === 'Medium' ? 'bg-yellow-100 text-yellow-600' : 'bg-green-100 text-green-600'
-                        }`}>
-                          {rec.priority === 'High' ? <AlertCircle className="h-4 w-4" /> : <CheckCircle className="h-4 w-4" />}
-                        </div>
+                      <div key={i} className="flex gap-3 rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] p-4">
+                        {rec.priority === 'High' ? (
+                          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[color:var(--sa-negative)]" strokeWidth={1.5} />
+                        ) : rec.priority === 'Medium' ? (
+                          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" strokeWidth={1.5} />
+                        ) : (
+                          <CheckCircle className="mt-0.5 h-4 w-4 shrink-0 text-[color:var(--sa-positive)]" strokeWidth={1.5} />
+                        )}
                         <div className="space-y-1">
-                          <p className="text-sm font-bold text-slate-900">{rec.type} Advice</p>
-                          <p className="text-sm text-slate-600 leading-relaxed">{rec.message}</p>
+                          <p className="text-sm font-medium text-[color:var(--sa-text)]">{rec.type} advice</p>
+                          <p className="text-sm leading-relaxed text-[color:var(--sa-text-2)]">{rec.message}</p>
                         </div>
                       </div>
                     ))}
@@ -827,35 +895,35 @@ export default function StudentDetailsView({ studentId, onBack, userRole = 'scho
 
       {/* Edit Profile Dialog */}
       <Dialog open={isEditProfileOpen} onOpenChange={setIsEditProfileOpen}>
-        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className={cn(quietDialog, "max-h-[90vh] max-w-3xl overflow-y-auto")}>
           <DialogHeader>
-            <DialogTitle>Edit Student Profile</DialogTitle>
-            <DialogDescription>Update student personal and guardian information.</DialogDescription>
+            <DialogTitle className={dialogTitle}>Edit student profile</DialogTitle>
+            <DialogDescription className="text-sm text-[color:var(--sa-text-2)]">Update student personal and guardian information.</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleProfileUpdate} className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label>First Name</Label>
+                <Label className={fieldLabel}>First name</Label>
                 <Input value={profileForm.firstName || ''} onChange={e => setProfileForm({...profileForm, firstName: e.target.value})} required />
               </div>
               <div className="space-y-2">
-                <Label>Last Name</Label>
+                <Label className={fieldLabel}>Last name</Label>
                 <Input value={profileForm.lastName || ''} onChange={e => setProfileForm({...profileForm, lastName: e.target.value})} required />
               </div>
               <div className="space-y-2">
-                <Label>Email</Label>
+                <Label className={fieldLabel}>Email</Label>
                 <Input value={profileForm.email || ''} onChange={e => setProfileForm({...profileForm, email: e.target.value})} type="email" />
               </div>
               <div className="space-y-2">
-                <Label>Phone</Label>
+                <Label className={fieldLabel}>Phone</Label>
                 <Input value={profileForm.phone_number || ''} onChange={e => setProfileForm({...profileForm, phone_number: e.target.value})} />
               </div>
               <div className="space-y-2">
-                <Label>Date of Birth</Label>
+                <Label className={fieldLabel}>Date of birth</Label>
                 <Input value={profileForm.date_of_birth || ''} onChange={e => setProfileForm({...profileForm, date_of_birth: e.target.value})} type="date" />
               </div>
               <div className="space-y-2">
-                <Label>Gender</Label>
+                <Label className={fieldLabel}>Gender</Label>
                 <Select value={profileForm.gender} onValueChange={v => setProfileForm({...profileForm, gender: v})}>
                   <SelectTrigger><SelectValue placeholder="Select gender" /></SelectTrigger>
                   <SelectContent>
@@ -864,21 +932,21 @@ export default function StudentDetailsView({ studentId, onBack, userRole = 'scho
                   </SelectContent>
                 </Select>
               </div>
-              <div className="col-span-2 space-y-2">
-                <Label>Address</Label>
+              <div className="space-y-2 sm:col-span-2">
+                <Label className={fieldLabel}>Address</Label>
                 <Textarea value={profileForm.address || ''} onChange={e => setProfileForm({...profileForm, address: e.target.value})} />
               </div>
               <div className="space-y-2">
-                <Label>Guardian Name</Label>
+                <Label className={fieldLabel}>Guardian name</Label>
                 <Input value={profileForm.guardian || ''} onChange={e => setProfileForm({...profileForm, guardian: e.target.value})} />
               </div>
               <div className="space-y-2">
-                <Label>Guardian Contact</Label>
+                <Label className={fieldLabel}>Guardian contact</Label>
                 <Input value={profileForm.guardian_contact || ''} onChange={e => setProfileForm({...profileForm, guardian_contact: e.target.value})} />
               </div>
             </div>
-            <DialogFooter>
-              <SubmitButton loading={isFormSaving} loadingText="Saving...">Save Changes</SubmitButton>
+            <DialogFooter className="gap-2">
+              <SubmitButton className={primaryBtn} loading={isFormSaving} loadingText="Saving...">Save changes</SubmitButton>
             </DialogFooter>
           </form>
         </DialogContent>
@@ -886,13 +954,13 @@ export default function StudentDetailsView({ studentId, onBack, userRole = 'scho
 
       {/* Enroll Dialog */}
       <Dialog open={isEnrollOpen} onOpenChange={setIsEnrollOpen}>
-        <DialogContent>
+        <DialogContent className={quietDialog}>
           <DialogHeader>
-            <DialogTitle>Update Enrollment</DialogTitle>
+            <DialogTitle className={dialogTitle}>Update enrollment</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleEnroll} className="space-y-4">
             <div className="space-y-2">
-              <Label>Class</Label>
+              <Label className={fieldLabel}>Class</Label>
               <Select value={enrollForm.classId} onValueChange={v => setEnrollForm({...enrollForm, classId: v})}>
                 <SelectTrigger><SelectValue placeholder="Select class" /></SelectTrigger>
                 <SelectContent>
@@ -903,11 +971,11 @@ export default function StudentDetailsView({ studentId, onBack, userRole = 'scho
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>Academic Year</Label>
+              <Label className={fieldLabel}>Academic year</Label>
               <Input value={enrollForm.academicYear} onChange={e => setEnrollForm({...enrollForm, academicYear: e.target.value})} />
             </div>
-            <DialogFooter>
-              <SubmitButton loading={isFormSaving} loadingText="Saving...">Update Enrollment</SubmitButton>
+            <DialogFooter className="gap-2">
+              <SubmitButton className={primaryBtn} loading={isFormSaving} loadingText="Saving...">Update enrollment</SubmitButton>
             </DialogFooter>
           </form>
         </DialogContent>
@@ -915,13 +983,13 @@ export default function StudentDetailsView({ studentId, onBack, userRole = 'scho
 
       {/* Add Grade Dialog */}
       <Dialog open={isGradeOpen} onOpenChange={setIsGradeOpen}>
-        <DialogContent>
+        <DialogContent className={quietDialog}>
           <DialogHeader>
-            <DialogTitle>Add Grade</DialogTitle>
+            <DialogTitle className={dialogTitle}>Add grade</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleAddGrade} className="space-y-4">
             <div className="space-y-2">
-              <Label>Subject</Label>
+              <Label className={fieldLabel}>Subject</Label>
               <Select value={gradeForm.subjectId} onValueChange={v => setGradeForm({...gradeForm, subjectId: v})}>
                 <SelectTrigger><SelectValue placeholder="Select subject" /></SelectTrigger>
                 <SelectContent>
@@ -933,14 +1001,14 @@ export default function StudentDetailsView({ studentId, onBack, userRole = 'scho
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Grade (e.g. A, B)</Label>
+                <Label className={fieldLabel}>Grade (e.g. A, B)</Label>
                 <Input value={gradeForm.grade} onChange={e => setGradeForm({...gradeForm, grade: e.target.value})} required />
               </div>
               <div className="space-y-2">
-                <Label>Percentage</Label>
-                <Input 
-                  type="number" 
-                  value={gradeForm.percentage} 
+                <Label className={fieldLabel}>Percentage</Label>
+                <Input
+                  type="number"
+                  value={gradeForm.percentage}
                   onChange={e => {
                     const val = e.target.value;
                     const floatVal = parseFloat(val);
@@ -960,14 +1028,14 @@ export default function StudentDetailsView({ studentId, onBack, userRole = 'scho
                     } else {
                       setGradeForm({ ...gradeForm, percentage: val });
                     }
-                  }} 
-                  required 
+                  }}
+                  required
                 />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Term</Label>
+                <Label className={fieldLabel}>Term</Label>
                 <Select value={gradeForm.term} onValueChange={v => setGradeForm({...gradeForm, term: v})}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
@@ -978,16 +1046,16 @@ export default function StudentDetailsView({ studentId, onBack, userRole = 'scho
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label>Year</Label>
+                <Label className={fieldLabel}>Year</Label>
                 <Input value={gradeForm.academicYear} onChange={e => setGradeForm({...gradeForm, academicYear: e.target.value})} />
               </div>
             </div>
             <div className="space-y-2">
-              <Label>Comments</Label>
+              <Label className={fieldLabel}>Comments</Label>
               <Textarea value={gradeForm.comments} onChange={e => setGradeForm({...gradeForm, comments: e.target.value})} />
             </div>
-            <DialogFooter>
-              <SubmitButton loading={isFormSaving} loadingText="Saving...">Save Grade</SubmitButton>
+            <DialogFooter className="gap-2">
+              <SubmitButton className={primaryBtn} loading={isFormSaving} loadingText="Saving...">Save grade</SubmitButton>
             </DialogFooter>
           </form>
         </DialogContent>
@@ -995,27 +1063,27 @@ export default function StudentDetailsView({ studentId, onBack, userRole = 'scho
 
       {/* Attendance Dialog */}
       <Dialog open={isAttendanceOpen} onOpenChange={setIsAttendanceOpen}>
-        <DialogContent>
+        <DialogContent className={quietDialog}>
           <DialogHeader>
-            <DialogTitle>Mark Attendance</DialogTitle>
+            <DialogTitle className={dialogTitle}>Mark attendance</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleAddAttendance} className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Term (Auto-set)</Label>
-                <Input value={attendanceForm.term} readOnly className="bg-muted" />
+                <Label className={fieldLabel}>Term (auto-set)</Label>
+                <Input value={attendanceForm.term} readOnly className="border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] text-[color:var(--sa-text-3)]" />
               </div>
               <div className="space-y-2">
-                <Label>Year (Auto-set)</Label>
-                <Input value={attendanceForm.academicYear} readOnly className="bg-muted" />
+                <Label className={fieldLabel}>Year (auto-set)</Label>
+                <Input value={attendanceForm.academicYear} readOnly className="border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] text-[color:var(--sa-text-3)]" />
               </div>
             </div>
             <div className="space-y-2">
-              <Label>Date</Label>
+              <Label className={fieldLabel}>Date</Label>
               <Input type="date" value={attendanceForm.date} onChange={e => setAttendanceForm({...attendanceForm, date: e.target.value})} required />
             </div>
             <div className="space-y-2">
-              <Label>Status</Label>
+              <Label className={fieldLabel}>Status</Label>
               <Select value={attendanceForm.status} onValueChange={v => setAttendanceForm({...attendanceForm, status: v})}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -1027,11 +1095,11 @@ export default function StudentDetailsView({ studentId, onBack, userRole = 'scho
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>Remarks</Label>
+              <Label className={fieldLabel}>Remarks</Label>
               <Textarea value={attendanceForm.remarks} onChange={e => setAttendanceForm({...attendanceForm, remarks: e.target.value})} />
             </div>
-            <DialogFooter>
-              <SubmitButton loading={isFormSaving} loadingText="Saving...">Record Attendance</SubmitButton>
+            <DialogFooter className="gap-2">
+              <SubmitButton className={primaryBtn} loading={isFormSaving} loadingText="Saving...">Record attendance</SubmitButton>
             </DialogFooter>
           </form>
         </DialogContent>
@@ -1039,13 +1107,13 @@ export default function StudentDetailsView({ studentId, onBack, userRole = 'scho
 
       {/* Finance Dialog */}
       <Dialog open={isFinanceOpen} onOpenChange={setIsFinanceOpen}>
-        <DialogContent>
+        <DialogContent className={quietDialog}>
           <DialogHeader>
-            <DialogTitle>Update Finance Status</DialogTitle>
+            <DialogTitle className={dialogTitle}>Update finance status</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleFinanceUpdate} className="space-y-4">
             <div className="space-y-2">
-              <Label>Status</Label>
+              <Label className={fieldLabel}>Status</Label>
               <Select value={financeForm.status} onValueChange={v => setFinanceForm({...financeForm, status: v})}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -1056,8 +1124,8 @@ export default function StudentDetailsView({ studentId, onBack, userRole = 'scho
                 </SelectContent>
               </Select>
             </div>
-            <DialogFooter>
-              <SubmitButton loading={isFormSaving} loadingText="Saving...">Update Status</SubmitButton>
+            <DialogFooter className="gap-2">
+              <SubmitButton className={primaryBtn} loading={isFormSaving} loadingText="Saving...">Update status</SubmitButton>
             </DialogFooter>
           </form>
         </DialogContent>
@@ -1065,12 +1133,12 @@ export default function StudentDetailsView({ studentId, onBack, userRole = 'scho
 
       {/* Report Card Dialog */}
       <Dialog open={isReportCardOpen} onOpenChange={setIsReportCardOpen}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-          <div className="flex justify-between items-center mb-4 gap-4">
-            <h3 className="text-lg font-semibold">Report Card Preview</h3>
+        <DialogContent className={cn(quietDialog, "max-h-[90vh] max-w-4xl overflow-y-auto")}>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
+            <DialogTitle className="text-lg font-medium text-[color:var(--sa-text)]">Report card preview</DialogTitle>
             <div className="flex gap-2">
               <Select value={currentAcademicYear} onValueChange={setCurrentAcademicYear}>
-                <SelectTrigger className="w-[120px]">
+                <SelectTrigger className="h-9 w-[120px]">
                   <SelectValue placeholder="Year" />
                 </SelectTrigger>
                 <SelectContent>
@@ -1080,8 +1148,8 @@ export default function StudentDetailsView({ studentId, onBack, userRole = 'scho
                 </SelectContent>
               </Select>
               <Select value={selectedTerm} onValueChange={setSelectedTerm}>
-                <SelectTrigger className="w-[180px]">
-                  <SelectValue placeholder="Select Term" />
+                <SelectTrigger className="h-9 w-[180px]">
+                  <SelectValue placeholder="Select term" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="Term 1">Term 1</SelectItem>
@@ -1091,7 +1159,7 @@ export default function StudentDetailsView({ studentId, onBack, userRole = 'scho
               </Select>
             </div>
           </div>
-          <ReportCardPreview 
+          <ReportCardPreview
             studentId={studentId}
             term={selectedTerm}
             examType="End of Term"

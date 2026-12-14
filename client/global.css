@@ -254,3 +254,70 @@ body {
     animation: none !important;
   }
 }
+
+/* School administration: quiet ink ramp with one cobalt accent.
+   Defaults are global so shared screens rendered outside the admin portal
+   (teacher portal, results, setup reminders) resolve the same tokens. */
+:root {
+  --sa-page: #f5f7fa;
+  --sa-card: #ffffff;
+  --sa-raised: #eceff4;
+  --sa-text: #111827;
+  --sa-text-2: #4b5565;
+  --sa-text-3: #6b7487;
+  --sa-hairline: rgba(17, 24, 39, 0.08);
+  --sa-accent: #1d4ed8;
+  --sa-accent-text: #1d4ed8;
+  --sa-sidebar: #ffffff;
+  --sa-negative: #dc2626;
+  --sa-positive: #16a34a;
+  --sa-highlight: transparent;
+}
+
+.dark {
+  --sa-page: #0b0d14;
+  --sa-card: #11141c;
+  --sa-raised: #1a1e28;
+  --sa-text: #eef0f5;
+  --sa-text-2: #a3a9b8;
+  --sa-text-3: #7a8296;
+  --sa-hairline: rgba(238, 240, 245, 0.08);
+  --sa-accent: #2563eb;
+  --sa-accent-text: #60a5fa;
+  --sa-sidebar: #07080d;
+  --sa-negative: #e5484d;
+  --sa-positive: #4cc38a;
+  --sa-highlight: rgba(255, 255, 255, 0.12);
+}
+
+.school-admin {
+  background-color: var(--sa-page);
+  color: var(--sa-text);
+}
+
+.sa-ease {
+  transition-property: color, background-color, border-color, opacity, transform;
+  transition-duration: 150ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sa-active-row {
+  background-color: var(--sa-raised);
+  box-shadow: inset 0 1px 0 var(--sa-highlight);
+}
+
+.sa-register-rule {
+  position: relative;
+  padding-bottom: 6px;
+}
+
+.sa-register-rule::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  border-top: 1px solid var(--sa-hairline);
+  border-bottom: 1px solid var(--sa-hairline);
+}

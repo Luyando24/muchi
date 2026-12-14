@@ -26,7 +26,6 @@ import {
   Users2,
   Trophy,
   Medal,
-  Star,
   AlertCircle,
   TrendingDown,
   BookOpen,
@@ -34,7 +33,6 @@ import {
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Select,
@@ -69,8 +67,7 @@ import {
 } from 'recharts';
 
 import { cn } from "@/lib/utils";
-
-const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#06b6d4', '#71717a'];
+import { useTheme } from 'next-themes';
 
 const SECONDARY_EQUIVALENTS: Record<string, string> = {
   '1': 'ONE', 'ONE': '1',
@@ -165,7 +162,23 @@ export default function ReportsManagement({ isTeacherPortal = false, defaultTab 
   const [isExporting, setIsExporting] = useState(false);
   
   const { toast } = useToast();
-  
+  const { resolvedTheme } = useTheme();
+  const isDark = resolvedTheme === 'dark';
+  const chartTheme = isDark
+    ? { accent: '#3b82f6', neutral: '#7a8296', grid: 'rgba(238, 240, 245, 0.08)', card: '#11141c', raised: '#1a1e28', text: '#eef0f5', text2: '#a3a9b8', text3: '#7a8296' }
+    : { accent: '#1d4ed8', neutral: '#94a3b8', grid: 'rgba(17, 24, 39, 0.08)', card: '#ffffff', raised: '#eceff4', text: '#111827', text2: '#4b5565', text3: '#6b7487' };
+  const chartPalette = isDark
+    ? ['#3b82f6', '#7a8296', '#60a5fa', '#a3a9b8', '#2563eb', '#4b5565', '#93c5fd', '#334155']
+    : ['#1d4ed8', '#94a3b8', '#60a5fa', '#64748b', '#bfdbfe', '#cbd5e1', '#1e40af', '#334155'];
+  const chartTooltipStyle = {
+    backgroundColor: chartTheme.card,
+    border: `1px solid ${chartTheme.grid}`,
+    borderRadius: '8px',
+    fontSize: '12px',
+    color: chartTheme.text,
+  };
+  const axisTick = { fill: chartTheme.text3, fontSize: 12 };
+
   const getGradeInfo = (pct: number, className: string = "") => {
     const n = className.toLowerCase();
     const getGradeLevel = (name: string) => {
@@ -182,11 +195,11 @@ export default function ReportsManagement({ isTeacherPortal = false, defaultTab 
     const maxMark = 100;
     const normalizedPct = pct;
 
-    if (normalizedPct >= 75) return { label: 'Distinction', color: 'bg-emerald-500 hover:bg-emerald-600', text: 'text-emerald-700 dark:text-emerald-400', bg: 'bg-emerald-50 dark:bg-emerald-950/30' };
-    if (normalizedPct >= 60) return { label: 'Merit', color: 'bg-blue-500 hover:bg-blue-600', text: 'text-blue-700 dark:text-blue-400', bg: 'bg-blue-50 dark:bg-blue-950/30' };
-    if (normalizedPct >= 50) return { label: 'Credit', color: 'bg-indigo-500 hover:bg-indigo-600', text: 'text-indigo-700 dark:text-indigo-400', bg: 'bg-indigo-50 dark:bg-indigo-950/30' };
-    if (normalizedPct >= 40) return { label: 'Pass', color: 'bg-orange-500 hover:bg-orange-600', text: 'text-orange-700 dark:text-orange-400', bg: 'bg-orange-50 dark:bg-orange-950/30' };
-    return { label: 'Fail', color: 'bg-red-500 hover:bg-red-600', text: 'text-red-700 dark:text-red-400', bg: 'bg-red-50 dark:bg-red-950/30' };
+    if (normalizedPct >= 75) return { label: 'Distinction', color: 'bg-[color:var(--sa-positive)]', text: 'text-[color:var(--sa-positive)]', bg: 'bg-[color:var(--sa-positive)]/10' };
+    if (normalizedPct >= 60) return { label: 'Merit', color: 'bg-[color:var(--sa-accent)]', text: 'text-[color:var(--sa-accent-text)]', bg: 'bg-[color:var(--sa-accent)]/10' };
+    if (normalizedPct >= 50) return { label: 'Credit', color: 'bg-[color:var(--sa-accent)]', text: 'text-[color:var(--sa-accent-text)]', bg: 'bg-[color:var(--sa-accent)]/10' };
+    if (normalizedPct >= 40) return { label: 'Pass', color: 'bg-amber-500', text: 'text-amber-600 dark:text-amber-400', bg: 'bg-amber-500/10' };
+    return { label: 'Fail', color: 'bg-[color:var(--sa-negative)]', text: 'text-[color:var(--sa-negative)]', bg: 'bg-[color:var(--sa-negative)]/10' };
   };
 
   useEffect(() => {
@@ -455,32 +468,41 @@ export default function ReportsManagement({ isTeacherPortal = false, defaultTab 
     }
   }, [activeScreen, selectedExamType, selectedGradeLevel, selectedAnalysisClassId, selectedSubjectId, selectedTerm, selectedYear]);
 
+  const quietCard = "rounded-xl border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-none";
+  const cardTitle = "text-base font-medium text-[color:var(--sa-text)]";
+  const cardDescription = "text-sm text-[color:var(--sa-text-3)]";
+  const tabTrigger = "sa-ease flex-1 rounded-md text-sm font-medium text-[color:var(--sa-text-2)] data-[state=active]:bg-[color:var(--sa-card)] data-[state=active]:text-[color:var(--sa-text)] data-[state=active]:shadow-none";
+  const tdBase = "border-b border-[color:var(--sa-hairline)] px-2 py-2 text-center text-sm tabular-nums text-[color:var(--sa-text-2)]";
+  const tdTot = "border-b border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] px-2 py-2 text-center text-sm font-medium tabular-nums text-[color:var(--sa-text)]";
+  const tdFoot = "border-b border-[color:var(--sa-hairline)] px-2 py-2 text-center text-sm font-medium tabular-nums text-[color:var(--sa-text-2)]";
+  const tdFootTot = "border-b border-[color:var(--sa-hairline)] px-2 py-2 text-center text-sm font-medium tabular-nums text-[color:var(--sa-text)]";
+
   if (isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[400px] space-y-4">
-        <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
-        <p className="text-slate-500 animate-pulse">Gathering real-time school data...</p>
+      <div className="flex min-h-[400px] flex-col items-center justify-center gap-4">
+        <Loader2 className="h-5 w-5 animate-spin text-[color:var(--sa-accent-text)]" strokeWidth={1.5} />
+        <p className="text-sm text-[color:var(--sa-text-2)]">Gathering real-time school data...</p>
       </div>
     );
   }
 
   return (
     <div className="space-y-6 pb-10">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <h2 className="text-xl md:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Insights Center</h2>
-          <p className="text-xs md:text-sm text-slate-600 dark:text-slate-400 font-medium">Real-time analytical overview of school performance.</p>
+      <div className="flex flex-col justify-between gap-4 border-b border-[color:var(--sa-hairline)] pb-4 md:flex-row md:items-center">
+        <div>
+          <h2 className="sa-register-rule inline-block text-2xl font-medium text-[color:var(--sa-text)]">Insights center</h2>
+          <p className="mt-2 text-sm text-[color:var(--sa-text-2)]">Real-time analytical overview of school performance.</p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 bg-white dark:bg-slate-800 p-2 rounded-xl border shadow-sm">
-          <div className="flex items-center gap-1.5 px-2">
-            <Filter className="h-3.5 w-3.5 text-slate-400" />
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] p-2">
+          <div className="flex items-center gap-1.5 pl-1">
+            <Filter className="h-4 w-4 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
             <Select value={selectedTerm} onValueChange={setSelectedTerm}>
-              <SelectTrigger className="w-[100px] md:w-[130px] h-8 border-none focus:ring-0 shadow-none text-xs">
+              <SelectTrigger className="h-8 w-[110px] border-none bg-transparent px-2 text-sm shadow-none focus:ring-0 md:w-[130px]">
                 <SelectValue placeholder="Term" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="All">All Terms</SelectItem>
+                <SelectItem value="All">All terms</SelectItem>
                 <SelectItem value="Term 1">Term 1</SelectItem>
                 <SelectItem value="Term 2">Term 2</SelectItem>
                 <SelectItem value="Term 3">Term 3</SelectItem>
@@ -488,14 +510,14 @@ export default function ReportsManagement({ isTeacherPortal = false, defaultTab 
             </Select>
           </div>
 
-          <div className="h-4 w-[1px] bg-slate-200 dark:bg-slate-700 hidden md:block" />
+          <div className="hidden h-4 w-px bg-[color:var(--sa-hairline)] md:block" />
 
           <Select value={selectedYear} onValueChange={setSelectedYear}>
-            <SelectTrigger className="w-[80px] md:w-[110px] h-8 border-none focus:ring-0 shadow-none text-xs">
+            <SelectTrigger className="h-8 w-[90px] border-none bg-transparent px-2 text-sm shadow-none focus:ring-0 md:w-[110px]">
               <SelectValue placeholder="Year" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="All">All Years</SelectItem>
+              <SelectItem value="All">All years</SelectItem>
               {[2024, 2025, 2026, 2027].map(year => (
                 <SelectItem key={year} value={year.toString()}>{year}</SelectItem>
               ))}
@@ -505,27 +527,28 @@ export default function ReportsManagement({ isTeacherPortal = false, defaultTab 
           <Button
             variant="ghost"
             size="icon"
-            className="h-8 w-8 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700"
+            className="sa-ease h-8 w-8 rounded-lg text-[color:var(--sa-text-2)] hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-text)]"
             onClick={fetchLiveStats}
             disabled={isRefreshing}
           >
-            <RefreshCcw className={`h-3.5 w-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
+            <RefreshCcw className={cn("h-4 w-4", isRefreshing && "animate-spin")} strokeWidth={1.5} />
           </Button>
         </div>
       </div>
 
       <Tabs value={activeScreen} onValueChange={setActiveScreen} className="space-y-6">
         <div className="overflow-x-auto pb-1 scrollbar-none">
-          <TabsList className="inline-flex w-full md:grid md:grid-cols-7 min-w-max md:min-w-0 bg-slate-100/50 dark:bg-slate-900/50 p-1 rounded-xl">
-            <TabsTrigger value="overview" className="flex-1">Overview</TabsTrigger>
-            {!isTeacherPortal && <TabsTrigger value="academic" className="flex-1">Academic</TabsTrigger>}
-            <TabsTrigger value="master-sheet" className="flex-1">Master Sheet</TabsTrigger>
-            <TabsTrigger value="results-analysis" className="flex-1">Results Analysis</TabsTrigger>
+          <TabsList className="inline-flex h-10 w-full min-w-max rounded-lg bg-[color:var(--sa-raised)] p-1 md:grid md:min-w-0 md:grid-cols-8">
+            <TabsTrigger value="overview" className={tabTrigger}>Overview</TabsTrigger>
+            {!isTeacherPortal && <TabsTrigger value="academic" className={tabTrigger}>Academic</TabsTrigger>}
+            <TabsTrigger value="master-sheet" className={tabTrigger}>Master sheet</TabsTrigger>
+            <TabsTrigger value="results-analysis" className={tabTrigger}>Results analysis</TabsTrigger>
             {!isTeacherPortal && (
               <>
-                <TabsTrigger value="top-students" className="flex-1">Top Students</TabsTrigger>
-                <TabsTrigger value="support" className="flex-1">Support Needed</TabsTrigger>
-                <TabsTrigger value="finance" className="flex-1">Finance</TabsTrigger>
+                <TabsTrigger value="top-students" className={tabTrigger}>Top students</TabsTrigger>
+                <TabsTrigger value="support" className={tabTrigger}>Support needed</TabsTrigger>
+                <TabsTrigger value="finance" className={tabTrigger}>Finance</TabsTrigger>
+                <TabsTrigger value="demographics" className={tabTrigger}>Demographics</TabsTrigger>
               </>
             )}
           </TabsList>
@@ -533,51 +556,45 @@ export default function ReportsManagement({ isTeacherPortal = false, defaultTab 
 
         {/* Overview Tab */}
         <TabsContent value="overview" className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <Card className="bg-blue-50/50 dark:bg-blue-900/10 border-blue-100 dark:border-blue-900/20 shadow-none">
-              <CardContent className="p-6 flex items-center gap-4">
-                <div className="p-3 bg-blue-100 dark:bg-blue-900/30 rounded-full text-blue-600 dark:text-blue-400">
-                  <Building2 className="h-6 w-6" />
-                </div>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+            <Card className={quietCard}>
+              <CardContent className="flex items-center gap-3 p-5">
+                <Building2 className="h-4 w-4 shrink-0 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
                 <div>
-                  <p className="text-sm font-medium text-slate-500 dark:text-slate-400">Active Classes</p>
-                  <h3 className="text-2xl font-bold text-slate-900 dark:text-white">{liveStats?.performance?.byClass?.length || 0}</h3>
+                  <p className="text-sm text-[color:var(--sa-text-2)]">Active classes</p>
+                  <h3 className="text-2xl font-medium tabular-nums text-[color:var(--sa-text)]">{liveStats?.performance?.byClass?.length || 0}</h3>
                 </div>
               </CardContent>
             </Card>
 
-            <Card className="bg-emerald-50/50 dark:bg-emerald-900/10 border-emerald-100 dark:border-emerald-900/20 shadow-none">
-              <CardContent className="p-6 flex items-center gap-4">
-                <div className="p-3 bg-emerald-100 dark:bg-emerald-900/30 rounded-full text-emerald-600 dark:text-emerald-400">
-                  <ClipboardCheck className="h-6 w-6" />
-                </div>
+            <Card className={quietCard}>
+              <CardContent className="flex items-center gap-3 p-5">
+                <ClipboardCheck className="h-4 w-4 shrink-0 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
                 <div>
-                  <p className="text-sm font-medium text-slate-500 dark:text-slate-400">Attendance Rate</p>
-                  <h3 className="text-2xl font-bold text-slate-900 dark:text-white">{liveStats?.summary?.attendanceRate || 0}%</h3>
+                  <p className="text-sm text-[color:var(--sa-text-2)]">Attendance rate</p>
+                  <h3 className="text-2xl font-medium tabular-nums text-[color:var(--sa-text)]">{liveStats?.summary?.attendanceRate || 0}%</h3>
                 </div>
               </CardContent>
             </Card>
 
-            <Card className="bg-orange-50/50 dark:bg-orange-900/10 border-orange-100 dark:border-orange-900/20 shadow-none">
-              <CardContent className="p-6 flex items-center gap-4">
-                <div className="p-3 bg-orange-100 dark:bg-orange-900/30 rounded-full text-orange-600 dark:text-orange-400">
-                  <GraduationCap className="h-6 w-6" />
-                </div>
+            <Card className={quietCard}>
+              <CardContent className="flex items-center gap-3 p-5">
+                <GraduationCap className="h-4 w-4 shrink-0 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
                 <div>
-                  <p className="text-sm font-medium text-slate-500 dark:text-slate-400">Avg. Performance</p>
-                  <h3 className="text-2xl font-bold text-slate-900 dark:text-white">{liveStats?.summary?.averageGrade || 0}%</h3>
+                  <p className="text-sm text-[color:var(--sa-text-2)]">Avg. performance</p>
+                  <h3 className="text-2xl font-medium tabular-nums text-[color:var(--sa-text)]">{liveStats?.summary?.averageGrade || 0}%</h3>
                 </div>
               </CardContent>
             </Card>
 
-            <Card className="bg-purple-50/50 dark:bg-purple-900/10 border-purple-100 dark:border-purple-900/20 shadow-none">
-              <CardContent className="p-6 flex items-center gap-4">
-                <div className="p-3 bg-purple-100 dark:bg-purple-900/30 rounded-full text-purple-600 dark:text-purple-400">
-                  {isTeacherPortal ? <Users className="h-6 w-6" /> : <UserCheck className="h-6 w-6" />}
-                </div>
+            <Card className={quietCard}>
+              <CardContent className="flex items-center gap-3 p-5">
+                {isTeacherPortal
+                  ? <Users className="h-4 w-4 shrink-0 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
+                  : <UserCheck className="h-4 w-4 shrink-0 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />}
                 <div>
-                  <p className="text-sm font-medium text-slate-500 dark:text-slate-400">{isTeacherPortal ? 'Assigned Students' : 'Total Staff'}</p>
-                  <h3 className="text-2xl font-bold text-slate-900 dark:text-white">
+                  <p className="text-sm text-[color:var(--sa-text-2)]">{isTeacherPortal ? 'Assigned students' : 'Total staff'}</p>
+                  <h3 className="text-2xl font-medium tabular-nums text-[color:var(--sa-text)]">
                     {isTeacherPortal ? (liveStats?.summary?.totalStudents || 0) : (liveStats?.summary?.totalStaff || 0)}
                   </h3>
                 </div>
@@ -585,38 +602,38 @@ export default function ReportsManagement({ isTeacherPortal = false, defaultTab 
             </Card>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <Card>
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <Card className={quietCard}>
               <CardHeader>
-                <CardTitle className="text-lg">Performance by Class</CardTitle>
+                <CardTitle className={cardTitle}>Performance by class</CardTitle>
               </CardHeader>
               <CardContent className="h-[300px]">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={liveStats?.performance?.byClass}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                    <XAxis dataKey="name" />
-                    <YAxis />
-                    <Tooltip />
-                    <Bar dataKey="average" fill="#3b82f6" radius={[4, 4, 0, 0]} />
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chartTheme.grid} />
+                    <XAxis dataKey="name" tick={axisTick} axisLine={false} tickLine={false} />
+                    <YAxis tick={axisTick} axisLine={false} tickLine={false} />
+                    <Tooltip contentStyle={chartTooltipStyle} />
+                    <Bar dataKey="average" fill={chartTheme.accent} radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </CardContent>
             </Card>
 
-            <Card>
+            <Card className={quietCard}>
               <CardHeader>
-                <CardTitle className="text-lg">Attendance Distribution</CardTitle>
+                <CardTitle className={cardTitle}>Attendance distribution</CardTitle>
               </CardHeader>
               <CardContent className="h-[300px]">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie data={liveStats?.attendance} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={60} outerRadius={100} paddingAngle={5}>
                       {liveStats?.attendance?.map((entry: any, index: number) => (
-                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                        <Cell key={`cell-${index}`} fill={chartPalette[index % chartPalette.length]} />
                       ))}
                     </Pie>
-                    <Tooltip />
-                    <Legend />
+                    <Tooltip contentStyle={chartTooltipStyle} />
+                    <Legend wrapperStyle={{ fontSize: 12, color: chartTheme.text2 }} />
                   </PieChart>
                 </ResponsiveContainer>
               </CardContent>
@@ -626,29 +643,29 @@ export default function ReportsManagement({ isTeacherPortal = false, defaultTab 
 
         {/* Academic Tab */}
         <TabsContent value="academic" className="space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <Card>
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <Card className={quietCard}>
               <CardHeader>
-                <CardTitle className="text-lg">Top 10 Subjects</CardTitle>
-                <CardDescription>Average scores for the best performing subjects this term</CardDescription>
+                <CardTitle className={cardTitle}>Top 10 subjects</CardTitle>
+                <CardDescription className={cardDescription}>Average scores for the best performing subjects this term</CardDescription>
               </CardHeader>
               <CardContent className="h-[400px]">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={liveStats?.performance?.bySubject} layout="vertical">
-                    <CartesianGrid strokeDasharray="3 3" horizontal={false} />
-                    <XAxis type="number" domain={[0, 100]} />
-                    <YAxis dataKey="name" type="category" width={120} />
-                    <Tooltip />
-                    <Bar dataKey="average" fill="#8b5cf6" radius={[0, 4, 4, 0]} />
+                    <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke={chartTheme.grid} />
+                    <XAxis type="number" domain={[0, 100]} tick={axisTick} axisLine={false} tickLine={false} />
+                    <YAxis dataKey="name" type="category" width={120} tick={axisTick} axisLine={false} tickLine={false} />
+                    <Tooltip contentStyle={chartTooltipStyle} />
+                    <Bar dataKey="average" fill={chartTheme.accent} radius={[0, 4, 4, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </CardContent>
             </Card>
 
-            <Card className="h-[400px] overflow-y-auto">
+            <Card className={cn(quietCard, "h-[400px] overflow-y-auto")}>
               <CardHeader>
-                <CardTitle className="text-lg">Grade Distribution by Gender</CardTitle>
-                <CardDescription>Academic outcomes compared with population context</CardDescription>
+                <CardTitle className={cardTitle}>Grade distribution by gender</CardTitle>
+                <CardDescription className={cardDescription}>Academic outcomes compared with population context</CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="space-y-6">
@@ -658,19 +675,19 @@ export default function ReportsManagement({ isTeacherPortal = false, defaultTab 
 
                     return (
                       <div key={gender.name} className="space-y-2">
-                        <div className="flex justify-between items-center">
-                          <h4 className="font-bold flex items-center gap-2">
-                            <div className={`w-3 h-3 rounded-full ${gender.name === 'Male' ? 'bg-blue-500' : gender.name === 'Female' ? 'bg-pink-500' : 'bg-slate-400'}`} />
-                            {gender.name} Students
+                        <div className="flex items-center justify-between">
+                          <h4 className="flex items-center gap-2 text-sm font-medium text-[color:var(--sa-text)]">
+                            <span className={`h-2 w-2 rounded-full ${gender.name === 'Male' ? 'bg-[color:var(--sa-accent)]' : 'bg-[color:var(--sa-text-3)]'}`} />
+                            {gender.name} students
                           </h4>
                           <div className="text-right">
-                            <div className="text-xs md:text-sm font-bold text-slate-900 dark:text-white">{gender.average}% Average</div>
-                            <div className="text-[9px] md:text-[10px] text-slate-500 font-medium">
-                              {gender.count} of {totalInGender} Students ({participationRate}% Participation)
+                            <div className="text-sm font-medium tabular-nums text-[color:var(--sa-text)]">{gender.average}% average</div>
+                            <div className="text-xs tabular-nums text-[color:var(--sa-text-3)]">
+                              {gender.count} of {totalInGender} students ({participationRate}% participation)
                             </div>
                           </div>
                         </div>
-                        <div className="flex gap-1 h-3 rounded-full overflow-hidden bg-slate-100 dark:bg-slate-700">
+                        <div className="flex h-2 gap-0.5 overflow-hidden rounded-full bg-[color:var(--sa-raised)]">
                           {Object.entries(gender.grades).map(([label, count]: any, idx) => {
                             const width = (count / gender.count) * 100;
                             return (
@@ -678,16 +695,16 @@ export default function ReportsManagement({ isTeacherPortal = false, defaultTab 
                                 key={label}
                                 title={`${label}: ${count}`}
                                 className="h-full"
-                                style={{ width: `${width}%`, backgroundColor: COLORS[idx % COLORS.length] }}
+                                style={{ width: `${width}%`, backgroundColor: chartPalette[idx % chartPalette.length] }}
                               />
                             );
                           })}
                         </div>
-                        <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1">
+                        <div className="flex flex-wrap gap-x-4 gap-y-1">
                           {Object.entries(gender.grades).map(([label, count]: any, idx) => (
                             <div key={label} className="flex items-center gap-1.5">
-                              <div className="w-2 h-2 rounded-full" style={{ backgroundColor: COLORS[idx % COLORS.length] }} />
-                              <span className="text-[10px] text-slate-600 dark:text-slate-400 font-medium">{label}: {count}</span>
+                              <div className="h-2 w-2 rounded-full" style={{ backgroundColor: chartPalette[idx % chartPalette.length] }} />
+                              <span className="text-xs text-[color:var(--sa-text-2)]">{label}: {count}</span>
                             </div>
                           ))}
                         </div>
@@ -695,28 +712,28 @@ export default function ReportsManagement({ isTeacherPortal = false, defaultTab 
                     );
                   })}
                   {(!liveStats?.performance?.genderPerformance || liveStats.performance.genderPerformance.filter((g: any) => g.count > 0).length === 0) && (
-                    <div className="text-center py-10 opacity-50">No gendered performance data available.</div>
+                    <div className="py-10 text-center text-sm text-[color:var(--sa-text-3)]">No gendered performance data available.</div>
                   )}
                 </div>
               </CardContent>
             </Card>
           </div>
 
-          <Card className="mt-6">
+          <Card className={quietCard}>
             <CardHeader>
-              <CardTitle className="text-lg">School-wide Grade Distribution</CardTitle>
-              <CardDescription>Number of students per grade category (Distinction, Merit, etc.)</CardDescription>
+              <CardTitle className={cardTitle}>School-wide grade distribution</CardTitle>
+              <CardDescription className={cardDescription}>Number of students per grade category (Distinction, Merit, etc.)</CardDescription>
             </CardHeader>
             <CardContent className="h-[300px]">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={Object.entries(liveStats?.performance?.gradeDistribution?.school || {}).map(([name, value]) => ({ name, value }))}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="name" />
-                  <YAxis />
-                  <Tooltip />
-                  <Bar dataKey="value" fill="#3b82f6" radius={[4, 4, 0, 0]}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chartTheme.grid} />
+                  <XAxis dataKey="name" tick={axisTick} axisLine={false} tickLine={false} />
+                  <YAxis tick={axisTick} axisLine={false} tickLine={false} />
+                  <Tooltip contentStyle={chartTooltipStyle} />
+                  <Bar dataKey="value" fill={chartTheme.accent} radius={[4, 4, 0, 0]}>
                     {Object.entries(liveStats?.performance?.gradeDistribution?.school || {}).map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                      <Cell key={`cell-${index}`} fill={chartPalette[index % chartPalette.length]} />
                     ))}
                   </Bar>
                 </BarChart>
@@ -724,25 +741,25 @@ export default function ReportsManagement({ isTeacherPortal = false, defaultTab 
             </CardContent>
           </Card>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <Card>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <Card className={quietCard}>
               <CardHeader>
-                <CardTitle className="text-lg">Subject Performance Ranking</CardTitle>
-                <CardDescription>Sorted by average score across all years</CardDescription>
+                <CardTitle className={cardTitle}>Subject performance ranking</CardTitle>
+                <CardDescription className={cardDescription}>Sorted by average score across all years</CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="space-y-4">
+                <div className="space-y-2">
                   {liveStats?.performance?.bySubject?.map((subj: any, idx: number) => (
-                    <div key={subj.name} className="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-900 rounded-lg">
+                    <div key={subj.name} className="flex items-center justify-between rounded-lg bg-[color:var(--sa-raised)] p-3">
                       <div className="flex items-center gap-3">
-                        <span className="text-xs font-bold text-slate-400">#{idx + 1}</span>
-                        <span className="font-medium">{subj.name}</span>
+                        <span className="text-xs tabular-nums text-[color:var(--sa-text-3)]">#{idx + 1}</span>
+                        <span className="text-sm font-medium text-[color:var(--sa-text)]">{subj.name}</span>
                       </div>
                       <div className="flex items-center gap-4">
-                        <div className="w-24 bg-slate-200 dark:bg-slate-800 rounded-full h-1.5 hidden md:block">
-                          <div className="bg-blue-600 h-1.5 rounded-full" style={{ width: `${subj.average}%` }} />
+                        <div className="hidden h-1.5 w-24 rounded-full bg-[color:var(--sa-hairline)] md:block">
+                          <div className="h-1.5 rounded-full bg-[color:var(--sa-accent)]" style={{ width: `${subj.average}%` }} />
                         </div>
-                        <span className="font-bold text-blue-600">{subj.average}%</span>
+                        <span className="text-sm font-medium tabular-nums text-[color:var(--sa-accent-text)]">{subj.average}%</span>
                       </div>
                     </div>
                   ))}
@@ -750,22 +767,20 @@ export default function ReportsManagement({ isTeacherPortal = false, defaultTab 
               </CardContent>
             </Card>
 
-            <Card>
+            <Card className={quietCard}>
               <CardHeader>
-                <CardTitle className="text-lg">Class Performance Ranking</CardTitle>
-                <CardDescription>Overall performance of classes for selected term</CardDescription>
+                <CardTitle className={cardTitle}>Class performance ranking</CardTitle>
+                <CardDescription className={cardDescription}>Overall performance of classes for selected term</CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="space-y-4">
-                  {liveStats?.performance?.byClass?.sort((a: any, b: any) => b.average - a.average).map((cls: any, idx: number) => (
-                    <div key={cls.name} className="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-900 rounded-lg">
+                <div className="space-y-2">
+                  {[...(liveStats?.performance?.byClass || [])].sort((a: any, b: any) => b.average - a.average).map((cls: any, idx: number) => (
+                    <div key={cls.name} className="flex items-center justify-between rounded-lg bg-[color:var(--sa-raised)] p-3">
                       <div className="flex items-center gap-3">
-                        <span className="text-xs font-bold text-slate-400">#{idx + 1}</span>
-                        <span className="font-medium">{cls.name}</span>
+                        <span className="text-xs tabular-nums text-[color:var(--sa-text-3)]">#{idx + 1}</span>
+                        <span className="text-sm font-medium text-[color:var(--sa-text)]">{cls.name}</span>
                       </div>
-                      <Badge className={idx === 0 ? "bg-emerald-100 text-emerald-700 hover:bg-emerald-100" : "bg-blue-100 text-blue-700 hover:bg-blue-100"}>
-                        {cls.average}% Average
-                      </Badge>
+                      <span className="text-sm font-medium tabular-nums text-[color:var(--sa-text)]">{cls.average}%</span>
                     </div>
                   ))}
                 </div>
@@ -773,31 +788,33 @@ export default function ReportsManagement({ isTeacherPortal = false, defaultTab 
             </Card>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <Card className="bg-slate-50 dark:bg-slate-900 border-none shadow-none">
-              <CardContent className="p-6">
-                <p className="text-sm font-medium text-slate-500">Highest Class Average</p>
-                <div className="flex justify-between items-end mt-2">
-                  <h4 className="text-xl font-bold">{liveStats?.performance?.byClass?.[0]?.name || 'N/A'}</h4>
-                  <span className="text-emerald-600 font-bold text-lg">{liveStats?.performance?.byClass?.[0]?.average || 0}%</span>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <Card className={quietCard}>
+              <CardContent className="p-5">
+                <p className="text-sm text-[color:var(--sa-text-2)]">Highest class average</p>
+                <div className="mt-2 flex items-end justify-between">
+                  <h4 className="text-xl font-medium text-[color:var(--sa-text)]">{[...(liveStats?.performance?.byClass || [])].sort((a: any, b: any) => b.average - a.average)[0]?.name || 'N/A'}</h4>
+                  <span className="text-lg font-medium tabular-nums text-[color:var(--sa-positive)]">{[...(liveStats?.performance?.byClass || [])].sort((a: any, b: any) => b.average - a.average)[0]?.average || 0}%</span>
                 </div>
               </CardContent>
             </Card>
-            <Card className="bg-slate-50 dark:bg-slate-900 border-none shadow-none">
-              <CardContent className="p-6">
-                <p className="text-sm font-medium text-slate-500">Top Subject</p>
-                <div className="flex justify-between items-end mt-2">
-                  <h4 className="text-xl font-bold">{liveStats?.performance?.bySubject?.[0]?.name || 'N/A'}</h4>
-                  <span className="text-emerald-600 font-bold text-lg">{liveStats?.performance?.bySubject?.[0]?.average || 0}%</span>
+            <Card className={quietCard}>
+              <CardContent className="p-5">
+                <p className="text-sm text-[color:var(--sa-text-2)]">Top subject</p>
+                <div className="mt-2 flex items-end justify-between">
+                  <h4 className="text-xl font-medium text-[color:var(--sa-text)]">{liveStats?.performance?.bySubject?.[0]?.name || 'N/A'}</h4>
+                  <span className="text-lg font-medium tabular-nums text-[color:var(--sa-positive)]">{liveStats?.performance?.bySubject?.[0]?.average || 0}%</span>
                 </div>
               </CardContent>
             </Card>
-            <Card className="bg-red-50 dark:bg-red-900/10 border-none shadow-none cursor-pointer hover:bg-red-100 dark:hover:bg-red-900/20 transition-colors" onClick={() => { window.location.hash = '#data-audit'; }}>
-              <CardContent className="p-6">
-                <p className="text-sm font-medium text-red-600 dark:text-red-400">Data Integrity</p>
-                <div className="flex justify-between items-end mt-2">
-                  <h4 className="text-xl font-bold">Grade Anomalies</h4>
-                  <ShieldAlert className="h-6 w-6 text-red-600" />
+            <Card className={cn(quietCard, "sa-ease cursor-pointer hover:bg-[color:var(--sa-raised)]")} onClick={() => { window.location.hash = '#data-audit'; }}>
+              <CardContent className="p-5">
+                <p className="flex items-center gap-1.5 text-sm text-[color:var(--sa-negative)]">
+                  <ShieldAlert className="h-4 w-4" strokeWidth={1.5} />
+                  Data integrity
+                </p>
+                <div className="mt-2 flex items-end justify-between">
+                  <h4 className="text-xl font-medium text-[color:var(--sa-text)]">Grade anomalies</h4>
                 </div>
               </CardContent>
             </Card>
@@ -806,17 +823,17 @@ export default function ReportsManagement({ isTeacherPortal = false, defaultTab 
 
         {/* Master Score Sheet Tab */}
         <TabsContent value="master-sheet" className="space-y-6">
-          <Card>
-            <CardHeader className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-6">
+          <Card className={quietCard}>
+            <CardHeader className="flex flex-col justify-between gap-4 border-b border-[color:var(--sa-hairline)] p-5 pb-4 md:flex-row md:items-center">
               <div>
-                <CardTitle className="text-xl">Master Score Sheet</CardTitle>
+                <CardTitle className="text-base font-medium text-[color:var(--sa-text)]">Master score sheet</CardTitle>
               </div>
-              <div className="flex flex-col md:flex-row md:items-center gap-3 w-full">
-                <div className="flex flex-nowrap items-center gap-2 w-full md:w-auto">
+              <div className="flex w-full flex-col gap-3 md:flex-row md:items-center">
+                <div className="flex w-full flex-nowrap items-center gap-2 md:w-auto">
                   {!schoolSettings?.simplified_assessment_mode && (
-                    <div className="flex-1 min-w-0 md:w-[150px] md:flex-none">
+                    <div className="min-w-0 flex-1 md:w-[150px] md:flex-none">
                       <Select value={selectedExamType} onValueChange={setSelectedExamType}>
-                        <SelectTrigger className="h-9 text-[10px] md:text-sm px-2">
+                        <SelectTrigger className="h-9 border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] px-2 text-sm shadow-none">
                           <SelectValue placeholder="Assessment" />
                         </SelectTrigger>
                         <SelectContent>
@@ -836,16 +853,16 @@ export default function ReportsManagement({ isTeacherPortal = false, defaultTab 
                   )}
 
                   {!isTeacherPortal && (
-                    <div className="flex-1 min-w-0 md:w-[150px] md:flex-none">
+                    <div className="min-w-0 flex-1 md:w-[150px] md:flex-none">
                       <Select value={selectedMasterGradeLevel} onValueChange={(v) => {
                         setSelectedMasterGradeLevel(v);
                         setSelectedClassId('all');
                       }}>
-                        <SelectTrigger className="h-9 text-[10px] md:text-sm px-2">
+                        <SelectTrigger className="h-9 border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] px-2 text-sm shadow-none">
                           <SelectValue placeholder="Grade" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="all">All Grades</SelectItem>
+                          <SelectItem value="all">All grades</SelectItem>
                           {Array.from(new Set(
                             availableClasses
                               .map((c: any) => c.level || (c.name.includes('Grade') ? c.name.split(' ').slice(0, 2).join(' ') : c.name))
@@ -860,13 +877,13 @@ export default function ReportsManagement({ isTeacherPortal = false, defaultTab 
                     </div>
                   )}
 
-                  <div className="flex-1 min-w-0 md:w-[150px] md:flex-none">
+                  <div className="min-w-0 flex-1 md:w-[150px] md:flex-none">
                     <Select value={selectedClassId} onValueChange={setSelectedClassId}>
-                      <SelectTrigger className="h-9 text-[10px] md:text-sm px-2">
+                      <SelectTrigger className="h-9 border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] px-2 text-sm shadow-none">
                         <SelectValue placeholder="Class" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="all">Entire School</SelectItem>
+                        <SelectItem value="all">Entire school</SelectItem>
                         {availableClasses
                           .filter(c => selectedMasterGradeLevel === 'all' || c.level === selectedMasterGradeLevel || c.name.startsWith(`Grade ${selectedMasterGradeLevel}`))
                           .map((cls: any) => (
@@ -876,13 +893,13 @@ export default function ReportsManagement({ isTeacherPortal = false, defaultTab 
                     </Select>
                   </div>
 
-                  <div className="flex-1 min-w-0 md:w-[150px] md:flex-none">
+                  <div className="min-w-0 flex-1 md:w-[150px] md:flex-none">
                     <Select value={selectedMasterSubjectId} onValueChange={setSelectedMasterSubjectId}>
-                      <SelectTrigger className="h-9 text-[10px] md:text-sm px-2">
+                      <SelectTrigger className="h-9 border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] px-2 text-sm shadow-none">
                         <SelectValue placeholder="Subject" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="all">All Subjects</SelectItem>
+                        <SelectItem value="all">All subjects</SelectItem>
                         {availableSubjects.map((s: any) => (
                           <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
                         ))}
@@ -910,81 +927,72 @@ export default function ReportsManagement({ isTeacherPortal = false, defaultTab 
             </CardHeader>
             <CardContent className="p-0">
               {masterSheetLoading ? (
-                <div className="flex flex-col items-center justify-center py-20 gap-4">
-                  <Loader2 className="h-10 w-10 animate-spin text-blue-600" />
-                  <p className="text-slate-500 font-medium">Preparing master score sheet data...</p>
+                <div className="flex flex-col items-center justify-center gap-4 py-20">
+                  <Loader2 className="h-5 w-5 animate-spin text-[color:var(--sa-accent-text)]" strokeWidth={1.5} />
+                  <p className="text-sm text-[color:var(--sa-text-2)]">Preparing master score sheet data...</p>
                 </div>
               ) : masterSheetData?.students.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-20 gap-3 text-slate-400">
-                  <ClipboardCheck className="h-12 w-12 opacity-20" />
-                  <p>No results found for the selected criteria.</p>
+                <div className="flex flex-col items-center justify-center gap-3 py-20 text-[color:var(--sa-text-3)]">
+                  <ClipboardCheck className="h-5 w-5" strokeWidth={1.5} />
+                  <p className="text-sm">No results found for the selected criteria.</p>
                 </div>
               ) : (
                 <>
                   {/* Desktop View Table */}
-                  <div className="hidden md:block overflow-x-auto scrollbar-thin scrollbar-thumb-slate-200 dark:scrollbar-thumb-slate-700">
-                  <Table className="border-separate border-spacing-0">
-                    <TableHeader className="bg-slate-50 dark:bg-slate-900/50">
-                      <TableRow>
-                        <TableHead className="w-12 md:w-16 font-bold text-slate-900 dark:text-white border-r border-b border-dotted border-slate-300 dark:border-slate-700 text-[10px] md:text-sm">Rank</TableHead>
-                        <TableHead className="min-w-[150px] md:min-w-[200px] font-bold text-slate-900 dark:text-white sticky left-0 bg-slate-50 dark:bg-slate-900/50 z-10 shadow-[2px_0_5px_rgba(0,0,0,0.05)] border-r border-b border-dotted border-slate-300 dark:border-slate-700 text-[10px] md:text-sm">Student Name</TableHead>
-                        <TableHead className="min-w-[80px] md:min-w-[100px] font-bold text-slate-900 dark:text-white border-r border-b border-dotted border-slate-300 dark:border-slate-700 text-[10px] md:text-sm">Class</TableHead>
+                  <div className="hidden overflow-x-auto md:block">
+                  <Table>
+                    <TableHeader>
+                      <TableRow className="border-[color:var(--sa-hairline)] hover:bg-transparent">
+                        <TableHead className="h-9 w-12 border-b border-[color:var(--sa-hairline)] px-3 text-xs font-medium text-[color:var(--sa-text-3)] md:w-16">Rank</TableHead>
+                        <TableHead className="sticky left-0 z-10 h-9 min-w-[150px] border-b border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] px-3 text-xs font-medium text-[color:var(--sa-text-3)] md:min-w-[200px]">Student name</TableHead>
+                        <TableHead className="h-9 min-w-[80px] border-b border-[color:var(--sa-hairline)] px-3 text-xs font-medium text-[color:var(--sa-text-3)] md:min-w-[100px]">Class</TableHead>
                         {masterSheetData?.subjects.map(subject => (
-                          <TableHead key={subject.id} className="text-center font-bold text-slate-900 dark:text-white min-w-[70px] md:min-w-[100px] border-r border-b border-dotted border-slate-300 dark:border-slate-700 text-[10px] md:text-sm px-1">
+                          <TableHead key={subject.id} className="h-9 min-w-[70px] border-b border-[color:var(--sa-hairline)] px-2 text-center text-xs font-medium text-[color:var(--sa-text-3)] md:min-w-[100px]">
                             {subject.name}
                           </TableHead>
                         ))}
-                        <TableHead className="text-center font-bold text-slate-900 dark:text-white border-r border-b border-dotted border-slate-300 dark:border-slate-700 text-[10px] md:text-sm">Total</TableHead>
-                        <TableHead className="text-center font-bold text-blue-600 min-w-[70px] md:min-w-[100px] border-b border-dotted border-slate-300 dark:border-slate-700 text-[10px] md:text-sm">Avg %</TableHead>
+                        <TableHead className="h-9 border-b border-[color:var(--sa-hairline)] px-3 text-center text-xs font-medium text-[color:var(--sa-text-3)]">Total</TableHead>
+                        <TableHead className="h-9 min-w-[70px] border-b border-[color:var(--sa-hairline)] px-3 text-center text-xs font-medium text-[color:var(--sa-text-3)] md:min-w-[100px]">Avg %</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {masterSheetData?.students.map((student) => (
-                        <TableRow key={student.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/30 transition-colors">
-                          <TableCell className="font-bold text-slate-500 border-r border-b border-dotted border-slate-200 dark:border-slate-800/80">#{student.rank}</TableCell>
-                          <TableCell className="font-medium sticky left-0 bg-white dark:bg-slate-900 z-10 shadow-[2px_0_5px_rgba(0,0,0,0.05)] border-r border-b border-dotted border-slate-200 dark:border-slate-800/80">
+                        <TableRow key={student.id} className="group border-[color:var(--sa-hairline)] hover:bg-[color:var(--sa-raised)]">
+                          <TableCell className="border-b border-[color:var(--sa-hairline)] px-3 py-2 text-sm tabular-nums text-[color:var(--sa-text-3)]">#{student.rank}</TableCell>
+                          <TableCell className="sa-ease sticky left-0 z-10 border-b border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] px-3 py-2 group-hover:bg-[color:var(--sa-raised)]">
                             <div>
-                              <div className="text-slate-900 dark:text-white">{student.name}</div>
-                              <div className="text-[10px] text-slate-500">{student.studentNumber}</div>
+                              <div className="text-sm font-medium text-[color:var(--sa-text)]">{student.name}</div>
+                              <div className="text-xs tabular-nums text-[color:var(--sa-text-3)]">{student.studentNumber}</div>
                             </div>
                           </TableCell>
-                          <TableCell className="border-r border-b border-dotted border-slate-200 dark:border-slate-800/80">
-                            <Badge variant="outline" className="font-normal text-xs">{student.className}</Badge>
+                          <TableCell className="border-b border-[color:var(--sa-hairline)] px-3 py-2">
+                            <span className="inline-flex items-center rounded-md border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] px-2 py-0.5 text-xs text-[color:var(--sa-text-2)]">{student.className}</span>
                           </TableCell>
                           {masterSheetData?.subjects.map(subject => {
                             const score = student.grades[subject.id];
                             const gradeInfo = score !== undefined ? getGradeInfo(score, student.className) : null;
                             return (
-                              <TableCell key={subject.id} className="text-center border-r border-b border-dotted border-slate-200 dark:border-slate-800/80 p-2">
+                              <TableCell key={subject.id} className="border-b border-[color:var(--sa-hairline)] px-2 py-2 text-center">
                                 {score !== undefined ? (
-                                  <div className="flex flex-col items-center gap-1">
-                                    <span className={cn("font-bold text-sm", gradeInfo?.text)}>
+                                  <div className="flex flex-col items-center gap-0.5">
+                                    <span className={cn("text-sm font-medium tabular-nums", gradeInfo?.text)}>
                                       {score}%
                                     </span>
-                                    <Badge 
-                                      variant="outline" 
-                                      className={cn(
-                                        "text-[8px] px-1 py-0 h-3 leading-none uppercase tracking-tighter border-none font-black",
-                                        gradeInfo?.bg,
-                                        gradeInfo?.text
-                                      )}
-                                    >
+                                    <span className={cn("text-xs", gradeInfo?.text)}>
                                       {gradeInfo?.label}
-                                    </Badge>
+                                    </span>
                                   </div>
                                 ) : (
-                                  <span className="text-slate-300">-</span>
+                                  <span className="text-[color:var(--sa-text-3)]">-</span>
                                 )}
                               </TableCell>
                             );
                           })}
-                          <TableCell className="text-center font-bold text-slate-700 dark:text-slate-300 border-r border-b border-dotted border-slate-200 dark:border-slate-800/80">
+                          <TableCell className="border-b border-[color:var(--sa-hairline)] px-3 py-2 text-center text-sm font-medium tabular-nums text-[color:var(--sa-text)]">
                             {student.total}
                           </TableCell>
-                          <TableCell className="text-center border-b border-dotted border-slate-200 dark:border-slate-800/80">
-                            <Badge className="bg-blue-600 hover:bg-blue-700 text-white font-bold w-14 justify-center">
-                              {student.average}%
-                            </Badge>
+                          <TableCell className="border-b border-[color:var(--sa-hairline)] px-3 py-2 text-center text-sm font-medium tabular-nums text-[color:var(--sa-accent-text)]">
+                            {student.average}%
                           </TableCell>
                         </TableRow>
                       ))}
@@ -993,40 +1001,39 @@ export default function ReportsManagement({ isTeacherPortal = false, defaultTab 
                 </div>
 
                 {/* Mobile Card Layout */}
-                <div className="md:hidden space-y-4 px-4 py-6">
+                <div className="space-y-4 px-4 py-6 md:hidden">
                   {masterSheetData?.students.map(student => (
-                    <div key={student.id} className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-4 shadow-sm relative overflow-hidden">
-                      <div className="absolute top-0 left-0 w-1.5 h-full bg-blue-500" />
-                      <div className="flex justify-between items-start mb-4">
+                    <div key={student.id} className="relative overflow-hidden rounded-xl border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] p-4">
+                      <div className="mb-4 flex items-start justify-between">
                         <div>
-                          <div className="flex items-center gap-2 mb-1">
-                            <Badge variant="outline" className="text-[10px] font-black border-blue-200 text-blue-600 bg-blue-50">#{student.rank}</Badge>
-                            <span className="text-xs font-bold text-slate-500">{student.className}</span>
+                          <div className="mb-1 flex items-center gap-2">
+                            <span className="inline-flex items-center rounded-md border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] px-2 py-0.5 text-xs tabular-nums text-[color:var(--sa-text-2)]">#{student.rank}</span>
+                            <span className="text-xs text-[color:var(--sa-text-2)]">{student.className}</span>
                           </div>
-                          <h4 className="font-black text-slate-900 dark:text-white text-lg tracking-tight leading-tight">{student.name}</h4>
-                          <p className="text-[10px] text-slate-500 font-medium">{student.studentNumber}</p>
+                          <h4 className="text-base font-medium leading-tight text-[color:var(--sa-text)]">{student.name}</h4>
+                          <p className="text-xs tabular-nums text-[color:var(--sa-text-3)]">{student.studentNumber}</p>
                         </div>
                         <div className="text-right">
-                          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Average</p>
-                          <p className="text-2xl font-black text-blue-600 dark:text-blue-400 leading-tight">{student.average}%</p>
+                          <p className="text-xs text-[color:var(--sa-text-3)]">Average</p>
+                          <p className="text-2xl font-medium leading-tight tabular-nums text-[color:var(--sa-accent-text)]">{student.average}%</p>
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-2 mb-4">
+                      <div className="mb-4 grid grid-cols-2 gap-2">
                         {masterSheetData.subjects.map(subject => {
                           const score = student.grades[subject.id];
                           const gradeInfo = score !== undefined ? getGradeInfo(score) : null;
                           return (
-                            <div key={subject.id} className="p-2 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800 flex flex-col justify-between h-[60px]">
-                              <p className="text-[9px] font-bold text-slate-500 uppercase truncate leading-none">{subject.name}</p>
-                              <div className="flex items-center justify-between mt-auto">
-                                <span className={cn("text-sm font-black", gradeInfo?.text || "text-slate-300")}>
+                            <div key={subject.id} className="flex h-16 flex-col justify-between rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] p-2">
+                              <p className="truncate text-xs leading-none text-[color:var(--sa-text-3)]">{subject.name}</p>
+                              <div className="mt-auto flex items-center justify-between">
+                                <span className={cn("text-sm font-medium tabular-nums", gradeInfo?.text || "text-[color:var(--sa-text-3)]")}>
                                   {score !== undefined ? `${score}%` : '-'}
                                 </span>
                                 {gradeInfo && (
-                                  <Badge className={cn("h-4 text-[9px] px-1 font-black leading-none border-none", gradeInfo.bg, gradeInfo.text)}>
-                                    {gradeInfo.label[0]}
-                                  </Badge>
+                                  <span className={cn("text-xs", gradeInfo.text)}>
+                                    {gradeInfo.label}
+                                  </span>
                                 )}
                               </div>
                             </div>
@@ -1034,9 +1041,9 @@ export default function ReportsManagement({ isTeacherPortal = false, defaultTab 
                         })}
                       </div>
 
-                      <div className="pt-3 border-t border-slate-100 dark:border-slate-700 flex justify-between items-center">
-                        <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Score</span>
-                        <span className="text-lg font-black text-slate-900 dark:text-white">{student.total}</span>
+                      <div className="flex items-center justify-between border-t border-[color:var(--sa-hairline)] pt-3">
+                        <span className="text-xs text-[color:var(--sa-text-3)]">Total score</span>
+                        <span className="text-lg font-medium tabular-nums text-[color:var(--sa-text)]">{student.total}</span>
                       </div>
                     </div>
                   ))}
@@ -1045,7 +1052,7 @@ export default function ReportsManagement({ isTeacherPortal = false, defaultTab 
             )}
             </CardContent>
             {masterSheetData?.students.length > 0 && !masterSheetLoading && (
-              <div className="border-t border-slate-100 dark:border-slate-800 px-6">
+              <div className="border-t border-[color:var(--sa-hairline)] px-6">
                 <PaginationControls
                   currentPage={currentPage}
                   totalPages={totalPages}
@@ -1061,17 +1068,17 @@ export default function ReportsManagement({ isTeacherPortal = false, defaultTab 
 
         {/* Results Analysis Tab */}
         <TabsContent value="results-analysis" className="space-y-6">
-          <Card>
-            <CardHeader className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-6">
+          <Card className={quietCard}>
+            <CardHeader className="flex flex-col justify-between gap-4 border-b border-[color:var(--sa-hairline)] p-5 pb-4 md:flex-row md:items-center">
               <div>
-                <CardTitle className="text-xl">Results Analysis Report</CardTitle>
+                <CardTitle className="text-base font-medium text-[color:var(--sa-text)]">Results analysis report</CardTitle>
               </div>
-              <div className="flex flex-col md:flex-row md:items-center gap-3 w-full">
-                <div className="flex flex-nowrap items-center gap-2 w-full md:w-auto">
+              <div className="flex w-full flex-col gap-3 md:flex-row md:items-center">
+                <div className="flex w-full flex-nowrap items-center gap-2 md:w-auto">
                   {!schoolSettings?.simplified_assessment_mode && (
-                    <div className="flex-1 min-w-0 md:w-[150px] md:flex-none">
+                    <div className="min-w-0 flex-1 md:w-[150px] md:flex-none">
                       <Select value={selectedExamType} onValueChange={setSelectedExamType}>
-                        <SelectTrigger className="h-9 text-[10px] md:text-sm px-2">
+                        <SelectTrigger className="h-9 border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] px-2 text-sm shadow-none">
                           <SelectValue placeholder="Assessment" />
                         </SelectTrigger>
                         <SelectContent>
@@ -1091,16 +1098,16 @@ export default function ReportsManagement({ isTeacherPortal = false, defaultTab 
                   )}
 
                   {!isTeacherPortal && (
-                    <div className="flex-1 min-w-0 md:w-[150px] md:flex-none">
+                    <div className="min-w-0 flex-1 md:w-[150px] md:flex-none">
                       <Select value={selectedGradeLevel} onValueChange={(v) => {
                         setSelectedGradeLevel(v);
                         setSelectedAnalysisClassId('all');
                       }}>
-                        <SelectTrigger className="h-9 text-[10px] md:text-sm px-2">
+                        <SelectTrigger className="h-9 border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] px-2 text-sm shadow-none">
                           <SelectValue placeholder="Grade" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="all">All Grades</SelectItem>
+                          <SelectItem value="all">All grades</SelectItem>
                           {Array.from(new Set(
                             availableClasses
                               .map((c: any) => c.level || (c.name.includes('Grade') ? c.name.split(' ').slice(0, 2).join(' ') : c.name))
@@ -1115,13 +1122,13 @@ export default function ReportsManagement({ isTeacherPortal = false, defaultTab 
                     </div>
                   )}
 
-                  <div className="flex-1 min-w-0 md:w-[150px] md:flex-none">
+                  <div className="min-w-0 flex-1 md:w-[150px] md:flex-none">
                     <Select value={selectedAnalysisClassId} onValueChange={setSelectedAnalysisClassId}>
-                      <SelectTrigger className="h-9 text-[10px] md:text-sm px-2">
+                      <SelectTrigger className="h-9 border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] px-2 text-sm shadow-none">
                         <SelectValue placeholder="Class" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="all">All Classes</SelectItem>
+                        <SelectItem value="all">All classes</SelectItem>
                         {availableClasses
                           .filter(c => selectedGradeLevel === 'all' || c.level === selectedGradeLevel || c.name.startsWith(`Grade ${selectedGradeLevel}`))
                           .map((cls: any) => (
@@ -1131,13 +1138,13 @@ export default function ReportsManagement({ isTeacherPortal = false, defaultTab 
                     </Select>
                   </div>
 
-                  <div className="flex-1 min-w-0 md:w-[150px] md:flex-none">
+                  <div className="min-w-0 flex-1 md:w-[150px] md:flex-none">
                     <Select value={selectedSubjectId} onValueChange={setSelectedSubjectId}>
-                      <SelectTrigger className="h-9 text-[10px] md:text-sm px-2">
+                      <SelectTrigger className="h-9 border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] px-2 text-sm shadow-none">
                         <SelectValue placeholder="Subject" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="all">All Subjects</SelectItem>
+                        <SelectItem value="all">All subjects</SelectItem>
                         {availableSubjects.map((s: any) => (
                           <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
                         ))}
@@ -1165,88 +1172,67 @@ export default function ReportsManagement({ isTeacherPortal = false, defaultTab 
             </CardHeader>
             <CardContent className="p-0">
               {isAnalysisLoading ? (
-                <div className="flex flex-col items-center justify-center py-20 gap-4">
-                  <Loader2 className="h-10 w-10 animate-spin text-emerald-600" />
-                  <p className="text-slate-500 font-medium">Computing results analysis...</p>
+                <div className="flex flex-col items-center justify-center gap-4 py-20">
+                  <Loader2 className="h-5 w-5 animate-spin text-[color:var(--sa-accent-text)]" strokeWidth={1.5} />
+                  <p className="text-sm text-[color:var(--sa-text-2)]">Computing results analysis...</p>
                 </div>
               ) : !resultsAnalysis?.analysis || resultsAnalysis.analysis.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-20 gap-3 text-slate-400">
-                  <BarChart3 className="h-12 w-12 opacity-20" />
-                  <p>No analysis data available for the selected criteria.</p>
+                <div className="flex flex-col items-center justify-center gap-3 py-20 text-[color:var(--sa-text-3)]">
+                  <BarChart3 className="h-5 w-5" strokeWidth={1.5} />
+                  <p className="text-sm">No analysis data available for the selected criteria.</p>
                 </div>
               ) : (
                 <>
                   {/* Grade Classification Summary Strip */}
                   {analysisSummary && analysisSummary.classifications.length > 0 && (
-                    <div className="p-4 bg-slate-50/80 dark:bg-slate-900/40 border-b border-slate-200 dark:border-slate-800">
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                    <div className="border-b border-[color:var(--sa-hairline)] p-4">
+                      <div className="mb-3 flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
                         <div>
                           <div className="flex items-center gap-2">
-                            <h4 className="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-slate-200">
-                              Grade Classification Totals
+                            <h4 className="text-sm font-medium text-[color:var(--sa-text)]">
+                              Grade classification totals
                             </h4>
-                            <Badge variant="outline" className="text-[10px] font-bold bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700">
+                            <span className="inline-flex items-center rounded-md border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] px-2 py-0.5 text-xs text-[color:var(--sa-text-2)]">
                               {selectedSubjectId !== 'all' ? availableSubjects.find(s => s.id === selectedSubjectId)?.name || 'Subject' : 'Class / Grade Total'}
-                            </Badge>
+                            </span>
                           </div>
-                          <p className="text-[11px] text-slate-500 mt-0.5">
+                          <p className="mt-1 text-xs text-[color:var(--sa-text-3)]">
                             Total students who achieved each performance grade classification in this class/grade
                           </p>
                         </div>
-                        <div className="text-[11px] font-bold text-slate-500 bg-white dark:bg-slate-800 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 self-start sm:self-auto">
-                          Total Grades Awarded: <span className="text-slate-900 dark:text-white font-black">{analysisSummary.totals.totalGradesAwarded}</span>
+                        <div className="self-start rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] px-2.5 py-1 text-xs text-[color:var(--sa-text-3)] sm:self-auto">
+                          Total grades awarded: <span className="font-medium tabular-nums text-[color:var(--sa-text)]">{analysisSummary.totals.totalGradesAwarded}</span>
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5">
+                      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5">
                         {analysisSummary.classifications.map((c) => {
-                          const colorStyles: Record<string, { card: string; text: string; sub: string }> = {
-                            Distinction: {
-                              card: 'bg-emerald-50/90 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800/60',
-                              text: 'text-emerald-700 dark:text-emerald-300',
-                              sub: 'text-emerald-600/80 dark:text-emerald-400/80'
-                            },
-                            Merit: {
-                              card: 'bg-blue-50/90 dark:bg-blue-950/40 border-blue-200 dark:border-blue-800/60',
-                              text: 'text-blue-700 dark:text-blue-300',
-                              sub: 'text-blue-600/80 dark:text-blue-400/80'
-                            },
-                            Credit: {
-                              card: 'bg-indigo-50/90 dark:bg-indigo-950/40 border-indigo-200 dark:border-indigo-800/60',
-                              text: 'text-indigo-700 dark:text-indigo-300',
-                              sub: 'text-indigo-600/80 dark:text-indigo-400/80'
-                            },
-                            Pass: {
-                              card: 'bg-amber-50/90 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800/60',
-                              text: 'text-amber-700 dark:text-amber-300',
-                              sub: 'text-amber-600/80 dark:text-amber-400/80'
-                            },
-                            Fail: {
-                              card: 'bg-rose-50/90 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800/60',
-                              text: 'text-rose-700 dark:text-rose-300',
-                              sub: 'text-rose-600/80 dark:text-rose-400/80'
-                            }
+                          const dotColors: Record<string, string> = {
+                            Distinction: 'bg-[color:var(--sa-positive)]',
+                            Merit: 'bg-[color:var(--sa-accent)]',
+                            Credit: 'bg-[color:var(--sa-accent)]',
+                            Pass: 'bg-amber-500',
+                            Fail: 'bg-[color:var(--sa-negative)]'
                           };
-                          const style = colorStyles[c.name] || {
-                            card: 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700',
-                            text: 'text-slate-800 dark:text-slate-200',
-                            sub: 'text-slate-500'
-                          };
+                          const dot = dotColors[c.name] || 'bg-[color:var(--sa-text-3)]';
 
                           return (
-                            <div key={c.name} className={cn("p-3 rounded-xl border flex flex-col justify-between shadow-xs transition-all", style.card)}>
-                              <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-wider mb-1">
-                                <span className={style.text}>{c.name}</span>
-                                <span className={cn("text-[9px] font-bold", style.sub)}>({c.grades.join(', ')})</span>
+                            <div key={c.name} className="flex flex-col justify-between rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] p-3">
+                              <div className="mb-1 flex items-center justify-between gap-2">
+                                <span className="flex items-center gap-1.5 text-xs font-medium text-[color:var(--sa-text-2)]">
+                                  <span className={`h-1.5 w-1.5 rounded-full ${dot}`} />
+                                  {c.name}
+                                </span>
+                                <span className="text-xs text-[color:var(--sa-text-3)]">({c.grades.join(', ')})</span>
                               </div>
-                              <div className="flex items-baseline justify-between mt-1">
-                                <span className={cn("text-2xl font-black tracking-tight", style.text)}>{c.tot}</span>
-                                <span className={cn("text-[10px] font-bold", style.sub)}>{c.percentage}%</span>
+                              <div className="mt-1 flex items-baseline justify-between">
+                                <span className="text-2xl font-medium tabular-nums text-[color:var(--sa-text)]">{c.tot}</span>
+                                <span className="text-xs tabular-nums text-[color:var(--sa-text-3)]">{c.percentage}%</span>
                               </div>
                               {showFemale && showMale && (
-                                <div className="flex gap-2 text-[9px] font-medium opacity-80 mt-1.5 pt-1.5 border-t border-black/5 dark:border-white/5">
-                                  <span>M: <strong className="font-bold">{c.m}</strong></span>
-                                  <span>F: <strong className="font-bold">{c.f}</strong></span>
+                                <div className="mt-1.5 flex gap-2 border-t border-[color:var(--sa-hairline)] pt-1.5 text-xs text-[color:var(--sa-text-3)]">
+                                  <span>M: <span className="font-medium tabular-nums text-[color:var(--sa-text-2)]">{c.m}</span></span>
+                                  <span>F: <span className="font-medium tabular-nums text-[color:var(--sa-text-2)]">{c.f}</span></span>
                                 </div>
                               )}
                             </div>
@@ -1257,147 +1243,147 @@ export default function ReportsManagement({ isTeacherPortal = false, defaultTab 
                   )}
 
                   {/* Desktop View Table */}
-                  <div className="hidden md:block overflow-x-auto scrollbar-thin scrollbar-thumb-slate-200 dark:scrollbar-thumb-slate-700">
-                   <Table className="border-separate border-spacing-0">
-                    <TableHeader className="bg-slate-50 dark:bg-slate-900/50">
-                      <TableRow>
-                        <TableHead rowSpan={2} className="min-w-[120px] md:min-w-[200px] font-black text-slate-900 dark:text-white border-r border-b border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 sticky left-0 z-20 text-[10px] md:text-sm">SUBJECTS</TableHead>
-                        <TableHead colSpan={colSpanPerCategory} className="text-center font-black text-slate-900 dark:text-white border-r border-b border-slate-300 dark:border-slate-700 bg-blue-50/50 text-[10px] md:text-sm">REG</TableHead>
-                        <TableHead colSpan={colSpanPerCategory} className="text-center font-black text-slate-900 dark:text-white border-r border-b border-slate-300 dark:border-slate-700 bg-emerald-50/50 text-[10px] md:text-sm">WROTE</TableHead>
-                        <TableHead colSpan={colSpanPerCategory} className="text-center font-black text-slate-900 dark:text-white border-r border-b border-slate-300 dark:border-slate-700 bg-orange-50/50 text-[10px] md:text-sm">ABS</TableHead>
+                  <div className="hidden overflow-x-auto md:block">
+                   <Table>
+                    <TableHeader>
+                      <TableRow className="border-[color:var(--sa-hairline)] hover:bg-transparent">
+                        <TableHead rowSpan={2} className="sticky left-0 z-20 min-w-[120px] border-b border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] px-3 text-xs font-medium text-[color:var(--sa-text-3)] md:min-w-[200px]">Subjects</TableHead>
+                        <TableHead colSpan={colSpanPerCategory} className="border-b border-[color:var(--sa-hairline)] px-3 text-center text-xs font-medium text-[color:var(--sa-text-3)]">Reg</TableHead>
+                        <TableHead colSpan={colSpanPerCategory} className="border-b border-[color:var(--sa-hairline)] px-3 text-center text-xs font-medium text-[color:var(--sa-text-3)]">Wrote</TableHead>
+                        <TableHead colSpan={colSpanPerCategory} className="border-b border-[color:var(--sa-hairline)] px-3 text-center text-xs font-medium text-[color:var(--sa-text-3)]">Abs</TableHead>
                         {displayScales.map((s: any) => (
-                           <TableHead key={s.id || s.grade} colSpan={colSpanPerCategory} className="text-center font-black text-slate-900 dark:text-white border-r border-b border-slate-300 dark:border-slate-700 text-[10px] md:text-sm">
+                           <TableHead key={s.id || s.grade} colSpan={colSpanPerCategory} className="border-b border-[color:var(--sa-hairline)] px-3 text-center text-xs font-medium text-[color:var(--sa-text-3)]">
                              {s.grade}
                            </TableHead>
                         ))}
-                        <TableHead colSpan={colSpanPerCategory} className="text-center font-black text-slate-900 dark:text-white border-r border-b border-slate-300 dark:border-slate-700 bg-indigo-50/50 text-[10px] md:text-sm">TOTAL PASSES</TableHead>
-                        <TableHead colSpan={colSpanPerCategory} className="text-center font-black text-blue-600 border-r border-b border-slate-300 dark:border-slate-700 bg-blue-50/30 text-[10px] md:text-sm">% PASS</TableHead>
-                        <TableHead colSpan={colSpanPerCategory} className="text-center font-black text-red-600 border-r border-b border-slate-300 dark:border-slate-700 bg-red-50/50 text-[10px] md:text-sm">TOTAL FAILS</TableHead>
-                        <TableHead colSpan={colSpanPerCategory} className="text-center font-black text-red-800 border-b border-slate-300 dark:border-slate-700 bg-red-100/30 text-[10px] md:text-sm">% FAIL</TableHead>
+                        <TableHead colSpan={colSpanPerCategory} className="border-b border-[color:var(--sa-hairline)] px-3 text-center text-xs font-medium text-[color:var(--sa-text-3)]">Total passes</TableHead>
+                        <TableHead colSpan={colSpanPerCategory} className="border-b border-[color:var(--sa-hairline)] px-3 text-center text-xs font-medium text-[color:var(--sa-text-3)]">% pass</TableHead>
+                        <TableHead colSpan={colSpanPerCategory} className="border-b border-[color:var(--sa-hairline)] px-3 text-center text-xs font-medium text-[color:var(--sa-text-3)]">Total fails</TableHead>
+                        <TableHead colSpan={colSpanPerCategory} className="border-b border-[color:var(--sa-hairline)] px-3 text-center text-xs font-medium text-[color:var(--sa-text-3)]">% fail</TableHead>
                       </TableRow>
-                      <TableRow>
+                      <TableRow className="border-[color:var(--sa-hairline)] hover:bg-transparent">
                         {/* Subheaders for REG to % FAIL */}
                         {[...Array(7 + displayScales.length)].map((_, i) => (
                           <React.Fragment key={i}>
-                            {showFemale && <TableHead className="text-center text-[10px] font-bold border-r border-b border-slate-200 dark:border-slate-800">F</TableHead>}
-                            {showMale && <TableHead className="text-center text-[10px] font-bold border-r border-b border-slate-200 dark:border-slate-800">M</TableHead>}
-                            <TableHead className="text-center text-[10px] font-bold border-r border-b border-slate-200 dark:border-slate-800 bg-slate-100/50 dark:bg-slate-800/50">TOT</TableHead>
+                            {showFemale && <TableHead className="h-8 border-b border-[color:var(--sa-hairline)] px-2 text-center text-xs font-medium text-[color:var(--sa-text-3)]">F</TableHead>}
+                            {showMale && <TableHead className="h-8 border-b border-[color:var(--sa-hairline)] px-2 text-center text-xs font-medium text-[color:var(--sa-text-3)]">M</TableHead>}
+                            <TableHead className="h-8 border-b border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] px-2 text-center text-xs font-medium text-[color:var(--sa-text-2)]">TOT</TableHead>
                           </React.Fragment>
                         ))}
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {resultsAnalysis.analysis.map((row: any) => (
-                        <TableRow key={row.subjectName} className="hover:bg-slate-50 dark:hover:bg-slate-800/30 transition-colors">
-                          <TableCell className="font-bold text-slate-900 dark:text-white sticky left-0 bg-white dark:bg-slate-900 z-10 border-r border-b border-slate-200 dark:border-slate-800 shadow-[2px_0_5px_rgba(0,0,0,0.05)]">
+                        <TableRow key={row.subjectName} className="group border-[color:var(--sa-hairline)] hover:bg-[color:var(--sa-raised)]">
+                          <TableCell className="sa-ease sticky left-0 z-10 border-b border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] px-3 py-2 text-sm font-medium text-[color:var(--sa-text)] group-hover:bg-[color:var(--sa-raised)]">
                             {row.subjectName}
-                            <div className="text-[10px] text-slate-500 font-normal uppercase">{row.subjectCode}</div>
+                            <div className="text-xs font-normal text-[color:var(--sa-text-3)]">{row.subjectCode}</div>
                           </TableCell>
                           
                           {/* REG */}
-                          {showFemale && <TableCell className="text-center border-r border-b border-slate-100 dark:border-slate-800">{row.reg.f}</TableCell>}
-                          {showMale && <TableCell className="text-center border-r border-b border-slate-100 dark:border-slate-800">{row.reg.m}</TableCell>}
-                          <TableCell className="text-center border-r border-b border-slate-100 dark:border-slate-800 font-bold bg-slate-50/30">{row.reg.tot}</TableCell>
+                          {showFemale && <TableCell className={tdBase}>{row.reg.f}</TableCell>}
+                          {showMale && <TableCell className={tdBase}>{row.reg.m}</TableCell>}
+                          <TableCell className={tdTot}>{row.reg.tot}</TableCell>
                           
                           {/* WROTE */}
-                          {showFemale && <TableCell className="text-center border-r border-b border-slate-100 dark:border-slate-800">{row.wrote.f}</TableCell>}
-                          {showMale && <TableCell className="text-center border-r border-b border-slate-100 dark:border-slate-800">{row.wrote.m}</TableCell>}
-                          <TableCell className="text-center border-r border-b border-slate-100 dark:border-slate-800 font-bold bg-slate-50/30">{row.wrote.tot}</TableCell>
+                          {showFemale && <TableCell className={tdBase}>{row.wrote.f}</TableCell>}
+                          {showMale && <TableCell className={tdBase}>{row.wrote.m}</TableCell>}
+                          <TableCell className={tdTot}>{row.wrote.tot}</TableCell>
                           
                           {/* ABS */}
-                          {showFemale && <TableCell className="text-center border-r border-b border-slate-100 dark:border-slate-800">{row.abs.f}</TableCell>}
-                          {showMale && <TableCell className="text-center border-r border-b border-slate-100 dark:border-slate-800">{row.abs.m}</TableCell>}
-                          <TableCell className="text-center border-r border-b border-slate-100 dark:border-slate-800 font-bold bg-slate-50/30">{row.abs.tot}</TableCell>
+                          {showFemale && <TableCell className={tdBase}>{row.abs.f}</TableCell>}
+                          {showMale && <TableCell className={tdBase}>{row.abs.m}</TableCell>}
+                          <TableCell className={tdTot}>{row.abs.tot}</TableCell>
                           
                           {/* Grade Columns */}
                           {displayScales.map((s: any) => {
                             const counts = getGradeCounts(row, s.grade);
                             return (
                               <React.Fragment key={s.id || s.grade}>
-                                {showFemale && <TableCell className="text-center border-r border-b border-slate-100 dark:border-slate-800">{counts.f}</TableCell>}
-                                {showMale && <TableCell className="text-center border-r border-b border-slate-100 dark:border-slate-800">{counts.m}</TableCell>}
-                                <TableCell className="text-center border-r border-b border-slate-100 dark:border-slate-800 font-bold bg-slate-50/30">{counts.tot}</TableCell>
+                                {showFemale && <TableCell className={tdBase}>{counts.f}</TableCell>}
+                                {showMale && <TableCell className={tdBase}>{counts.m}</TableCell>}
+                                <TableCell className={tdTot}>{counts.tot}</TableCell>
                               </React.Fragment>
                             );
                           })}
                           
                           {/* TOTAL PASSES */}
-                          {showFemale && <TableCell className="text-center border-r border-b border-slate-100 dark:border-slate-800 text-emerald-600">{row.totalPasses.f}</TableCell>}
-                          {showMale && <TableCell className="text-center border-r border-b border-slate-100 dark:border-slate-800 text-emerald-600">{row.totalPasses.m}</TableCell>}
-                          <TableCell className="text-center border-r border-b border-slate-100 dark:border-slate-800 font-bold bg-emerald-50/30 text-emerald-700">{row.totalPasses.tot}</TableCell>
+                          {showFemale && <TableCell className="border-b border-[color:var(--sa-hairline)] px-2 py-2 text-center text-sm tabular-nums text-[color:var(--sa-positive)]">{row.totalPasses.f}</TableCell>}
+                          {showMale && <TableCell className="border-b border-[color:var(--sa-hairline)] px-2 py-2 text-center text-sm tabular-nums text-[color:var(--sa-positive)]">{row.totalPasses.m}</TableCell>}
+                          <TableCell className="border-b border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] px-2 py-2 text-center text-sm font-medium tabular-nums text-[color:var(--sa-positive)]">{row.totalPasses.tot}</TableCell>
                           
                           {/* % PASS */}
-                          {showFemale && <TableCell className="text-center border-r border-b border-slate-100 dark:border-slate-800 font-medium">{row.percentagePass.f}%</TableCell>}
-                          {showMale && <TableCell className="text-center border-r border-b border-slate-100 dark:border-slate-800 font-medium">{row.percentagePass.m}%</TableCell>}
-                          <TableCell className="text-center border-r border-b border-slate-100 dark:border-slate-800 font-black text-blue-600 bg-blue-50/30">{row.percentagePass.tot}%</TableCell>
+                          {showFemale && <TableCell className={tdBase}>{row.percentagePass.f}%</TableCell>}
+                          {showMale && <TableCell className={tdBase}>{row.percentagePass.m}%</TableCell>}
+                          <TableCell className={tdTot}>{row.percentagePass.tot}%</TableCell>
                           
                           {/* TOTAL FAILS */}
-                          {showFemale && <TableCell className="text-center border-r border-b border-slate-100 dark:border-slate-800 text-red-600">{row.totalFails?.f || 0}</TableCell>}
-                          {showMale && <TableCell className="text-center border-r border-b border-slate-100 dark:border-slate-800 text-red-600">{row.totalFails?.m || 0}</TableCell>}
-                          <TableCell className="text-center border-r border-b border-slate-100 dark:border-slate-800 font-bold bg-red-50/30 text-red-700">{row.totalFails?.tot || 0}</TableCell>
+                          {showFemale && <TableCell className="border-b border-[color:var(--sa-hairline)] px-2 py-2 text-center text-sm tabular-nums text-[color:var(--sa-negative)]">{row.totalFails?.f || 0}</TableCell>}
+                          {showMale && <TableCell className="border-b border-[color:var(--sa-hairline)] px-2 py-2 text-center text-sm tabular-nums text-[color:var(--sa-negative)]">{row.totalFails?.m || 0}</TableCell>}
+                          <TableCell className="border-b border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] px-2 py-2 text-center text-sm font-medium tabular-nums text-[color:var(--sa-negative)]">{row.totalFails?.tot || 0}</TableCell>
                           
                           {/* % FAIL */}
-                          {showFemale && <TableCell className="text-center border-r border-b border-slate-100 dark:border-slate-800 font-medium">{row.percentageFail?.f || 0}%</TableCell>}
-                          {showMale && <TableCell className="text-center border-r border-b border-slate-100 dark:border-slate-800 font-medium">{row.percentageFail?.m || 0}%</TableCell>}
-                          <TableCell className="text-center border-b border-slate-100 dark:border-slate-800 font-black text-red-600 bg-red-100/10">{row.percentageFail?.tot || 0}%</TableCell>
+                          {showFemale && <TableCell className={tdBase}>{row.percentageFail?.f || 0}%</TableCell>}
+                          {showMale && <TableCell className={tdBase}>{row.percentageFail?.m || 0}%</TableCell>}
+                          <TableCell className="border-b border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] px-2 py-2 text-center text-sm font-medium tabular-nums text-[color:var(--sa-negative)]">{row.percentageFail?.tot || 0}%</TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
 
                     {/* Grand Total Row */}
                     {analysisSummary && (
-                      <TableFooter className="bg-slate-100/90 dark:bg-slate-800/90 font-black border-t-2 border-slate-300 dark:border-slate-700">
+                      <TableFooter className="bg-[color:var(--sa-raised)]">
                         <TableRow className="hover:bg-transparent">
-                          <TableCell className="font-black text-slate-900 dark:text-white sticky left-0 bg-slate-100 dark:bg-slate-800 z-10 border-r border-slate-300 dark:border-slate-700 shadow-[2px_0_5px_rgba(0,0,0,0.05)] text-xs md:text-sm">
-                            TOTAL
+                          <TableCell className="sticky left-0 z-10 border-r border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] px-3 py-2 text-sm font-medium text-[color:var(--sa-text)]">
+                            Total
                           </TableCell>
                           
                           {/* REG */}
-                          {showFemale && <TableCell className="text-center border-r border-slate-200 dark:border-slate-700 font-bold">{analysisSummary.totals.reg.f}</TableCell>}
-                          {showMale && <TableCell className="text-center border-r border-slate-200 dark:border-slate-700 font-bold">{analysisSummary.totals.reg.m}</TableCell>}
-                          <TableCell className="text-center border-r border-slate-200 dark:border-slate-700 font-black bg-blue-100/40 text-blue-950 dark:text-blue-200">{analysisSummary.totals.reg.tot}</TableCell>
+                          {showFemale && <TableCell className={tdFoot}>{analysisSummary.totals.reg.f}</TableCell>}
+                          {showMale && <TableCell className={tdFoot}>{analysisSummary.totals.reg.m}</TableCell>}
+                          <TableCell className={tdFootTot}>{analysisSummary.totals.reg.tot}</TableCell>
                           
                           {/* WROTE */}
-                          {showFemale && <TableCell className="text-center border-r border-slate-200 dark:border-slate-700 font-bold">{analysisSummary.totals.wrote.f}</TableCell>}
-                          {showMale && <TableCell className="text-center border-r border-slate-200 dark:border-slate-700 font-bold">{analysisSummary.totals.wrote.m}</TableCell>}
-                          <TableCell className="text-center border-r border-slate-200 dark:border-slate-700 font-black bg-emerald-100/40 text-emerald-950 dark:text-emerald-200">{analysisSummary.totals.wrote.tot}</TableCell>
+                          {showFemale && <TableCell className={tdFoot}>{analysisSummary.totals.wrote.f}</TableCell>}
+                          {showMale && <TableCell className={tdFoot}>{analysisSummary.totals.wrote.m}</TableCell>}
+                          <TableCell className={tdFootTot}>{analysisSummary.totals.wrote.tot}</TableCell>
                           
                           {/* ABS */}
-                          {showFemale && <TableCell className="text-center border-r border-slate-200 dark:border-slate-700 font-bold">{analysisSummary.totals.abs.f}</TableCell>}
-                          {showMale && <TableCell className="text-center border-r border-slate-200 dark:border-slate-700 font-bold">{analysisSummary.totals.abs.m}</TableCell>}
-                          <TableCell className="text-center border-r border-slate-200 dark:border-slate-700 font-black bg-orange-100/40 text-orange-950 dark:text-orange-200">{analysisSummary.totals.abs.tot}</TableCell>
+                          {showFemale && <TableCell className={tdFoot}>{analysisSummary.totals.abs.f}</TableCell>}
+                          {showMale && <TableCell className={tdFoot}>{analysisSummary.totals.abs.m}</TableCell>}
+                          <TableCell className={tdFootTot}>{analysisSummary.totals.abs.tot}</TableCell>
                           
                           {/* Grade Columns */}
                           {displayScales.map((s: any) => {
                             const counts = analysisSummary.totals.grades[s.grade] || { f: 0, m: 0, tot: 0 };
                             return (
                               <React.Fragment key={s.id || s.grade}>
-                                {showFemale && <TableCell className="text-center border-r border-slate-200 dark:border-slate-700 font-bold">{counts.f}</TableCell>}
-                                {showMale && <TableCell className="text-center border-r border-slate-200 dark:border-slate-700 font-bold">{counts.m}</TableCell>}
-                                <TableCell className="text-center border-r border-slate-200 dark:border-slate-700 font-black bg-slate-200/50 dark:bg-slate-700/50 text-slate-900 dark:text-white">{counts.tot}</TableCell>
+                                {showFemale && <TableCell className={tdFoot}>{counts.f}</TableCell>}
+                                {showMale && <TableCell className={tdFoot}>{counts.m}</TableCell>}
+                                <TableCell className={tdFootTot}>{counts.tot}</TableCell>
                               </React.Fragment>
                             );
                           })}
                           
                           {/* TOTAL PASSES */}
-                          {showFemale && <TableCell className="text-center border-r border-slate-200 dark:border-slate-700 font-bold text-emerald-700">{analysisSummary.totals.totalPasses.f}</TableCell>}
-                          {showMale && <TableCell className="text-center border-r border-slate-200 dark:border-slate-700 font-bold text-emerald-700">{analysisSummary.totals.totalPasses.m}</TableCell>}
-                          <TableCell className="text-center border-r border-slate-200 dark:border-slate-700 font-black bg-emerald-100/50 text-emerald-800">{analysisSummary.totals.totalPasses.tot}</TableCell>
+                          {showFemale && <TableCell className="border-b border-[color:var(--sa-hairline)] px-2 py-2 text-center text-sm font-medium tabular-nums text-[color:var(--sa-positive)]">{analysisSummary.totals.totalPasses.f}</TableCell>}
+                          {showMale && <TableCell className="border-b border-[color:var(--sa-hairline)] px-2 py-2 text-center text-sm font-medium tabular-nums text-[color:var(--sa-positive)]">{analysisSummary.totals.totalPasses.m}</TableCell>}
+                          <TableCell className="border-b border-[color:var(--sa-hairline)] px-2 py-2 text-center text-sm font-medium tabular-nums text-[color:var(--sa-positive)]">{analysisSummary.totals.totalPasses.tot}</TableCell>
                           
                           {/* % PASS */}
-                          {showFemale && <TableCell className="text-center border-r border-slate-200 dark:border-slate-700 font-bold">{analysisSummary.totals.percentagePass.f}%</TableCell>}
-                          {showMale && <TableCell className="text-center border-r border-slate-200 dark:border-slate-700 font-bold">{analysisSummary.totals.percentagePass.m}%</TableCell>}
-                          <TableCell className="text-center border-r border-slate-200 dark:border-slate-700 font-black text-blue-700 bg-blue-100/50">{analysisSummary.totals.percentagePass.tot}%</TableCell>
+                          {showFemale && <TableCell className={tdFoot}>{analysisSummary.totals.percentagePass.f}%</TableCell>}
+                          {showMale && <TableCell className={tdFoot}>{analysisSummary.totals.percentagePass.m}%</TableCell>}
+                          <TableCell className={tdFootTot}>{analysisSummary.totals.percentagePass.tot}%</TableCell>
                           
                           {/* TOTAL FAILS */}
-                          {showFemale && <TableCell className="text-center border-r border-slate-200 dark:border-slate-700 font-bold text-red-700">{analysisSummary.totals.totalFails.f}</TableCell>}
-                          {showMale && <TableCell className="text-center border-r border-slate-200 dark:border-slate-700 font-bold text-red-700">{analysisSummary.totals.totalFails.m}</TableCell>}
-                          <TableCell className="text-center border-r border-slate-200 dark:border-slate-700 font-black bg-red-100/50 text-red-800">{analysisSummary.totals.totalFails.tot}</TableCell>
+                          {showFemale && <TableCell className="border-b border-[color:var(--sa-hairline)] px-2 py-2 text-center text-sm font-medium tabular-nums text-[color:var(--sa-negative)]">{analysisSummary.totals.totalFails.f}</TableCell>}
+                          {showMale && <TableCell className="border-b border-[color:var(--sa-hairline)] px-2 py-2 text-center text-sm font-medium tabular-nums text-[color:var(--sa-negative)]">{analysisSummary.totals.totalFails.m}</TableCell>}
+                          <TableCell className="border-b border-[color:var(--sa-hairline)] px-2 py-2 text-center text-sm font-medium tabular-nums text-[color:var(--sa-negative)]">{analysisSummary.totals.totalFails.tot}</TableCell>
                           
                           {/* % FAIL */}
-                          {showFemale && <TableCell className="text-center border-r border-slate-200 dark:border-slate-700 font-bold">{analysisSummary.totals.percentageFail.f}%</TableCell>}
-                          {showMale && <TableCell className="text-center border-r border-slate-200 dark:border-slate-700 font-bold">{analysisSummary.totals.percentageFail.m}%</TableCell>}
-                          <TableCell className="text-center border-slate-200 dark:border-slate-700 font-black text-red-700 bg-red-100/40">{analysisSummary.totals.percentageFail.tot}%</TableCell>
+                          {showFemale && <TableCell className={tdFoot}>{analysisSummary.totals.percentageFail.f}%</TableCell>}
+                          {showMale && <TableCell className={tdFoot}>{analysisSummary.totals.percentageFail.m}%</TableCell>}
+                          <TableCell className="border-b border-[color:var(--sa-hairline)] px-2 py-2 text-center text-sm font-medium tabular-nums text-[color:var(--sa-negative)]">{analysisSummary.totals.percentageFail.tot}%</TableCell>
                         </TableRow>
                       </TableFooter>
                     )}
@@ -1405,42 +1391,43 @@ export default function ReportsManagement({ isTeacherPortal = false, defaultTab 
                 </div>
 
                 {/* Mobile Card Layout */}
-                <div className="md:hidden space-y-4 px-4 py-6">
+                <div className="space-y-4 px-4 py-6 md:hidden">
                   {analysisSummary && (
-                    <div className="bg-slate-900 text-white rounded-2xl p-4 shadow-md space-y-3">
-                      <div className="flex justify-between items-center">
+                    <div className="space-y-3 rounded-xl border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] p-4">
+                      <div className="flex items-center justify-between">
                         <div>
-                          <h4 className="font-black text-sm uppercase tracking-wider text-slate-200">Overall Class Performance</h4>
-                          <p className="text-[10px] text-slate-400">Total grades and student classifications</p>
+                          <h4 className="text-sm font-medium text-[color:var(--sa-text)]">Overall class performance</h4>
+                          <p className="text-xs text-[color:var(--sa-text-3)]">Total grades and student classifications</p>
                         </div>
-                        <Badge className="bg-emerald-500 text-white font-black text-xs">
-                          {analysisSummary.totals.percentagePass.tot}% PASS
-                        </Badge>
+                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[color:var(--sa-positive)]">
+                          <span className="h-1.5 w-1.5 rounded-full bg-[color:var(--sa-positive)]" />
+                          {analysisSummary.totals.percentagePass.tot}% pass
+                        </span>
                       </div>
 
                       <div className="grid grid-cols-3 gap-2 text-center">
-                        <div className="bg-white/10 p-2 rounded-xl">
-                          <p className="text-[9px] text-slate-400 uppercase font-bold">Reg</p>
-                          <p className="text-base font-black text-white">{analysisSummary.totals.reg.tot}</p>
+                        <div className="rounded-lg bg-[color:var(--sa-raised)] p-2">
+                          <p className="text-xs text-[color:var(--sa-text-3)]">Reg</p>
+                          <p className="text-base font-medium tabular-nums text-[color:var(--sa-text)]">{analysisSummary.totals.reg.tot}</p>
                         </div>
-                        <div className="bg-white/10 p-2 rounded-xl">
-                          <p className="text-[9px] text-slate-400 uppercase font-bold">Wrote</p>
-                          <p className="text-base font-black text-white">{analysisSummary.totals.wrote.tot}</p>
+                        <div className="rounded-lg bg-[color:var(--sa-raised)] p-2">
+                          <p className="text-xs text-[color:var(--sa-text-3)]">Wrote</p>
+                          <p className="text-base font-medium tabular-nums text-[color:var(--sa-text)]">{analysisSummary.totals.wrote.tot}</p>
                         </div>
-                        <div className="bg-white/10 p-2 rounded-xl">
-                          <p className="text-[9px] text-slate-400 uppercase font-bold">Abs</p>
-                          <p className="text-base font-black text-white">{analysisSummary.totals.abs.tot}</p>
+                        <div className="rounded-lg bg-[color:var(--sa-raised)] p-2">
+                          <p className="text-xs text-[color:var(--sa-text-3)]">Abs</p>
+                          <p className="text-base font-medium tabular-nums text-[color:var(--sa-text)]">{analysisSummary.totals.abs.tot}</p>
                         </div>
                       </div>
 
-                      <div className="pt-2 border-t border-white/10">
-                        <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">Classifications</p>
+                      <div className="border-t border-[color:var(--sa-hairline)] pt-2">
+                        <p className="mb-1.5 text-xs text-[color:var(--sa-text-3)]">Classifications</p>
                         <div className="flex flex-wrap gap-1.5">
                           {analysisSummary.classifications.map((c) => (
-                            <div key={c.name} className="px-2.5 py-1 bg-white/15 rounded-lg flex items-center gap-1.5 text-xs">
-                              <span className="font-bold text-slate-300">{c.name}:</span>
-                              <span className="font-black text-emerald-400">{c.tot}</span>
-                              <span className="text-[9px] text-slate-400">({c.percentage}%)</span>
+                            <div key={c.name} className="flex items-center gap-1.5 rounded-md bg-[color:var(--sa-raised)] px-2.5 py-1 text-xs">
+                              <span className="text-[color:var(--sa-text-2)]">{c.name}:</span>
+                              <span className="font-medium tabular-nums text-[color:var(--sa-text)]">{c.tot}</span>
+                              <span className="tabular-nums text-[color:var(--sa-text-3)]">({c.percentage}%)</span>
                             </div>
                           ))}
                         </div>
@@ -1449,71 +1436,70 @@ export default function ReportsManagement({ isTeacherPortal = false, defaultTab 
                   )}
 
                   {resultsAnalysis.analysis.map((row: any) => (
-                    <div key={row.subjectName} className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-4 shadow-sm relative overflow-hidden">
-                      <div className="absolute top-0 left-0 w-1.5 h-full bg-emerald-500" />
-                      <div className="flex justify-between items-start mb-4">
+                    <div key={row.subjectName} className="relative overflow-hidden rounded-xl border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] p-4">
+                      <div className="mb-4 flex items-start justify-between">
                         <div>
-                          <h4 className="font-black text-slate-900 dark:text-white text-lg tracking-tight uppercase leading-tight">{row.subjectName}</h4>
-                          <p className="text-[10px] text-slate-500 font-medium">{row.subjectCode}</p>
+                          <h4 className="text-base font-medium leading-tight text-[color:var(--sa-text)]">{row.subjectName}</h4>
+                          <p className="text-xs text-[color:var(--sa-text-3)]">{row.subjectCode}</p>
                         </div>
                         <div className="text-right">
-                          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Pass Rate</p>
-                          <p className="text-2xl font-black text-emerald-600 leading-tight">{row.percentagePass.tot}%</p>
+                          <p className="text-xs text-[color:var(--sa-text-3)]">Pass rate</p>
+                          <p className="text-2xl font-medium leading-tight tabular-nums text-[color:var(--sa-positive)]">{row.percentagePass.tot}%</p>
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-3 gap-2 mb-4">
-                        <div className="bg-blue-50 dark:bg-blue-900/10 p-2 rounded-xl text-center border border-blue-100 dark:border-blue-900/30">
-                          <p className="text-[9px] font-bold text-blue-600 uppercase">Reg</p>
-                          <p className="text-lg font-black text-blue-700">{row.reg.tot}</p>
+                      <div className="mb-4 grid grid-cols-3 gap-2">
+                        <div className="rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] p-2 text-center">
+                          <p className="text-xs text-[color:var(--sa-text-3)]">Reg</p>
+                          <p className="text-lg font-medium tabular-nums text-[color:var(--sa-text)]">{row.reg.tot}</p>
                         </div>
-                        <div className="bg-emerald-50 dark:bg-emerald-900/10 p-2 rounded-xl text-center border border-emerald-100 dark:border-emerald-900/30">
-                          <p className="text-[9px] font-bold text-emerald-600 uppercase">Wrote</p>
-                          <p className="text-lg font-black text-emerald-700">{row.wrote.tot}</p>
+                        <div className="rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] p-2 text-center">
+                          <p className="text-xs text-[color:var(--sa-text-3)]">Wrote</p>
+                          <p className="text-lg font-medium tabular-nums text-[color:var(--sa-text)]">{row.wrote.tot}</p>
                         </div>
-                        <div className="bg-orange-50 dark:bg-orange-900/10 p-2 rounded-xl text-center border border-orange-100 dark:border-orange-900/30">
-                          <p className="text-[9px] font-bold text-orange-600 uppercase">Abs</p>
-                          <p className="text-lg font-black text-orange-700">{row.abs.tot}</p>
+                        <div className="rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] p-2 text-center">
+                          <p className="text-xs text-[color:var(--sa-text-3)]">Abs</p>
+                          <p className="text-lg font-medium tabular-nums text-[color:var(--sa-text)]">{row.abs.tot}</p>
                         </div>
                       </div>
 
                       <div className="space-y-3">
                         {showFemale && showMale ? (
                           <div>
-                            <div className="flex justify-between items-center text-[10px] mb-1">
-                              <span className="font-bold text-slate-500 uppercase tracking-wider">Gender Distribution</span>
-                              <div className="flex gap-2">
-                                <span className="text-blue-600 font-bold">M: {row.wrote.m}</span>
-                                <span className="text-pink-600 font-bold">F: {row.wrote.f}</span>
+                            <div className="mb-1 flex items-center justify-between text-xs">
+                              <span className="text-[color:var(--sa-text-3)]">Gender distribution</span>
+                              <div className="flex gap-2 tabular-nums">
+                                <span className="text-[color:var(--sa-text-2)]">M: {row.wrote.m}</span>
+                                <span className="text-[color:var(--sa-text-2)]">F: {row.wrote.f}</span>
                               </div>
                             </div>
-                            <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden flex">
+                            <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-[color:var(--sa-raised)]">
                               <div 
-                                className="bg-blue-500 h-full transition-all" 
+                                className="h-full bg-[color:var(--sa-accent)]" 
                                 style={{ width: `${(row.wrote.m / (row.wrote.tot || 1)) * 100}%` }} 
                               />
                               <div 
-                                className="bg-pink-500 h-full transition-all" 
+                                className="h-full bg-[color:var(--sa-text-3)]" 
                                 style={{ width: `${(row.wrote.f / (row.wrote.tot || 1)) * 100}%` }} 
                               />
                             </div>
                           </div>
                         ) : (
-                          <div className="flex justify-between items-center text-[10px] text-slate-500 bg-slate-50 dark:bg-slate-900/50 p-2 rounded-lg">
-                            <span className="font-bold uppercase tracking-wider">Enrollment Type</span>
-                            <span className="font-black text-slate-700 dark:text-slate-300">{isBoysOnly ? 'Boys Only' : 'Girls Only'}</span>
+                          <div className="flex items-center justify-between rounded-lg bg-[color:var(--sa-raised)] p-2 text-xs">
+                            <span className="text-[color:var(--sa-text-3)]">Enrollment type</span>
+                            <span className="font-medium text-[color:var(--sa-text)]">{isBoysOnly ? 'Boys only' : 'Girls only'}</span>
                           </div>
                         )}
 
                         <div>
-                          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Grade Breakdown</p>
+                          <p className="mb-2 text-xs text-[color:var(--sa-text-3)]">Grade breakdown</p>
                           <div className="flex flex-wrap gap-2">
                             {displayScales.map((s: any) => {
                               const counts = getGradeCounts(row, s.grade);
                               return (
-                                <div key={s.id || s.grade} className="px-2 py-1 bg-slate-50 dark:bg-slate-900 rounded-lg flex items-center gap-1.5 border border-slate-100 dark:border-slate-800">
-                                  <span className="text-[9px] font-black text-slate-500">{s.grade}:</span>
-                                  <span className="text-xs font-black text-blue-600">{counts.tot}</span>
+                                <div key={s.id || s.grade} className="flex items-center gap-1.5 rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] px-2 py-1">
+                                  <span className="text-xs text-[color:var(--sa-text-3)]">{s.grade}:</span>
+                                  <span className="text-xs font-medium tabular-nums text-[color:var(--sa-text)]">{counts.tot}</span>
                                 </div>
                               );
                             })}
@@ -1521,20 +1507,20 @@ export default function ReportsManagement({ isTeacherPortal = false, defaultTab 
                         </div>
                       </div>
 
-                      <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-700 flex justify-between items-center">
+                      <div className="mt-4 flex items-center justify-between border-t border-[color:var(--sa-hairline)] pt-3">
                         <div className="flex items-center gap-4">
                            <div className="flex flex-col">
-                             <span className="text-[9px] font-bold text-slate-400 uppercase">Passes</span>
-                             <span className="text-sm font-black text-emerald-600">{row.totalPasses.tot}</span>
+                             <span className="text-xs text-[color:var(--sa-text-3)]">Passes</span>
+                             <span className="text-sm font-medium tabular-nums text-[color:var(--sa-positive)]">{row.totalPasses.tot}</span>
                            </div>
                            <div className="flex flex-col">
-                             <span className="text-[9px] font-bold text-slate-400 uppercase">Fails</span>
-                             <span className="text-sm font-black text-red-600">{row.totalFails?.tot || 0}</span>
+                             <span className="text-xs text-[color:var(--sa-text-3)]">Fails</span>
+                             <span className="text-sm font-medium tabular-nums text-[color:var(--sa-negative)]">{row.totalFails?.tot || 0}</span>
                            </div>
                         </div>
-                        <Badge variant="outline" className="text-[9px] font-black border-slate-200 text-slate-500">
-                          {row.percentageFail?.tot || 0}% FAIL
-                        </Badge>
+                        <span className="text-xs tabular-nums text-[color:var(--sa-text-3)]">
+                          {row.percentageFail?.tot || 0}% fail
+                        </span>
                       </div>
                     </div>
                   ))}
@@ -1547,53 +1533,43 @@ export default function ReportsManagement({ isTeacherPortal = false, defaultTab 
 
         {/* Top Students Tab */}
         <TabsContent value="top-students" className="space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="lg:col-span-2 space-y-6">
-              <Card>
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+            <div className="space-y-6 lg:col-span-2">
+              <Card className={quietCard}>
                 <CardHeader className="flex flex-row items-center justify-between">
                   <div>
-                    <CardTitle className="text-lg">Honor Roll (70%+)</CardTitle>
-                    <CardDescription>Top performing students with a minimum average of 70%</CardDescription>
+                    <CardTitle className={cardTitle}>Honor roll (70%+)</CardTitle>
+                    <CardDescription className={cardDescription}>Top performing students with a minimum average of 70%</CardDescription>
                   </div>
-                  <Trophy className="h-6 w-6 text-yellow-500" />
+                  <Trophy className="h-4 w-4 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
                 </CardHeader>
                 <CardContent>
-                  <div className="space-y-4">
+                  <div className="space-y-2">
                     {liveStats?.performance?.topStudents?.map((student: any, index: number) => (
                       <div
                         key={student.id}
-                        className={`flex items-center justify-between p-3 md:p-4 rounded-xl border transition-all hover:shadow-md ${index === 0 ? 'bg-yellow-50/50 border-yellow-100 dark:bg-yellow-900/10 dark:border-yellow-900/20' :
-                          index === 1 ? 'bg-slate-50/50 border-slate-100 dark:bg-slate-900/10 dark:border-slate-800' :
-                            index === 2 ? 'bg-orange-50/50 border-orange-100 dark:bg-orange-900/10 dark:border-orange-900/20' :
-                              'bg-white dark:bg-slate-800'
-                          }`}
+                        className="flex items-center justify-between rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] p-3 md:p-4"
                       >
-                        <div className="flex items-center gap-4">
-                          <div className={`flex items-center justify-center w-10 h-10 rounded-full font-bold text-lg ${index === 0 ? 'bg-yellow-100 text-yellow-700' :
-                            index === 1 ? 'bg-slate-200 text-slate-700' :
-                              index === 2 ? 'bg-orange-100 text-orange-700' :
-                                'bg-slate-100 text-slate-500'
-                            }`}>
+                        <div className="flex items-center gap-3">
+                          <span className="w-6 text-right text-sm font-medium tabular-nums text-[color:var(--sa-text-3)]">
                             {index + 1}
-                          </div>
+                          </span>
                           <div>
-                            <h4 className="font-bold text-slate-900 dark:text-white">{student.name}</h4>
-                            <p className="text-sm text-slate-500">{student.class}</p>
+                            <h4 className="text-sm font-medium text-[color:var(--sa-text)]">{student.name}</h4>
+                            <p className="text-xs text-[color:var(--sa-text-3)]">{student.class}</p>
                           </div>
                         </div>
                         <div className="text-right">
-                          <div className="text-xl md:text-2xl font-black text-blue-600 dark:text-blue-400">{student.average}%</div>
-                          <Badge variant="outline" className="text-[9px] uppercase tracking-wider h-4">Average</Badge>
+                          <div className="text-xl font-medium tabular-nums text-[color:var(--sa-accent-text)] md:text-2xl">{student.average}%</div>
+                          <span className="text-xs text-[color:var(--sa-text-3)]">Average</span>
                         </div>
                       </div>
                     ))}
                     {(!liveStats?.performance?.topStudents || liveStats.performance.topStudents.length === 0) && (
-                      <div className="text-center py-20 bg-slate-50/50 dark:bg-slate-900/50 rounded-2xl border-2 border-dashed">
-                        <div className="bg-slate-100 dark:bg-slate-800 p-4 rounded-full inline-block mb-4">
-                          <Trophy className="h-10 w-10 text-slate-400" />
-                        </div>
-                        <h4 className="text-lg font-bold text-slate-900 dark:text-white">No Top Performers Yet</h4>
-                        <p className="text-slate-500 max-w-xs mx-auto mt-1">Currently, no students have reached the 70% average threshold for this term.</p>
+                      <div className="rounded-xl border border-dashed border-[color:var(--sa-hairline)] py-16 text-center">
+                        <Trophy className="mx-auto mb-3 h-5 w-5 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
+                        <h4 className="text-sm font-medium text-[color:var(--sa-text)]">No top performers yet</h4>
+                        <p className="mx-auto mt-1 max-w-xs text-sm text-[color:var(--sa-text-3)]">Currently, no students have reached the 70% average threshold for this term.</p>
                       </div>
                     )}
                   </div>
@@ -1602,54 +1578,47 @@ export default function ReportsManagement({ isTeacherPortal = false, defaultTab 
             </div>
 
             <div className="space-y-6">
-              <Card className="bg-gradient-to-br from-blue-600 to-indigo-700 text-white border-none shadow-xl overflow-hidden relative">
-                <div className="absolute top-0 right-0 p-4 opacity-10">
-                  <Star className="h-24 w-24" />
-                </div>
+              <Card className={quietCard}>
                 <CardHeader>
-                  <CardTitle className="text-xl">Top Performer</CardTitle>
+                  <CardTitle className={cardTitle}>Top performer</CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-4 relative z-10">
+                <CardContent className="space-y-4">
                   {liveStats?.performance?.topStudents?.[0] ? (
                     <>
-                      <div className="flex flex-col items-center py-6">
-                        <div className="w-24 h-24 bg-white/20 rounded-full flex items-center justify-center border-4 border-white/30 mb-4">
-                          <Medal className="h-12 w-12 text-yellow-300" />
-                        </div>
-                        <h3 className="text-xl md:text-2xl font-bold text-center">{liveStats.performance.topStudents[0].name}</h3>
-                        <p className="text-sm text-blue-100">{liveStats.performance.topStudents[0].class}</p>
+                      <div className="flex flex-col items-center py-4">
+                        <Medal className="mb-3 h-5 w-5 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
+                        <h3 className="text-center text-lg font-medium text-[color:var(--sa-text)]">{liveStats.performance.topStudents[0].name}</h3>
+                        <p className="text-sm text-[color:var(--sa-text-3)]">{liveStats.performance.topStudents[0].class}</p>
                       </div>
-                      <div className="grid grid-cols-2 gap-4">
-                        <div className="bg-white/10 p-3 rounded-xl backdrop-blur-sm text-center">
-                          <p className="text-xs text-blue-100 uppercase">Average</p>
-                          <p className="text-2xl font-bold">{liveStats.performance.topStudents[0].average}%</p>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="rounded-lg bg-[color:var(--sa-raised)] p-3 text-center">
+                          <p className="text-xs text-[color:var(--sa-text-3)]">Average</p>
+                          <p className="text-2xl font-medium tabular-nums text-[color:var(--sa-text)]">{liveStats.performance.topStudents[0].average}%</p>
                         </div>
-                        <div className="bg-white/10 p-3 rounded-xl backdrop-blur-sm text-center">
-                          <p className="text-xs text-blue-100 uppercase">Rank</p>
-                          <p className="text-2xl font-bold">#1</p>
+                        <div className="rounded-lg bg-[color:var(--sa-raised)] p-3 text-center">
+                          <p className="text-xs text-[color:var(--sa-text-3)]">Rank</p>
+                          <p className="text-2xl font-medium tabular-nums text-[color:var(--sa-text)]">#1</p>
                         </div>
                       </div>
                     </>
                   ) : (
-                    <p className="text-center py-10 opacity-70">No data available</p>
+                    <p className="py-10 text-center text-sm text-[color:var(--sa-text-3)]">No data available</p>
                   )}
                 </CardContent>
               </Card>
 
-              <Card>
+              <Card className={quietCard}>
                 <CardHeader>
-                  <CardTitle className="text-lg">Class Performance Leader</CardTitle>
+                  <CardTitle className={cardTitle}>Class performance leader</CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-4">
+                <CardContent className="space-y-2">
                   {liveStats?.performance?.byClass?.slice(0, 3).map((cls: any, idx: number) => (
-                    <div key={cls.name} className="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-900 rounded-lg">
+                    <div key={cls.name} className="flex items-center justify-between rounded-lg bg-[color:var(--sa-raised)] p-3">
                       <div className="flex items-center gap-3">
-                        <div className="text-xs font-bold text-slate-400">0{idx + 1}</div>
-                        <span className="font-medium">{cls.name}</span>
+                        <div className="text-xs tabular-nums text-[color:var(--sa-text-3)]">0{idx + 1}</div>
+                        <span className="text-sm font-medium text-[color:var(--sa-text)]">{cls.name}</span>
                       </div>
-                      <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 border-none">
-                        {cls.average}% Avg
-                      </Badge>
+                      <span className="text-sm font-medium tabular-nums text-[color:var(--sa-text)]">{cls.average}% avg</span>
                     </div>
                   ))}
                 </CardContent>
@@ -1660,13 +1629,13 @@ export default function ReportsManagement({ isTeacherPortal = false, defaultTab 
 
         {/* Support Needed Tab */}
         <TabsContent value="support" className="space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="lg:col-span-2 space-y-6">
-              <Card className="border-red-100 dark:border-red-900/20">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+            <div className="space-y-6 lg:col-span-2">
+              <Card className={quietCard}>
                 <CardHeader className="flex flex-row items-center justify-between">
                   <div>
-                    <CardTitle className="text-lg">Academic Support List</CardTitle>
-                    <CardDescription>Full list of students performing below 50% across all classes</CardDescription>
+                    <CardTitle className={cardTitle}>Academic support list</CardTitle>
+                    <CardDescription className={cardDescription}>Full list of students performing below 50% across all classes</CardDescription>
                   </div>
                   <div className="flex items-center gap-2">
                     <ExportSupportListModal 
@@ -1675,45 +1644,44 @@ export default function ReportsManagement({ isTeacherPortal = false, defaultTab 
                       examType={selectedExamType}
                       schoolName={schoolSettings?.name || "School"}
                     />
-                    <AlertCircle className="h-6 w-6 text-red-500" />
+                    <AlertCircle className="h-4 w-4 text-[color:var(--sa-negative)]" strokeWidth={1.5} />
                   </div>
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-4">
                     {isSupportLoading ? (
-                      <div className="flex flex-col items-center justify-center py-20">
-                        <Loader2 className="h-10 w-10 animate-spin text-red-500 mb-4" />
-                        <p className="text-slate-500">Retrieving full list of students...</p>
+                      <div className="flex flex-col items-center justify-center gap-3 py-20">
+                        <Loader2 className="h-5 w-5 animate-spin text-[color:var(--sa-accent-text)]" strokeWidth={1.5} />
+                        <p className="text-sm text-[color:var(--sa-text-2)]">Retrieving full list of students...</p>
                       </div>
                     ) : academicSupportData.length > 0 ? (
                       <>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                           {academicSupportData.map((student: any) => (
                             <div
                               key={student.id}
-                              className="flex items-center justify-between p-4 rounded-xl border border-red-50 bg-red-50/30 dark:bg-red-900/5 dark:border-red-900/10 hover:shadow-sm transition-all"
+                              className="flex items-center justify-between rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] p-4"
                             >
-                              <div className="flex items-center gap-4">
-                                <div className="flex items-center justify-center w-10 h-10 rounded-full bg-red-100 text-red-700 font-bold">
-                                  !
-                                </div>
+                              <div className="flex items-center gap-3">
+                                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[color:var(--sa-negative)]" />
                                 <div>
-                                  <h4 className="font-bold text-slate-900 dark:text-white line-clamp-1">{student.name}</h4>
-                                  <p className="text-xs text-slate-500">{student.class}</p>
+                                  <h4 className="line-clamp-1 text-sm font-medium text-[color:var(--sa-text)]">{student.name}</h4>
+                                  <p className="text-xs text-[color:var(--sa-text-3)]">{student.class}</p>
                                 </div>
                               </div>
-                              <div className="text-right ml-2">
-                                <div className="text-xl font-black text-red-600 dark:text-red-400">{student.average}%</div>
-                                <Badge variant="destructive" className="text-[8px] uppercase tracking-wider h-3.5 px-1.5">
-                                  {student.average < 40 ? 'Critical' : 'At Risk'}
-                                </Badge>
+                              <div className="ml-2 text-right">
+                                <div className="text-xl font-medium tabular-nums text-[color:var(--sa-negative)]">{student.average}%</div>
+                                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[color:var(--sa-text-2)]">
+                                  <span className="h-1.5 w-1.5 rounded-full bg-[color:var(--sa-negative)]" />
+                                  {student.average < 40 ? 'Critical' : 'At risk'}
+                                </span>
                               </div>
                             </div>
                           ))}
                         </div>
                         
                         {supportMetadata && supportMetadata.totalPages > 1 && (
-                          <div className="mt-8 pt-6 border-t border-slate-100 dark:border-slate-800">
+                          <div className="mt-8 border-t border-[color:var(--sa-hairline)] pt-6">
                             <PaginationControls
                               currentPage={supportPage}
                               totalPages={supportMetadata.totalPages}
@@ -1725,12 +1693,10 @@ export default function ReportsManagement({ isTeacherPortal = false, defaultTab 
                         )}
                       </>
                     ) : (
-                      <div className="text-center py-20">
-                        <div className="bg-emerald-50 dark:bg-emerald-900/10 text-emerald-600 p-4 rounded-xl inline-block mb-4">
-                          <TrendingUp className="h-8 w-8" />
-                        </div>
-                        <h4 className="font-bold text-slate-900 dark:text-white">All Students are On Track!</h4>
-                        <p className="text-slate-500 max-w-xs mx-auto mt-1">No students are currently recorded as performing below the 50% threshold for this term.</p>
+                      <div className="py-20 text-center">
+                        <TrendingUp className="mx-auto mb-3 h-5 w-5 text-[color:var(--sa-positive)]" strokeWidth={1.5} />
+                        <h4 className="text-sm font-medium text-[color:var(--sa-text)]">All students are on track</h4>
+                        <p className="mx-auto mt-1 max-w-xs text-sm text-[color:var(--sa-text-3)]">No students are currently recorded as performing below the 50% threshold for this term.</p>
                       </div>
                     )}
                   </div>
@@ -1739,42 +1705,42 @@ export default function ReportsManagement({ isTeacherPortal = false, defaultTab 
             </div>
 
             <div className="space-y-6">
-              <Card>
+              <Card className={quietCard}>
                 <CardHeader>
-                  <CardTitle className="text-lg">Intervention Summary</CardTitle>
+                  <CardTitle className={cardTitle}>Intervention summary</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-6">
                   <div className="space-y-2">
-                    <p className="text-sm font-medium text-slate-500">Students at Risk</p>
+                    <p className="text-sm text-[color:var(--sa-text-2)]">Students at risk</p>
                     <div className="flex items-end gap-2">
-                      <h3 className="text-3xl md:text-4xl font-bold text-red-600">
+                      <h3 className="text-3xl font-medium tabular-nums text-[color:var(--sa-negative)] md:text-4xl">
                         {liveStats?.performance?.lowStudents?.filter((s: any) => s.average < 50).length || 0}
                       </h3>
-                      <p className="text-xs md:text-sm text-slate-500 mb-1 font-medium">Total requiring help</p>
+                      <p className="mb-1 text-xs text-[color:var(--sa-text-3)]">Total requiring help</p>
                     </div>
                   </div>
 
-                  <div className="p-4 bg-orange-50 dark:bg-orange-900/20 rounded-xl border border-orange-100 dark:border-orange-900/30">
-                    <div className="flex items-center gap-3 mb-2 text-orange-700 dark:text-orange-400">
-                      <TrendingDown className="h-5 w-5" />
-                      <span className="font-bold">Recommendation</span>
+                  <div className="rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] p-4">
+                    <div className="mb-2 flex items-center gap-2 text-[color:var(--sa-text-3)]">
+                      <TrendingDown className="h-4 w-4" strokeWidth={1.5} />
+                      <span className="text-sm font-medium text-[color:var(--sa-text)]">Recommendation</span>
                     </div>
-                    <p className="text-sm text-orange-800 dark:text-orange-300 leading-relaxed">
+                    <p className="text-sm leading-relaxed text-[color:var(--sa-text-2)]">
                       Schedule parent-teacher conferences for students below 40% and assign mandatory after-school tutoring sessions.
                     </p>
                   </div>
 
                   <div className="space-y-4">
-                    <p className="text-sm font-medium text-slate-500">Subject Weakness Areas</p>
+                    <p className="text-sm text-[color:var(--sa-text-2)]">Subject weakness areas</p>
                     <div className="space-y-3">
                       {liveStats?.performance?.bySubject?.slice(-3).reverse().map((subj: any) => (
                         <div key={subj.name} className="space-y-1">
                           <div className="flex justify-between text-xs">
-                            <span className="font-medium">{subj.name}</span>
-                            <span className="text-red-600 font-bold">{subj.average}% Avg</span>
+                            <span className="font-medium text-[color:var(--sa-text)]">{subj.name}</span>
+                            <span className="tabular-nums text-[color:var(--sa-negative)]">{subj.average}% avg</span>
                           </div>
-                          <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-1.5">
-                            <div className="bg-red-500 h-1.5 rounded-full" style={{ width: `${subj.average}%` }} />
+                          <div className="h-1.5 w-full rounded-full bg-[color:var(--sa-raised)]">
+                            <div className="h-1.5 rounded-full bg-[color:var(--sa-negative)]" style={{ width: `${subj.average}%` }} />
                           </div>
                         </div>
                       ))}
@@ -1788,52 +1754,46 @@ export default function ReportsManagement({ isTeacherPortal = false, defaultTab 
 
         {/* Finance Tab */}
         <TabsContent value="finance" className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <Card className="border-emerald-100 dark:border-emerald-900/30">
-              <CardContent className="p-6">
-                <div className="flex items-center gap-4">
-                  <div className="p-3 bg-emerald-100 text-emerald-600 rounded-full">
-                    <ArrowUpCircle className="h-6 w-6" />
-                  </div>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <Card className={quietCard}>
+              <CardContent className="p-5">
+                <div className="flex items-center gap-3">
+                  <ArrowUpCircle className="h-4 w-4 shrink-0 text-[color:var(--sa-positive)]" strokeWidth={1.5} />
                   <div>
-                    <p className="text-sm text-slate-500">Total Income</p>
-                    <h3 className="text-2xl font-bold">K{liveStats?.finance?.overview?.[0]?.amount?.toLocaleString() || 0}</h3>
+                    <p className="text-sm text-[color:var(--sa-text-2)]">Total income</p>
+                    <h3 className="text-2xl font-medium tabular-nums text-[color:var(--sa-text)]">K{liveStats?.finance?.overview?.[0]?.amount?.toLocaleString() || 0}</h3>
                   </div>
                 </div>
               </CardContent>
             </Card>
-            <Card className="border-red-100 dark:border-red-900/30">
-              <CardContent className="p-6">
-                <div className="flex items-center gap-4">
-                  <div className="p-3 bg-red-100 text-red-600 rounded-full">
-                    <ArrowDownCircle className="h-6 w-6" />
-                  </div>
+            <Card className={quietCard}>
+              <CardContent className="p-5">
+                <div className="flex items-center gap-3">
+                  <ArrowDownCircle className="h-4 w-4 shrink-0 text-[color:var(--sa-negative)]" strokeWidth={1.5} />
                   <div>
-                    <p className="text-sm text-slate-500">Total Expenses</p>
-                    <h3 className="text-2xl font-bold">K{liveStats?.finance?.overview?.[1]?.amount?.toLocaleString() || 0}</h3>
+                    <p className="text-sm text-[color:var(--sa-text-2)]">Total expenses</p>
+                    <h3 className="text-2xl font-medium tabular-nums text-[color:var(--sa-text)]">K{liveStats?.finance?.overview?.[1]?.amount?.toLocaleString() || 0}</h3>
                   </div>
                 </div>
               </CardContent>
             </Card>
-            <Card className="border-blue-100 dark:border-blue-900/30">
-              <CardContent className="p-6">
-                <div className="flex items-center gap-4">
-                  <div className="p-3 bg-blue-100 text-blue-600 rounded-full">
-                    <Wallet className="h-6 w-6" />
-                  </div>
+            <Card className={quietCard}>
+              <CardContent className="p-5">
+                <div className="flex items-center gap-3">
+                  <Wallet className="h-4 w-4 shrink-0 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
                   <div>
-                    <p className="text-sm text-slate-500">Net Balance</p>
-                    <h3 className="text-2xl font-bold">K{liveStats?.summary?.netBalance?.toLocaleString() || 0}</h3>
+                    <p className="text-sm text-[color:var(--sa-text-2)]">Net balance</p>
+                    <h3 className="text-2xl font-medium tabular-nums text-[color:var(--sa-text)]">K{liveStats?.summary?.netBalance?.toLocaleString() || 0}</h3>
                   </div>
                 </div>
               </CardContent>
             </Card>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <Card>
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <Card className={quietCard}>
               <CardHeader>
-                <CardTitle className="text-lg">Income by Category</CardTitle>
+                <CardTitle className={cardTitle}>Income by category</CardTitle>
               </CardHeader>
               <CardContent className="h-[300px]">
                 <ResponsiveContainer width="100%" height="100%">
@@ -1848,19 +1808,19 @@ export default function ReportsManagement({ isTeacherPortal = false, defaultTab 
                       outerRadius={100}
                     >
                       {liveStats?.finance?.incomeBreakdown?.map((entry: any, index: number) => (
-                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                        <Cell key={`cell-${index}`} fill={chartPalette[index % chartPalette.length]} />
                       ))}
                     </Pie>
-                    <Tooltip formatter={(val: any) => `K${val.toLocaleString()}`} />
-                    <Legend />
+                    <Tooltip contentStyle={chartTooltipStyle} formatter={(val: any) => `K${val.toLocaleString()}`} />
+                    <Legend wrapperStyle={{ fontSize: 12, color: chartTheme.text2 }} />
                   </PieChart>
                 </ResponsiveContainer>
               </CardContent>
             </Card>
 
-            <Card>
+            <Card className={quietCard}>
               <CardHeader>
-                <CardTitle className="text-lg">Expense by Category</CardTitle>
+                <CardTitle className={cardTitle}>Expense by category</CardTitle>
               </CardHeader>
               <CardContent className="h-[300px]">
                 <ResponsiveContainer width="100%" height="100%">
@@ -1875,11 +1835,11 @@ export default function ReportsManagement({ isTeacherPortal = false, defaultTab 
                       outerRadius={100}
                     >
                       {liveStats?.finance?.expenseBreakdown?.map((entry: any, index: number) => (
-                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                        <Cell key={`cell-${index}`} fill={chartPalette[index % chartPalette.length]} />
                       ))}
                     </Pie>
-                    <Tooltip formatter={(val: any) => `K${val.toLocaleString()}`} />
-                    <Legend />
+                    <Tooltip contentStyle={chartTooltipStyle} formatter={(val: any) => `K${val.toLocaleString()}`} />
+                    <Legend wrapperStyle={{ fontSize: 12, color: chartTheme.text2 }} />
                   </PieChart>
                 </ResponsiveContainer>
               </CardContent>
@@ -1889,11 +1849,11 @@ export default function ReportsManagement({ isTeacherPortal = false, defaultTab 
 
         {/* Demographics Tab */}
         <TabsContent value="demographics" className="space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <Card>
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <Card className={quietCard}>
               <CardHeader>
-                <CardTitle className="text-lg">Student Gender Balance</CardTitle>
-                <CardDescription>Breakdown of students by gender across the school</CardDescription>
+                <CardTitle className={cardTitle}>Student gender balance</CardTitle>
+                <CardDescription className={cardDescription}>Breakdown of students by gender across the school</CardDescription>
               </CardHeader>
               <CardContent className="h-[350px]">
                 <ResponsiveContainer width="100%" height="100%">
@@ -1909,30 +1869,30 @@ export default function ReportsManagement({ isTeacherPortal = false, defaultTab 
                       paddingAngle={5}
                     >
                       {liveStats?.demographics?.map((entry: any, index: number) => (
-                        <Cell key={`cell-${index}`} fill={index === 0 ? '#3b82f6' : index === 1 ? '#ec4899' : '#94a3b8'} />
+                        <Cell key={`cell-${index}`} fill={index === 0 ? chartTheme.accent : index === 1 ? chartTheme.neutral : chartTheme.text3} />
                       ))}
                     </Pie>
-                    <Tooltip />
-                    <Legend />
+                    <Tooltip contentStyle={chartTooltipStyle} />
+                    <Legend wrapperStyle={{ fontSize: 12, color: chartTheme.text2 }} />
                   </PieChart>
                 </ResponsiveContainer>
               </CardContent>
             </Card>
 
-            <Card>
+            <Card className={quietCard}>
               <CardHeader>
-                <CardTitle className="text-lg">Staff Composition</CardTitle>
-                <CardDescription>Distribution of staff by role and department</CardDescription>
+                <CardTitle className={cardTitle}>Staff composition</CardTitle>
+                <CardDescription className={cardDescription}>Distribution of staff by role and department</CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
                 <div className="grid grid-cols-2 gap-4">
-                  <div className="p-4 bg-slate-50 dark:bg-slate-900 rounded-xl border text-center">
-                    <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">Total Staff</p>
-                    <h4 className="text-3xl font-bold mt-1">{liveStats?.summary?.totalStaff || 0}</h4>
+                  <div className="rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] p-4 text-center">
+                    <p className="text-xs text-[color:var(--sa-text-3)]">Total staff</p>
+                    <h4 className="mt-1 text-3xl font-medium tabular-nums text-[color:var(--sa-text)]">{liveStats?.summary?.totalStaff || 0}</h4>
                   </div>
-                  <div className="p-4 bg-blue-50 dark:bg-blue-900/20 rounded-xl border border-blue-100 dark:border-blue-900/30 text-center">
-                    <p className="text-xs font-medium text-blue-600 dark:text-blue-400 uppercase tracking-wider">Ratio</p>
-                    <h4 className="text-3xl font-bold mt-1 text-blue-700 dark:text-blue-300">
+                  <div className="rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] p-4 text-center">
+                    <p className="text-xs text-[color:var(--sa-text-3)]">Ratio</p>
+                    <h4 className="mt-1 text-3xl font-medium tabular-nums text-[color:var(--sa-text)]">
                       {liveStats?.summary?.totalTeachers > 0
                         ? (liveStats?.summary?.totalStudents / liveStats?.summary?.totalTeachers).toFixed(1)
                         : liveStats?.summary?.totalStudents}:1
@@ -1943,30 +1903,30 @@ export default function ReportsManagement({ isTeacherPortal = false, defaultTab 
                 <div className="h-[200px]">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={liveStats?.staff?.departments} layout="vertical">
-                      <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+                      <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke={chartTheme.grid} />
                       <XAxis type="number" hide />
-                      <YAxis dataKey="name" type="category" width={100} fontSize={12} />
-                      <Tooltip />
-                      <Bar dataKey="value" fill="#3b82f6" radius={[0, 4, 4, 0]} barSize={20} />
+                      <YAxis dataKey="name" type="category" width={100} tick={axisTick} axisLine={false} tickLine={false} />
+                      <Tooltip contentStyle={chartTooltipStyle} />
+                      <Bar dataKey="value" fill={chartTheme.accent} radius={[0, 4, 4, 0]} barSize={20} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
 
                 <div className="space-y-2">
-                  <p className="text-sm font-medium text-slate-500">Staff Breakdown</p>
-                  <div className="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-900 rounded-lg text-sm">
-                    <span className="flex items-center gap-2">
-                      <div className="w-2 h-2 rounded-full bg-blue-500" />
-                      Teaching Staff
+                  <p className="text-sm text-[color:var(--sa-text-2)]">Staff breakdown</p>
+                  <div className="flex items-center justify-between rounded-lg bg-[color:var(--sa-raised)] p-3 text-sm">
+                    <span className="flex items-center gap-2 text-[color:var(--sa-text-2)]">
+                      <span className="h-2 w-2 rounded-full bg-[color:var(--sa-accent)]" />
+                      Teaching staff
                     </span>
-                    <span className="font-bold">{liveStats?.staff?.distribution?.[0]?.value || 0}</span>
+                    <span className="font-medium tabular-nums text-[color:var(--sa-text)]">{liveStats?.staff?.distribution?.[0]?.value || 0}</span>
                   </div>
-                  <div className="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-900 rounded-lg text-sm">
-                    <span className="flex items-center gap-2">
-                      <div className="w-2 h-2 rounded-full bg-slate-400" />
-                      Non-Teaching Staff
+                  <div className="flex items-center justify-between rounded-lg bg-[color:var(--sa-raised)] p-3 text-sm">
+                    <span className="flex items-center gap-2 text-[color:var(--sa-text-2)]">
+                      <span className="h-2 w-2 rounded-full bg-[color:var(--sa-text-3)]" />
+                      Non-teaching staff
                     </span>
-                    <span className="font-bold">{liveStats?.staff?.distribution?.[1]?.value || 0}</span>
+                    <span className="font-medium tabular-nums text-[color:var(--sa-text)]">{liveStats?.staff?.distribution?.[1]?.value || 0}</span>
                   </div>
                 </div>
               </CardContent>

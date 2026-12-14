@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { 
   BarChart3, 
@@ -16,14 +15,15 @@ import {
   MoreVertical,
   ArrowRight,
   TrendingUp,
-  History
+  History,
+  Loader2
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { SubmitButton } from '@/components/ui/submit-button';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Badge } from '@/components/ui/badge';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useToast } from "@/components/ui/use-toast";
 import { supabase } from '@/lib/supabase';
 import {
@@ -45,6 +45,20 @@ import { cn } from '@/lib/utils';
 import { syncFetch } from '@/lib/syncService';
 import { getProfileSchoolId, schoolCacheKey } from '@/lib/schoolScope';
 
+const quietCard = "rounded-xl border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-none";
+const quietDialog = "border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-[0_8px_24px_rgba(0,0,0,0.08)]";
+const fieldLabel = "text-sm font-normal text-[color:var(--sa-text-2)]";
+const caption = "text-xs text-[color:var(--sa-text-3)]";
+const primaryBtn = "h-9 bg-[color:var(--sa-accent)] font-medium text-white shadow-none hover:bg-[color:var(--sa-accent)]/90 sa-ease";
+const outlineBtn = "h-9 border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] font-medium text-[color:var(--sa-text)] shadow-none hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-text)] sa-ease";
+const smallPrimaryBtn = "h-8 text-xs bg-[color:var(--sa-accent)] font-medium text-white shadow-none hover:bg-[color:var(--sa-accent)]/90 sa-ease";
+const smallOutlineBtn = "h-8 text-xs border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] font-medium text-[color:var(--sa-text)] shadow-none hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-text)] sa-ease";
+const tabsListClass = "h-10 w-fit rounded-lg bg-[color:var(--sa-raised)] p-1";
+const tabsTriggerClass = "sa-ease rounded-md text-sm font-medium text-[color:var(--sa-text-2)] data-[state=active]:bg-[color:var(--sa-card)] data-[state=active]:text-[color:var(--sa-text)] data-[state=active]:shadow-none";
+const th = "h-9 px-4 text-xs font-medium text-[color:var(--sa-text-3)]";
+const td = "px-4 py-2.5 text-sm";
+const statusText = "inline-flex items-center gap-1.5 text-xs font-medium text-[color:var(--sa-text-2)]";
+
 export default function FeedingProgramManagement() {
   const [activeTab, setActiveTab] = useState("dashboard");
   const [isLoading, setIsLoading] = useState(true);
@@ -55,6 +69,7 @@ export default function FeedingProgramManagement() {
   const [procForm, setProcForm] = useState({ itemName: '', quantity: '', unit: '', estimatedCost: '' });
   const [isMealModalOpen, setIsMealModalOpen] = useState(false);
   const [mealForm, setMealForm] = useState({ mealType: '', beneficiaries: '', itemsUsed: '' });
+  const [selectedProcurement, setSelectedProcurement] = useState<any | null>(null);
   const [isFormSubmitting, setIsFormSubmitting] = useState(false);
 
   // State for data
@@ -94,6 +109,33 @@ export default function FeedingProgramManagement() {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleDownloadInventoryReport = () => {
+    if (inventory.length === 0) {
+      toast({ title: "No data", description: "There is no inventory to export.", variant: "destructive" });
+      return;
+    }
+    const escapeCell = (value: any) => `"${String(value ?? '').replace(/"/g, '""')}"`;
+    const rows = [
+      ['Item name', 'Quantity', 'Unit', 'Status', 'Last updated'],
+      ...inventory.map(item => [
+        item.item_name,
+        item.quantity,
+        item.unit,
+        Number(item.quantity) < 20 ? 'Low stock' : 'Healthy',
+        new Date(item.last_updated).toLocaleString()
+      ])
+    ];
+    const csv = rows.map(row => row.map(escapeCell).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `feeding_inventory_${new Date().toISOString().split('T')[0]}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+    toast({ title: "Report downloaded", description: `Exported ${inventory.length} inventory items.` });
   };
 
   const handleProcurementSubmit = async (e: React.FormEvent) => {
@@ -184,372 +226,394 @@ export default function FeedingProgramManagement() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center p-12">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+      <div className="flex items-center justify-center p-8">
+        <Loader2 className="h-5 w-5 animate-spin text-[color:var(--sa-accent-text)]" strokeWidth={1.5} />
       </div>
     );
   }
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-500">
-      <div className="flex justify-between items-center bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
+    <div className="space-y-6">
+      <div className="flex flex-col gap-4 border-b border-[color:var(--sa-hairline)] pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">Feeding Program</h2>
-          <p className="text-muted-foreground text-lg">Manage school snacks, meals, and food inventory.</p>
+          <h2 className="sa-register-rule inline-block text-2xl font-medium text-[color:var(--sa-text)]">Feeding program</h2>
+          <p className="mt-2 text-sm text-[color:var(--sa-text-2)]">Manage school snacks, meals and food inventory.</p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" onClick={fetchData} className="rounded-xl">
-            <History className="h-4 w-4 mr-2" /> Refresh
+          <Button variant="outline" onClick={fetchData} className={outlineBtn}>
+            <History className="h-4 w-4" strokeWidth={1.5} /> Refresh
           </Button>
-          <Button className="rounded-xl shadow-lg shadow-primary/20 bg-primary hover:bg-primary/90">
-            <Plus className="h-4 w-4 mr-2" /> Log Daily Meal
+          <Button className={primaryBtn} onClick={() => setIsMealModalOpen(true)}>
+            <Plus className="h-4 w-4" strokeWidth={1.5} /> Log daily meal
           </Button>
         </div>
       </div>
 
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-        <TabsList className="bg-white dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 w-fit">
-          <TabsTrigger value="dashboard" className="px-4 py-2 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-white transition-all">
-            <BarChart3 className="h-4 w-4 mr-2" /> Overview
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+        <TabsList className={tabsListClass}>
+          <TabsTrigger value="dashboard" className={tabsTriggerClass}>
+            <BarChart3 className="mr-1.5 h-4 w-4" strokeWidth={1.5} /> Overview
           </TabsTrigger>
-          <TabsTrigger value="inventory" className="px-4 py-2 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-white transition-all">
-            <Package className="h-4 w-4 mr-2" /> Inventory
+          <TabsTrigger value="inventory" className={tabsTriggerClass}>
+            <Package className="mr-1.5 h-4 w-4" strokeWidth={1.5} /> Inventory
           </TabsTrigger>
-          <TabsTrigger value="deliveries" className="px-4 py-2 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-white transition-all">
-            <Truck className="h-4 w-4 mr-2" /> Deliveries
+          <TabsTrigger value="deliveries" className={tabsTriggerClass}>
+            <Truck className="mr-1.5 h-4 w-4" strokeWidth={1.5} /> Deliveries
           </TabsTrigger>
-          <TabsTrigger value="procurement" className="px-4 py-2 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-white transition-all">
-            <ShoppingCart className="h-4 w-4 mr-2" /> Procurement
+          <TabsTrigger value="procurement" className={tabsTriggerClass}>
+            <ShoppingCart className="mr-1.5 h-4 w-4" strokeWidth={1.5} /> Procurement
           </TabsTrigger>
-          <TabsTrigger value="meals" className="px-4 py-2 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-white transition-all">
-            <Utensils className="h-4 w-4 mr-2" /> Meals
+          <TabsTrigger value="meals" className={tabsTriggerClass}>
+            <Utensils className="mr-1.5 h-4 w-4" strokeWidth={1.5} /> Meals
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="dashboard" className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-             <Card className="border-none shadow-md bg-white dark:bg-slate-800 overflow-hidden">
-                <CardHeader className="pb-2">
-                   <CardDescription className="text-xs font-bold uppercase text-blue-500">Total Beneficiaries</CardDescription>
-                   <CardTitle className="text-3xl">{meals.reduce((acc, m) => acc + m.beneficiaries_count, 0)}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                   <p className="text-xs text-muted-foreground flex items-center gap-1">
-                      <TrendingUp className="h-3 w-3 text-emerald-500" />
-                      Across {meals.length} meal logs
-                   </p>
-                </CardContent>
-             </Card>
+        <TabsContent value="dashboard" className="mt-6 space-y-6">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+            <Card className={quietCard}>
+              <CardContent className="p-5">
+                <p className="text-xs font-medium text-[color:var(--sa-text-3)]">Total beneficiaries</p>
+                <p className="mt-2 text-3xl font-medium leading-none tabular-nums text-[color:var(--sa-text)]">
+                  {meals.reduce((acc, m) => acc + m.beneficiaries_count, 0)}
+                </p>
+                <p className="mt-3 flex items-center gap-1.5 text-xs text-[color:var(--sa-text-3)]">
+                  <TrendingUp className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  Across {meals.length} meal logs
+                </p>
+              </CardContent>
+            </Card>
 
-             <Card className="border-none shadow-md bg-white dark:bg-slate-800 overflow-hidden">
-                <CardHeader className="pb-2">
-                   <CardDescription className="text-xs font-bold uppercase text-orange-500">Items in Stock</CardDescription>
-                   <CardTitle className="text-3xl">{inventory.length}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                   <p className="text-xs text-muted-foreground">Across {inventory.filter(i => Number(i.quantity) < 10).length} low stock items</p>
-                </CardContent>
-             </Card>
+            <Card className={quietCard}>
+              <CardContent className="p-5">
+                <p className="text-xs font-medium text-[color:var(--sa-text-3)]">Items in stock</p>
+                <p className="mt-2 text-3xl font-medium leading-none tabular-nums text-[color:var(--sa-text)]">
+                  {inventory.length}
+                </p>
+                <p className="mt-3 text-xs text-[color:var(--sa-text-3)]">
+                  Across {inventory.filter(i => Number(i.quantity) < 10).length} low stock items
+                </p>
+              </CardContent>
+            </Card>
 
-             <Card className="border-none shadow-md bg-white dark:bg-slate-800 overflow-hidden">
-                <CardHeader className="pb-2">
-                   <CardDescription className="text-xs font-bold uppercase text-emerald-500">Recent Deliveries</CardDescription>
-                   <CardTitle className="text-3xl">{deliveries.filter(d => d.status === 'Received').length}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                   <p className="text-xs text-muted-foreground">Successful arrivals this term</p>
-                </CardContent>
-             </Card>
+            <Card className={quietCard}>
+              <CardContent className="p-5">
+                <p className="text-xs font-medium text-[color:var(--sa-text-3)]">Recent deliveries</p>
+                <p className="mt-2 text-3xl font-medium leading-none tabular-nums text-[color:var(--sa-text)]">
+                  {deliveries.filter(d => d.status === 'Received').length}
+                </p>
+                <p className="mt-3 text-xs text-[color:var(--sa-text-3)]">Successful arrivals this term</p>
+              </CardContent>
+            </Card>
 
-             <Card className="border-none shadow-md bg-white dark:bg-slate-800 overflow-hidden">
-                <CardHeader className="pb-2">
-                   <CardDescription className="text-xs font-bold uppercase text-purple-500">Pending Requests</CardDescription>
-                   <CardTitle className="text-3xl">{procurements.filter(p => p.status === 'Pending').length}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                   <p className="text-xs text-muted-foreground">Awaiting district approval</p>
-                </CardContent>
-             </Card>
+            <Card className={quietCard}>
+              <CardContent className="p-5">
+                <p className="text-xs font-medium text-[color:var(--sa-text-3)]">Pending requests</p>
+                <p className="mt-2 text-3xl font-medium leading-none tabular-nums text-[color:var(--sa-text)]">
+                  {procurements.filter(p => p.status === 'Pending').length}
+                </p>
+                <p className="mt-3 text-xs text-[color:var(--sa-text-3)]">Awaiting district approval</p>
+              </CardContent>
+            </Card>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-             <Card className="lg:col-span-2 border-none shadow-md">
-                <CardHeader>
-                   <CardTitle>Recent Meal Distribution</CardTitle>
-                   <CardDescription>Daily feeding activity at the school.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                   <div className="space-y-4">
-                      {meals.slice(0, 5).map((meal, idx) => (
-                         <div key={idx} className="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-900/50 rounded-xl border border-slate-100 dark:border-slate-800">
-                            <div className="flex items-center gap-3">
-                               <div className="p-2 bg-primary/10 rounded-lg text-primary">
-                                  <Utensils className="h-5 w-5" />
-                               </div>
-                               <div>
-                                  <p className="font-semibold text-sm">{meal.meal_type}</p>
-                                  <p className="text-xs text-muted-foreground">{new Date(meal.date).toLocaleDateString()}</p>
-                               </div>
-                            </div>
-                            <div className="text-right">
-                               <p className="text-sm font-bold">{meal.beneficiaries_count} Students</p>
-                               <p className="text-[10px] text-muted-foreground">Served successfully</p>
-                            </div>
-                         </div>
-                      ))}
-                      {meals.length === 0 && (
-                        <div className="text-center py-12 text-muted-foreground italic">No meals logged yet.</div>
-                      )}
-                   </div>
-                </CardContent>
-             </Card>
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+            <Card className={cn(quietCard, "lg:col-span-2")}>
+              <CardHeader className="border-b border-[color:var(--sa-hairline)] pb-4">
+                <CardTitle className="text-base font-medium text-[color:var(--sa-text)]">Recent meal distribution</CardTitle>
+                <CardDescription className={caption}>Daily feeding activity at the school.</CardDescription>
+              </CardHeader>
+              <CardContent className="pt-5">
+                <div>
+                  {meals.slice(0, 5).map((meal, idx) => (
+                    <div
+                      key={idx}
+                      className="flex items-center justify-between gap-4 border-b border-[color:var(--sa-hairline)] py-3 last:border-0 last:pb-0"
+                    >
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <Utensils className="h-4 w-4 shrink-0 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium text-[color:var(--sa-text)]">{meal.meal_type}</p>
+                          <p className="text-xs tabular-nums text-[color:var(--sa-text-3)]">{new Date(meal.date).toLocaleDateString()}</p>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-sm font-medium tabular-nums text-[color:var(--sa-text)]">{meal.beneficiaries_count} students</p>
+                        <p className={caption}>Served successfully</p>
+                      </div>
+                    </div>
+                  ))}
+                  {meals.length === 0 && (
+                    <div className="py-8 text-center text-sm text-[color:var(--sa-text-3)]">No meals logged yet</div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
 
-             <Card className="border-none shadow-md">
-                <CardHeader>
-                   <CardTitle>Low Stock Alerts</CardTitle>
-                   <CardDescription>Items needing replenishment.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <div className="space-y-4">
-                      {inventory.filter(i => Number(i.quantity) < 20).map((item, idx) => (
-                         <div key={idx} className="flex items-center gap-3 p-3 bg-rose-50/50 dark:bg-rose-950/20 border border-rose-100 dark:border-rose-900 rounded-xl">
-                            <div className="p-2 bg-rose-100 dark:bg-rose-900 rounded-lg text-rose-600 dark:text-rose-400">
-                               <AlertCircle className="h-5 w-5" />
-                            </div>
-                            <div>
-                               <p className="font-semibold text-sm">{item.item_name}</p>
-                               <p className="text-xs text-rose-600 font-bold">{item.quantity} {item.unit} remaining</p>
-                            </div>
-                         </div>
-                      ))}
-                      {inventory.filter(i => Number(i.quantity) < 20).length === 0 && (
-                        <div className="text-center py-8 text-muted-foreground italic">All stock levels healthy.</div>
+            <Card className={quietCard}>
+              <CardHeader className="border-b border-[color:var(--sa-hairline)] pb-4">
+                <CardTitle className="text-base font-medium text-[color:var(--sa-text)]">Low stock alerts</CardTitle>
+                <CardDescription className={caption}>Items needing replenishment.</CardDescription>
+              </CardHeader>
+              <CardContent className="pt-5">
+                <div>
+                  {inventory.filter(i => Number(i.quantity) < 20).map((item, idx) => (
+                    <div
+                      key={idx}
+                      className="flex items-center gap-2.5 border-b border-[color:var(--sa-hairline)] py-3 last:border-0 last:pb-0"
+                    >
+                      <AlertCircle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" strokeWidth={1.5} />
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-[color:var(--sa-text)]">{item.item_name}</p>
+                        <p className="text-xs tabular-nums text-amber-600 dark:text-amber-400">
+                          {item.quantity} {item.unit} remaining
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                  {inventory.filter(i => Number(i.quantity) < 20).length === 0 && (
+                    <div className="py-8 text-center text-sm text-[color:var(--sa-text-3)]">All stock levels healthy</div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="inventory" className="mt-6 space-y-4">
+          <Card className={cn(quietCard, "overflow-hidden")}>
+            <CardHeader className="flex flex-row items-center justify-between gap-4 border-b border-[color:var(--sa-hairline)] pb-4">
+              <div>
+                <CardTitle className="text-base font-medium text-[color:var(--sa-text)]">Current inventory</CardTitle>
+                <CardDescription className={caption}>Stock levels for feeding program supplies.</CardDescription>
+              </div>
+              <Button variant="outline" size="sm" className={smallOutlineBtn} onClick={handleDownloadInventoryReport}>
+                <Download className="h-4 w-4" strokeWidth={1.5} /> Report
+              </Button>
+            </CardHeader>
+            <CardContent className="p-0">
+              <Table>
+                <TableHeader>
+                  <TableRow className="border-[color:var(--sa-hairline)] hover:bg-transparent">
+                    <TableHead className={th}>Item name</TableHead>
+                    <TableHead className={cn(th, "text-right")}>In stock</TableHead>
+                    <TableHead className={th}>Unit</TableHead>
+                    <TableHead className={th}>Status</TableHead>
+                    <TableHead className={th}>Last updated</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {inventory.map((item, idx) => (
+                    <TableRow key={idx} className="border-[color:var(--sa-hairline)] hover:bg-[color:var(--sa-raised)] sa-ease">
+                      <TableCell className={cn(td, "font-medium text-[color:var(--sa-text)]")}>{item.item_name}</TableCell>
+                      <TableCell className={cn(td, "text-right tabular-nums text-[color:var(--sa-text)]")}>{item.quantity}</TableCell>
+                      <TableCell className={cn(td, "text-[color:var(--sa-text-2)]")}>{item.unit}</TableCell>
+                      <TableCell className={td}>
+                        <span className={statusText}>
+                          <span className={cn(
+                            "h-1.5 w-1.5 rounded-full",
+                            Number(item.quantity) < 20 ? "bg-amber-500" : "bg-[color:var(--sa-positive)]"
+                          )} />
+                          {Number(item.quantity) < 20 ? 'Low stock' : 'Healthy'}
+                        </span>
+                      </TableCell>
+                      <TableCell className={cn(td, "text-xs tabular-nums text-[color:var(--sa-text-3)]")}>
+                        {new Date(item.last_updated).toLocaleString()}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="deliveries" className="mt-6 space-y-4">
+          {/* Implement Deliveries List */}
+          <Card className={quietCard}>
+            <CardHeader className="border-b border-[color:var(--sa-hairline)] pb-4">
+              <CardTitle className="text-base font-medium text-[color:var(--sa-text)]">Supply deliveries</CardTitle>
+              <CardDescription className={caption}>Track food shipments arriving at your school.</CardDescription>
+            </CardHeader>
+            <CardContent className="pt-2">
+              <div>
+                {deliveries.map((delivery, idx) => (
+                  <div
+                    key={idx}
+                    className="flex flex-col gap-3 border-b border-[color:var(--sa-hairline)] py-4 last:border-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <div className="flex items-center gap-3">
+                      <Truck
+                        className={cn(
+                          "h-4 w-4 shrink-0",
+                          delivery.status === 'Received' ? "text-[color:var(--sa-positive)]" : "text-[color:var(--sa-text-3)]"
+                        )}
+                        strokeWidth={1.5}
+                      />
+                      <div>
+                        <h4 className="text-sm font-medium text-[color:var(--sa-text)]">{delivery.item_name}</h4>
+                        <p className="mt-0.5 flex items-center gap-1.5 text-xs tabular-nums text-[color:var(--sa-text-3)]">
+                          <Clock className="h-3.5 w-3.5" strokeWidth={1.5} />
+                          Exp. arrival: {new Date(delivery.delivery_date).toLocaleDateString()}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3 sm:flex-col sm:items-end sm:gap-2">
+                      <span className={statusText}>
+                        <span className={cn(
+                          "h-1.5 w-1.5 rounded-full",
+                          delivery.status === 'Received' ? "bg-[color:var(--sa-positive)]" :
+                          delivery.status === 'Dispatched' ? "bg-[color:var(--sa-accent)]" : "bg-amber-500"
+                        )} />
+                        {delivery.status}
+                      </span>
+                      <p className="text-sm font-medium tabular-nums text-[color:var(--sa-text)]">{delivery.quantity} {delivery.unit}</p>
+                      {delivery.status !== 'Received' && (
+                        <Button size="sm" variant="outline" className={smallOutlineBtn} onClick={async () => {
+                          try {
+                            const result = await syncFetch(`/api/school/feeding-program/deliveries/${delivery.id}/receive`, {
+                              method: 'POST',
+                              headers: { 'Authorization': `Bearer ${(await supabase.auth.getSession()).data.session?.access_token}` }
+                            });
+                            if (result.offline) {
+                              toast({ title: "Offline Mode", description: "Delivery receipt queued for sync." });
+                            } else {
+                              toast({ title: "Success", description: "Delivery received." });
+                            }
+                            fetchData();
+                          } catch (e) { console.error(e); }
+                        }}>Confirm receipt</Button>
                       )}
                     </div>
+                  </div>
+                ))}
+                {deliveries.length === 0 && (
+                  <div className="flex flex-col items-center justify-center gap-2 py-12 text-center">
+                    <Truck className="h-4 w-4 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
+                    <p className="text-sm text-[color:var(--sa-text-3)]">No recent deliveries recorded</p>
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="procurement" className="mt-6 space-y-4">
+          <div className="flex items-center justify-between gap-4">
+            <h3 className="text-sm font-medium text-[color:var(--sa-text-2)]">Supply requests</h3>
+            <Button size="sm" className={smallPrimaryBtn} onClick={() => setIsProcurementModalOpen(true)}>
+              <Plus className="h-4 w-4" strokeWidth={1.5} /> Request supplies
+            </Button>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {procurements.map((proc, idx) => (
+              <Card key={idx} className={quietCard}>
+                <CardHeader className="flex flex-row items-center justify-between gap-4 pb-2">
+                  <CardTitle className="text-base font-medium text-[color:var(--sa-text)]">{proc.item_name}</CardTitle>
+                  <span className={statusText}>
+                    <span className={cn(
+                      "h-1.5 w-1.5 rounded-full",
+                      proc.status === 'Approved' ? "bg-[color:var(--sa-positive)]" :
+                      proc.status === 'Pending' ? "bg-amber-500" : "bg-[color:var(--sa-negative)]"
+                    )} />
+                    {proc.status}
+                  </span>
+                </CardHeader>
+                <CardContent className="pt-2">
+                  <div className="mb-2 flex justify-between gap-4 text-sm">
+                    <span className="text-[color:var(--sa-text-3)]">Quantity</span>
+                    <span className="font-medium tabular-nums text-[color:var(--sa-text)]">{proc.quantity} {proc.unit}</span>
+                  </div>
+                  <div className="mb-4 flex justify-between gap-4 text-sm">
+                    <span className="text-[color:var(--sa-text-3)]">Est. cost</span>
+                    <span className="font-medium tabular-nums text-[color:var(--sa-text)]">ZK {proc.estimated_cost}</span>
+                  </div>
+                  <div className="flex items-center justify-between gap-4 border-t border-[color:var(--sa-hairline)] pt-3">
+                    <span className={cn(caption, "tabular-nums")}>Requested {new Date(proc.created_at).toLocaleDateString()}</span>
+                    <Button variant="ghost" size="sm" className="h-8 px-2 text-xs font-medium text-[color:var(--sa-accent-text)] shadow-none hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-accent-text)] sa-ease" onClick={() => setSelectedProcurement(proc)}>
+                      Details <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    </Button>
+                  </div>
                 </CardContent>
-             </Card>
+              </Card>
+            ))}
           </div>
         </TabsContent>
 
-        <TabsContent value="inventory" className="space-y-4">
-           <Card className="border-none shadow-md">
-              <CardHeader className="flex flex-row items-center justify-between">
-                <div>
-                   <CardTitle>Current Inventory</CardTitle>
-                   <CardDescription>Stock levels for feeding program supplies.</CardDescription>
-                </div>
-                <Button variant="outline" size="sm"><Download className="h-4 w-4 mr-2" /> Report</Button>
-              </CardHeader>
-              <CardContent>
-                 <div className="rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
-                    <table className="w-full text-sm">
-                       <thead className="bg-slate-50 dark:bg-slate-900">
-                          <tr>
-                             <th className="text-left p-4 font-bold">Item Name</th>
-                             <th className="text-left p-4 font-bold">In Stock</th>
-                             <th className="text-left p-4 font-bold">Unit</th>
-                             <th className="text-left p-4 font-bold">Status</th>
-                             <th className="text-left p-4 font-bold">Last Updated</th>
-                          </tr>
-                       </thead>
-                       <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                          {inventory.map((item, idx) => (
-                             <tr key={idx} className="hover:bg-slate-50 dark:hover:bg-slate-900/50 transition-colors">
-                                <td className="p-4 font-medium">{item.item_name}</td>
-                                <td className="p-4 font-bold">{item.quantity}</td>
-                                <td className="p-4">{item.unit}</td>
-                                <td className="p-4">
-                                   <Badge className={Number(item.quantity) < 20 ? 'bg-amber-500' : 'bg-emerald-500'}>
-                                      {Number(item.quantity) < 20 ? 'Low Stock' : 'Healthy'}
-                                   </Badge>
-                                </td>
-                                <td className="p-4 text-xs text-muted-foreground">{new Date(item.last_updated).toLocaleString()}</td>
-                             </tr>
-                          ))}
-                       </tbody>
-                    </table>
-                 </div>
-              </CardContent>
-           </Card>
-        </TabsContent>
-
-        <TabsContent value="deliveries" className="space-y-4">
-           {/* Implement Deliveries List */}
-           <Card className="border-none shadow-md">
-              <CardHeader>
-                 <CardTitle>Supply Deliveries</CardTitle>
-                 <CardDescription>Track food shipments arriving at your school.</CardDescription>
-              </CardHeader>
-              <CardContent>
-                 <div className="space-y-4">
-                    {deliveries.map((delivery, idx) => (
-                       <div key={idx} className="p-4 bg-white dark:bg-slate-800 border rounded-2xl flex items-center justify-between shadow-sm hover:shadow-md transition-shadow">
-                          <div className="flex gap-4 items-center">
-                             <div className={cn(
-                               "p-3 rounded-2xl",
-                               delivery.status === 'Received' ? "bg-emerald-100 text-emerald-600" : "bg-blue-100 text-blue-600"
-                             )}>
-                                <Truck className="h-6 w-6" />
-                             </div>
-                             <div>
-                                <h4 className="font-bold text-lg">{delivery.item_name}</h4>
-                                <p className="text-sm text-muted-foreground flex items-center gap-2">
-                                   <Clock className="h-3 w-3" />
-                                   Exp. Arrival: {new Date(delivery.delivery_date).toLocaleDateString()}
-                                </p>
-                             </div>
-                          </div>
-                          <div className="flex flex-col items-end gap-2">
-                             <Badge className={
-                                delivery.status === 'Received' ? 'bg-emerald-500' : 
-                                delivery.status === 'Dispatched' ? 'bg-blue-500' : 'bg-amber-500'
-                             }>
-                                {delivery.status}
-                             </Badge>
-                             <p className="text-sm font-bold">{delivery.quantity} {delivery.unit}</p>
-                             {delivery.status !== 'Received' && (
-                                <Button size="sm" variant="outline" className="h-8 text-[10px] font-bold uppercase tracking-wider" onClick={async () => {
-                                   try {
-                                      const result = await syncFetch(`/api/school/feeding-program/deliveries/${delivery.id}/receive`, {
-                                         method: 'POST',
-                                         headers: { 'Authorization': `Bearer ${(await supabase.auth.getSession()).data.session?.access_token}` }
-                                      });
-                                      if (result.offline) {
-                                         toast({ title: "Offline Mode", description: "Delivery receipt queued for sync." });
-                                      } else {
-                                         toast({ title: "Success", description: "Delivery received." });
-                                      }
-                                      fetchData();
-                                   } catch (e) { console.error(e); }
-                                }}>Confirm Receipt</Button>
-                             )}
-                          </div>
-                       </div>
-                    ))}
-                    {deliveries.length === 0 && (
-                       <div className="text-center py-20 bg-slate-50 dark:bg-slate-900/50 rounded-2xl border-2 border-dashed">
-                          <Truck className="h-12 w-12 text-slate-300 mx-auto mb-4" />
-                          <p className="text-muted-foreground">No recent deliveries recorded.</p>
-                       </div>
-                    )}
-                 </div>
-              </CardContent>
-           </Card>
-        </TabsContent>
-
-        <TabsContent value="procurement" className="space-y-4">
-           <div className="flex justify-between items-center mb-4">
-              <h3 className="text-lg font-bold">Supply Requests</h3>
-              <Button size="sm" className="shadow-lg shadow-primary/20" onClick={() => setIsProcurementModalOpen(true)}>
-                 <Plus className="h-4 w-4 mr-2" /> Request Supplies
+        <TabsContent value="meals" className="mt-6 space-y-4">
+          <Card className={cn(quietCard, "overflow-hidden")}>
+            <CardHeader className="flex flex-row items-center justify-between gap-4 border-b border-[color:var(--sa-hairline)] pb-4">
+              <div>
+                <CardTitle className="text-base font-medium text-[color:var(--sa-text)]">Daily meal records</CardTitle>
+                <CardDescription className={caption}>Historical log of student meal distribution.</CardDescription>
+              </div>
+              <Button size="sm" className={smallPrimaryBtn} onClick={() => setIsMealModalOpen(true)}>
+                <Plus className="h-4 w-4" strokeWidth={1.5} /> New entry
               </Button>
-           </div>
-           
-           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {procurements.map((proc, idx) => (
-                 <Card key={idx} className="border-none shadow-md overflow-hidden group">
-                    <CardHeader className="pb-2 flex flex-row items-center justify-between">
-                       <CardTitle className="text-base">{proc.item_name}</CardTitle>
-                       <Badge className={
-                          proc.status === 'Approved' ? 'bg-emerald-500' : 
-                          proc.status === 'Pending' ? 'bg-amber-500' : 'bg-rose-500'
-                       }>
-                          {proc.status}
-                       </Badge>
-                    </CardHeader>
-                    <CardContent className="pt-2">
-                       <div className="flex justify-between text-sm mb-4">
-                          <span className="text-muted-foreground">Quantity:</span>
-                          <span className="font-bold">{proc.quantity} {proc.unit}</span>
-                       </div>
-                       <div className="flex justify-between text-sm mb-4">
-                          <span className="text-muted-foreground">Est. Cost:</span>
-                          <span className="font-bold text-emerald-600">ZK {proc.estimated_cost}</span>
-                       </div>
-                       <div className="pt-4 border-t flex items-center justify-between">
-                          <span className="text-[10px] text-muted-foreground italic">Requested {new Date(proc.created_at).toLocaleDateString()}</span>
-                          <Button variant="ghost" size="sm" className="h-7 text-[10px] uppercase font-bold tracking-widest text-primary hover:bg-primary/5">Details <ArrowRight className="h-3 w-3 ml-1" /></Button>
-                       </div>
-                    </CardContent>
-                 </Card>
-              ))}
-           </div>
-        </TabsContent>
-
-        <TabsContent value="meals" className="space-y-4">
-           <Card className="border-none shadow-md">
-              <CardHeader className="flex flex-row items-center justify-between">
-                 <div>
-                    <CardTitle>Daily Meal Records</CardTitle>
-                    <CardDescription>Historical log of student meal distribution.</CardDescription>
-                 </div>
-                 <Button size="sm" onClick={() => setIsMealModalOpen(true)}>
-                    <Plus className="h-4 w-4 mr-2" /> New Entry
-                 </Button>
-              </CardHeader>
-              <CardContent>
-                 <div className="rounded-xl border overflow-hidden">
-                    <table className="w-full text-sm">
-                       <thead className="bg-slate-50 dark:bg-slate-900 border-b">
-                          <tr>
-                             <th className="text-left p-4">Date</th>
-                             <th className="text-left p-4">Meal Type</th>
-                             <th className="text-left p-4">Beneficiaries</th>
-                             <th className="text-left p-4">Items Used</th>
-                             <th className="text-left p-4">Recorded By</th>
-                          </tr>
-                       </thead>
-                       <tbody className="divide-y">
-                          {meals.map((meal, idx) => (
-                             <tr key={idx} className="hover:bg-slate-50 transition-colors">
-                                <td className="p-4">{new Date(meal.date).toLocaleDateString()}</td>
-                                <td className="p-4">
-                                   <Badge variant="outline">{meal.meal_type}</Badge>
-                                </td>
-                                <td className="p-4 font-bold text-lg">{meal.beneficiaries_count}</td>
-                                <td className="p-4 text-xs max-w-xs truncate">
-                                   {Object.entries(meal.items_used || {}).map(([item, qty]) => `${item}: ${qty}`).join(', ')}
-                                </td>
-                                <td className="p-4 text-slate-500 font-medium">Teacher #{meal.recorded_by?.slice(0, 4)}</td>
-                             </tr>
-                          ))}
-                       </tbody>
-                    </table>
-                 </div>
-              </CardContent>
-           </Card>
+            </CardHeader>
+            <CardContent className="p-0">
+              <Table>
+                <TableHeader>
+                  <TableRow className="border-[color:var(--sa-hairline)] hover:bg-transparent">
+                    <TableHead className={th}>Date</TableHead>
+                    <TableHead className={th}>Meal type</TableHead>
+                    <TableHead className={cn(th, "text-right")}>Beneficiaries</TableHead>
+                    <TableHead className={th}>Items used</TableHead>
+                    <TableHead className={th}>Recorded by</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {meals.map((meal, idx) => (
+                    <TableRow key={idx} className="border-[color:var(--sa-hairline)] hover:bg-[color:var(--sa-raised)] sa-ease">
+                      <TableCell className={cn(td, "tabular-nums text-[color:var(--sa-text-2)]")}>{new Date(meal.date).toLocaleDateString()}</TableCell>
+                      <TableCell className={td}>
+                        <span className="inline-flex items-center rounded-md border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] px-2 py-0.5 text-xs text-[color:var(--sa-text-2)]">
+                          {meal.meal_type}
+                        </span>
+                      </TableCell>
+                      <TableCell className={cn(td, "text-right font-medium tabular-nums text-[color:var(--sa-text)]")}>{meal.beneficiaries_count}</TableCell>
+                      <TableCell className={cn(td, "max-w-xs truncate text-xs text-[color:var(--sa-text-2)]")}>
+                        {Object.entries(meal.items_used || {}).map(([item, qty]) => `${item}: ${qty}`).join(', ')}
+                      </TableCell>
+                      <TableCell className={cn(td, "text-xs tabular-nums text-[color:var(--sa-text-3)]")}>Teacher #{meal.recorded_by?.slice(0, 4)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
         </TabsContent>
       </Tabs>
 
       {/* Procurement Modal */}
       <Dialog open={isProcurementModalOpen} onOpenChange={setIsProcurementModalOpen}>
-        <DialogContent className="sm:max-w-[425px]">
+        <DialogContent className={cn("sm:max-w-[425px]", quietDialog)}>
           <DialogHeader>
-            <DialogTitle>Request Supplies</DialogTitle>
-            <DialogDescription>Submit a new procurement request for feeding program supplies.</DialogDescription>
+            <DialogTitle className="text-lg font-medium text-[color:var(--sa-text)]">Request supplies</DialogTitle>
+            <DialogDescription className="text-sm text-[color:var(--sa-text-2)]">Submit a new procurement request for feeding program supplies.</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleProcurementSubmit} className="space-y-4 pt-4">
             <div className="space-y-2">
-              <label className="text-sm font-medium">Item Name</label>
-              <Input placeholder="e.g. Maize, Beans, Cooking Oil" value={procForm.itemName} onChange={e => setProcForm({...procForm, itemName: e.target.value})} required />
+              <label className={fieldLabel}>Item name</label>
+              <Input placeholder="e.g. Maize, beans, cooking oil" value={procForm.itemName} onChange={e => setProcForm({...procForm, itemName: e.target.value})} required />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <label className="text-sm font-medium">Quantity</label>
+                <label className={fieldLabel}>Quantity</label>
                 <Input type="number" min="1" step="0.01" placeholder="e.g. 50" value={procForm.quantity} onChange={e => setProcForm({...procForm, quantity: e.target.value})} required />
               </div>
               <div className="space-y-2">
-                <label className="text-sm font-medium">Unit</label>
-                <Input placeholder="e.g. bags, kg, liters" value={procForm.unit} onChange={e => setProcForm({...procForm, unit: e.target.value})} required />
+                <label className={fieldLabel}>Unit</label>
+                <Input placeholder="e.g. bags, kg, litres" value={procForm.unit} onChange={e => setProcForm({...procForm, unit: e.target.value})} required />
               </div>
             </div>
             <div className="space-y-2">
-              <label className="text-sm font-medium">Estimated Cost (ZK)</label>
+              <label className={fieldLabel}>Estimated cost (ZK)</label>
               <Input type="number" min="0" step="0.01" placeholder="e.g. 1500" value={procForm.estimatedCost} onChange={e => setProcForm({...procForm, estimatedCost: e.target.value})} required />
             </div>
             <DialogFooter className="pt-4">
-              <Button type="button" variant="outline" onClick={() => setIsProcurementModalOpen(false)}>Cancel</Button>
-              <SubmitButton loading={isFormSubmitting} loadingText="Submitting...">Submit Request</SubmitButton>
+              <Button type="button" variant="outline" className={outlineBtn} onClick={() => setIsProcurementModalOpen(false)}>Cancel</Button>
+              <SubmitButton loading={isFormSubmitting} loadingText="Submitting..." className={primaryBtn}>Submit request</SubmitButton>
             </DialogFooter>
           </form>
         </DialogContent>
@@ -557,15 +621,15 @@ export default function FeedingProgramManagement() {
 
       {/* Meal Entry Modal */}
       <Dialog open={isMealModalOpen} onOpenChange={setIsMealModalOpen}>
-        <DialogContent className="sm:max-w-[425px]">
+        <DialogContent className={cn("sm:max-w-[425px]", quietDialog)}>
           <DialogHeader>
-            <DialogTitle>Log Daily Meal</DialogTitle>
-            <DialogDescription>Record a meal distribution and the stock items used.</DialogDescription>
+            <DialogTitle className="text-lg font-medium text-[color:var(--sa-text)]">Log daily meal</DialogTitle>
+            <DialogDescription className="text-sm text-[color:var(--sa-text-2)]">Record a meal distribution and the stock items used.</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleMealSubmit} className="space-y-4 pt-4">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <label className="text-sm font-medium">Meal Type</label>
+                <label className={fieldLabel}>Meal type</label>
                 <Select value={mealForm.mealType} onValueChange={v => setMealForm({...mealForm, mealType: v})}>
                   <SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
                   <SelectContent>
@@ -577,20 +641,73 @@ export default function FeedingProgramManagement() {
                 </Select>
               </div>
               <div className="space-y-2">
-                <label className="text-sm font-medium">Beneficiaries</label>
+                <label className={fieldLabel}>Beneficiaries</label>
                 <Input type="number" min="1" placeholder="Number of students" value={mealForm.beneficiaries} onChange={e => setMealForm({...mealForm, beneficiaries: e.target.value})} required />
               </div>
             </div>
             <div className="space-y-2">
-              <label className="text-sm font-medium">Items Used</label>
+              <label className={fieldLabel}>Items used</label>
               <Input placeholder="e.g. Maize: 5kg, Beans: 1kg" value={mealForm.itemsUsed} onChange={e => setMealForm({...mealForm, itemsUsed: e.target.value})} required />
-              <p className="text-[10px] text-muted-foreground">Format: ItemName: Quantity, ItemName: Quantity</p>
+              <p className={caption}>Format: ItemName: Quantity, ItemName: Quantity</p>
             </div>
             <DialogFooter className="pt-4">
-              <Button type="button" variant="outline" onClick={() => setIsMealModalOpen(false)}>Cancel</Button>
-              <SubmitButton loading={isFormSubmitting} loadingText="Saving...">Save Record</SubmitButton>
+              <Button type="button" variant="outline" className={outlineBtn} onClick={() => setIsMealModalOpen(false)}>Cancel</Button>
+              <SubmitButton loading={isFormSubmitting} loadingText="Saving..." className={primaryBtn}>Save record</SubmitButton>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Procurement Details Modal */}
+      <Dialog open={!!selectedProcurement} onOpenChange={(open) => !open && setSelectedProcurement(null)}>
+        <DialogContent className={cn("sm:max-w-[425px]", quietDialog)}>
+          <DialogHeader>
+            <DialogTitle className="text-lg font-medium text-[color:var(--sa-text)]">
+              {selectedProcurement?.item_name || 'Supply request'}
+            </DialogTitle>
+            <DialogDescription className="text-sm text-[color:var(--sa-text-2)]">
+              Procurement request details
+            </DialogDescription>
+          </DialogHeader>
+          {selectedProcurement && (
+            <div className="space-y-1 pt-2">
+              <div className="flex justify-between gap-4 border-b border-[color:var(--sa-hairline)] py-2.5 text-sm">
+                <span className="text-[color:var(--sa-text-3)]">Status</span>
+                <span className="font-medium text-[color:var(--sa-text)]">{selectedProcurement.status}</span>
+              </div>
+              <div className="flex justify-between gap-4 border-b border-[color:var(--sa-hairline)] py-2.5 text-sm">
+                <span className="text-[color:var(--sa-text-3)]">Quantity</span>
+                <span className="font-medium tabular-nums text-[color:var(--sa-text)]">
+                  {selectedProcurement.quantity} {selectedProcurement.unit}
+                </span>
+              </div>
+              <div className="flex justify-between gap-4 border-b border-[color:var(--sa-hairline)] py-2.5 text-sm">
+                <span className="text-[color:var(--sa-text-3)]">Estimated cost</span>
+                <span className="font-medium tabular-nums text-[color:var(--sa-text)]">ZK {selectedProcurement.estimated_cost}</span>
+              </div>
+              <div className="flex justify-between gap-4 border-b border-[color:var(--sa-hairline)] py-2.5 text-sm">
+                <span className="text-[color:var(--sa-text-3)]">Requested</span>
+                <span className="tabular-nums text-[color:var(--sa-text)]">
+                  {new Date(selectedProcurement.created_at).toLocaleString()}
+                </span>
+              </div>
+              {selectedProcurement.approved_by && (
+                <div className="flex justify-between gap-4 border-b border-[color:var(--sa-hairline)] py-2.5 text-sm">
+                  <span className="text-[color:var(--sa-text-3)]">Approved by</span>
+                  <span className="text-[color:var(--sa-text)]">{selectedProcurement.approved_by}</span>
+                </div>
+              )}
+              {selectedProcurement.notes && (
+                <div className="py-2.5 text-sm">
+                  <p className="text-[color:var(--sa-text-3)]">Notes</p>
+                  <p className="mt-1 text-[color:var(--sa-text-2)]">{selectedProcurement.notes}</p>
+                </div>
+              )}
+            </div>
+          )}
+          <DialogFooter className="pt-4">
+            <Button type="button" variant="outline" className={outlineBtn} onClick={() => setSelectedProcurement(null)}>Close</Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

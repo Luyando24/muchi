@@ -170,12 +170,12 @@ export default function ReportCardPreview({ studentId, term, examType, academicY
       window.URL.revokeObjectURL(blobUrl);
 
       toast({
-        title: "PDF Downloaded ⚡",
+        title: "PDF downloaded",
         description: "Pre-compiled vector PDF downloaded directly from server.",
       });
     } catch (err: any) {
       toast({
-        title: "Download Failed",
+        title: "Download failed",
         description: err.message || "Failed to download pre-built PDF.",
         variant: "destructive",
       });
@@ -185,11 +185,11 @@ export default function ReportCardPreview({ studentId, term, examType, academicY
   };
 
   if (loading) {
-    return <div className="flex justify-center p-8"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <div className="flex justify-center p-8"><Loader2 className="h-5 w-5 animate-spin text-[color:var(--sa-accent-text)]" strokeWidth={1.5} /></div>;
   }
 
   if (error) {
-    return <div className="text-red-500 p-4">Error: {error}</div>;
+    return <div className="p-4 text-sm text-[color:var(--sa-negative)]">Error: {error}</div>;
   }
 
   if (!data) return null;
@@ -199,15 +199,15 @@ export default function ReportCardPreview({ studentId, term, examType, academicY
       {/* On-Screen Version */}
       <div className="print:hidden space-y-4">
         {/* Test Type Selector Toolbar */}
-        <div className="flex flex-wrap justify-between items-center gap-3 p-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] p-3">
           <div className="flex items-center gap-2">
-            <span className="text-xs font-bold text-slate-700 dark:text-slate-300">Test Type to Display:</span>
+            <span className="text-xs font-medium text-[color:var(--sa-text-3)]">Test type to display</span>
             <Select value={selectedTestType} onValueChange={setSelectedTestType}>
-              <SelectTrigger className="h-8 w-56 text-xs bg-white dark:bg-slate-800">
-                <SelectValue placeholder="All Tests (Combined)" />
+              <SelectTrigger className="h-8 w-56 border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] text-xs">
+                <SelectValue placeholder="All tests (combined)" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all" className="text-xs font-semibold">All Tests (Combined / Term)</SelectItem>
+                <SelectItem value="all" className="text-xs font-medium">All tests (combined / term)</SelectItem>
                 {schoolTestTypes.map((t: string) => (
                   <SelectItem key={t} value={t} className="text-xs">{t}</SelectItem>
                 ))}
@@ -220,10 +220,10 @@ export default function ReportCardPreview({ studentId, term, examType, academicY
               variant="default"
               size="sm"
               onClick={handlePrint}
-              className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-sm flex items-center gap-1.5"
+              className="h-8 gap-1.5 bg-[color:var(--sa-accent)] text-xs font-medium text-white shadow-none hover:bg-[color:var(--sa-accent)]/90 sa-ease"
             >
-              <Printer className="h-3.5 w-3.5" />
-              Print Report Card
+              <Printer className="h-4 w-4" strokeWidth={1.5} />
+              Print report card
             </Button>
           </div>
         </div>
@@ -238,7 +238,7 @@ export default function ReportCardPreview({ studentId, term, examType, academicY
         />
 
         {/* Export & Print Controls */}
-        <div className="flex flex-wrap justify-between items-center gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[color:var(--sa-hairline)] pt-4">
           {/* Background Pre-built Class PDF Status / Download */}
           <div className="flex items-center gap-2">
             {isPdfReady ? (
@@ -247,19 +247,19 @@ export default function ReportCardPreview({ studentId, term, examType, academicY
                 size="sm"
                 onClick={handleDownloadPdf}
                 disabled={isDownloading}
-                className="text-emerald-700 border-emerald-300 hover:bg-emerald-50 dark:text-emerald-400 dark:border-emerald-800 dark:hover:bg-emerald-950/50 font-bold text-xs shadow-sm flex items-center gap-1.5"
+                className="h-8 gap-1.5 border-[color:var(--sa-hairline)] text-xs font-medium text-[color:var(--sa-positive)] shadow-none hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-positive)] sa-ease"
               >
                 {isDownloading ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
                 ) : (
-                  <Download className="h-3.5 w-3.5" />
+                  <Download className="h-4 w-4" strokeWidth={1.5} />
                 )}
-                Download Class PDF (Pre-built) ⚡
+                Download pre-built class PDF
               </Button>
             ) : (
-              <div className="flex items-center gap-2 px-3 py-1.5 bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 border border-purple-200 dark:border-purple-800 rounded-lg text-xs font-semibold">
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-purple-600 shrink-0" />
-                <span>Pre-built PDF compiling in background…</span>
+              <div className="flex items-center gap-2 rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] px-3 py-1.5 text-xs text-[color:var(--sa-text-2)]">
+                <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
+                <span>Pre-built PDF compiling in background</span>
               </div>
             )}
           </div>
@@ -270,10 +270,10 @@ export default function ReportCardPreview({ studentId, term, examType, academicY
               variant="default"
               size="sm"
               onClick={handlePrint}
-              className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-sm flex items-center gap-1.5"
+              className="h-8 gap-1.5 bg-[color:var(--sa-accent)] text-xs font-medium text-white shadow-none hover:bg-[color:var(--sa-accent)]/90 sa-ease"
             >
-              <Printer className="h-3.5 w-3.5" />
-              Print Report Card
+              <Printer className="h-4 w-4" strokeWidth={1.5} />
+              Print report card
             </Button>
           </div>
         </div>

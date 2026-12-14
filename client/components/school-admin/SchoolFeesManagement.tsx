@@ -12,6 +12,12 @@ import { syncFetch } from '@/lib/syncService';
 import { Loader2, Plus, Receipt, FileText } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 
+const quietCard = "rounded-xl border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-none";
+const fieldLabel = "text-sm font-normal text-[color:var(--sa-text-2)]";
+const quietDialog = "border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-[0_8px_24px_rgba(0,0,0,0.08)]";
+const nativeSelect = "flex h-9 w-full rounded-md border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] px-3 py-2 text-sm text-[color:var(--sa-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
+const quietTh = "h-10 text-xs font-medium text-[color:var(--sa-text-3)]";
+
 export default function SchoolFeesManagement() {
   const [activeTab, setActiveTab] = useState('invoices');
   const [feeStructures, setFeeStructures] = useState<any[]>([]);
@@ -128,57 +134,83 @@ export default function SchoolFeesManagement() {
   };
 
   if (loading) {
-    return <div className="flex h-64 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>;
+    return (
+      <div className="flex h-64 items-center justify-center">
+        <Loader2 className="h-5 w-5 animate-spin text-[color:var(--sa-accent-text)]" strokeWidth={1.5} />
+      </div>
+    );
   }
 
   return (
     <div className="space-y-6">
+      <div className="flex flex-col gap-4 border-b border-[color:var(--sa-hairline)] pb-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="sa-register-rule inline-block text-2xl font-medium text-[color:var(--sa-text)]">School fees</h2>
+          <p className="mt-2 text-sm text-[color:var(--sa-text-2)]">Student invoices and termly fee structures</p>
+        </div>
+      </div>
+
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList>
-          <TabsTrigger value="invoices" className="flex items-center gap-2"><FileText className="h-4 w-4"/> Student Invoices</TabsTrigger>
-          <TabsTrigger value="structures" className="flex items-center gap-2"><Receipt className="h-4 w-4"/> Fee Structures</TabsTrigger>
+        <TabsList className="mb-6 h-10 rounded-lg bg-[color:var(--sa-raised)] p-1">
+          <TabsTrigger
+            value="invoices"
+            className="sa-ease flex items-center gap-2 rounded-md text-sm font-medium text-[color:var(--sa-text-2)] data-[state=active]:bg-[color:var(--sa-card)] data-[state=active]:text-[color:var(--sa-text)] data-[state=active]:shadow-none"
+          >
+            <FileText className="h-4 w-4" strokeWidth={1.5} />
+            Student invoices
+          </TabsTrigger>
+          <TabsTrigger
+            value="structures"
+            className="sa-ease flex items-center gap-2 rounded-md text-sm font-medium text-[color:var(--sa-text-2)] data-[state=active]:bg-[color:var(--sa-card)] data-[state=active]:text-[color:var(--sa-text)] data-[state=active]:shadow-none"
+          >
+            <Receipt className="h-4 w-4" strokeWidth={1.5} />
+            Fee structures
+          </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="invoices" className="mt-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>All Invoices</CardTitle>
-              <CardDescription>Track payments from students.</CardDescription>
+        <TabsContent value="invoices" className="mt-0">
+          <Card className={quietCard}>
+            <CardHeader className="border-b border-[color:var(--sa-hairline)] pb-4">
+              <CardTitle className="text-base font-medium text-[color:var(--sa-text)]">All invoices</CardTitle>
+              <CardDescription className="text-sm text-[color:var(--sa-text-3)]">Track payments from students.</CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="pt-5">
               {invoices.length === 0 ? (
-                <div className="text-center py-8 text-muted-foreground">No invoices found. Generate invoices to begin tracking fees.</div>
+                <div className="py-8 text-center text-sm text-[color:var(--sa-text-3)]">No invoices found. Generate invoices to begin tracking fees.</div>
               ) : (
                 <Table>
                   <TableHeader>
-                    <TableRow>
-                      <TableHead>Student</TableHead>
-                      <TableHead>Term</TableHead>
-                      <TableHead>Total Amount</TableHead>
-                      <TableHead>Paid</TableHead>
-                      <TableHead>Balance</TableHead>
-                      <TableHead>Status</TableHead>
+                    <TableRow className="border-b border-[color:var(--sa-hairline)] hover:bg-transparent">
+                      <TableHead className={quietTh}>Student</TableHead>
+                      <TableHead className={quietTh}>Term</TableHead>
+                      <TableHead className={`${quietTh} text-right`}>Total amount</TableHead>
+                      <TableHead className={`${quietTh} text-right`}>Paid</TableHead>
+                      <TableHead className={`${quietTh} text-right`}>Balance</TableHead>
+                      <TableHead className={quietTh}>Status</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {invoices.map((inv) => (
-                      <TableRow key={inv.id}>
-                        <TableCell>
-                          <div className="font-medium">{inv.profiles?.full_name}</div>
-                          <div className="text-xs text-muted-foreground">{inv.profiles?.email}</div>
+                      <TableRow key={inv.id} className="border-b border-[color:var(--sa-hairline)] sa-ease hover:bg-[color:var(--sa-raised)]/60">
+                        <TableCell className="py-3">
+                          <div className="text-sm font-medium text-[color:var(--sa-text)]">{inv.profiles?.full_name}</div>
+                          <div className="text-xs text-[color:var(--sa-text-3)]">{inv.profiles?.email}</div>
                         </TableCell>
-                        <TableCell>{inv.fee_structures?.term} ({inv.fee_structures?.academic_year})</TableCell>
-                        <TableCell>{inv.currency} {inv.total_amount}</TableCell>
-                        <TableCell>{inv.currency} {inv.amount_paid}</TableCell>
-                        <TableCell className="font-semibold text-red-600">
+                        <TableCell className="py-3 text-sm text-[color:var(--sa-text-2)]">{inv.fee_structures?.term} ({inv.fee_structures?.academic_year})</TableCell>
+                        <TableCell className="py-3 text-right text-sm tabular-nums">{inv.currency} {inv.total_amount}</TableCell>
+                        <TableCell className="py-3 text-right text-sm tabular-nums">{inv.currency} {inv.amount_paid}</TableCell>
+                        <TableCell className="py-3 text-right text-sm font-medium tabular-nums text-[color:var(--sa-negative)]">
                           {inv.currency} {(inv.total_amount - inv.amount_paid).toFixed(2)}
                         </TableCell>
-                        <TableCell>
-                          <span className={`px-2 py-1 rounded-full text-xs font-semibold ${
-                            inv.status === 'paid' ? 'bg-green-100 text-green-800' : 
-                            inv.status === 'partial' ? 'bg-yellow-100 text-yellow-800' : 'bg-red-100 text-red-800'
-                          }`}>
-                            {inv.status.toUpperCase()}
+                        <TableCell className="py-3">
+                          <span className="inline-flex items-center gap-1.5 text-xs font-medium capitalize text-[color:var(--sa-text-2)]">
+                            <span
+                              className={`h-1.5 w-1.5 rounded-full ${
+                                inv.status === 'paid' ? 'bg-[color:var(--sa-positive)]' :
+                                inv.status === 'partial' ? 'bg-amber-500' : 'bg-[color:var(--sa-negative)]'
+                              }`}
+                            />
+                            {inv.status}
                           </span>
                         </TableCell>
                       </TableRow>
@@ -190,49 +222,51 @@ export default function SchoolFeesManagement() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="structures" className="mt-4">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
+        <TabsContent value="structures" className="mt-0">
+          <Card className={quietCard}>
+            <CardHeader className="flex flex-row items-center justify-between border-b border-[color:var(--sa-hairline)] pb-4">
               <div>
-                <CardTitle>Fee Structures</CardTitle>
-                <CardDescription>Define how much each grade pays per term.</CardDescription>
+                <CardTitle className="text-base font-medium text-[color:var(--sa-text)]">Fee structures</CardTitle>
+                <CardDescription className="text-sm text-[color:var(--sa-text-3)]">Define how much each grade pays per term.</CardDescription>
               </div>
               <Dialog>
                 <DialogTrigger asChild>
-                  <Button><Plus className="h-4 w-4 mr-2"/> New Structure</Button>
+                  <Button className="h-9 bg-[color:var(--sa-accent)] font-medium text-white shadow-none sa-ease hover:bg-[color:var(--sa-accent)]/90">
+                    <Plus className="mr-2 h-4 w-4" strokeWidth={1.5} /> New structure
+                  </Button>
                 </DialogTrigger>
-                <DialogContent>
+                <DialogContent className={quietDialog}>
                   <form onSubmit={handleCreateStructure}>
                     <DialogHeader>
-                      <DialogTitle>Create Fee Structure</DialogTitle>
-                      <DialogDescription>Set a fee amount. Choosing "All Terms" applies it to Term 1, 2, and 3.</DialogDescription>
+                      <DialogTitle className="text-lg font-medium text-[color:var(--sa-text)]">Create fee structure</DialogTitle>
+                      <DialogDescription className="text-sm text-[color:var(--sa-text-2)]">Set a fee amount. Choosing "All terms" applies it to Terms 1, 2 and 3.</DialogDescription>
                     </DialogHeader>
                     <div className="grid gap-4 py-4">
                       <div className="space-y-2">
-                        <Label>Fee Type</Label>
+                        <Label className={fieldLabel}>Fee type</Label>
                         <select 
                           name="fee_type" 
-                          className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background" 
+                          className={nativeSelect} 
                           value={feeType} 
                           onChange={(e) => setFeeType(e.target.value)}
                         >
-                          <option value="tuition">Regular Tuition</option>
-                          <option value="custom">Custom / Once-off Payment</option>
+                          <option value="tuition">Regular tuition</option>
+                          <option value="custom">Custom or once-off payment</option>
                         </select>
                       </div>
 
                       {feeType === 'custom' && (
                         <div className="space-y-2">
-                          <Label>Applies To</Label>
+                          <Label className={fieldLabel}>Applies to</Label>
                           <select 
                             name="applicable_to" 
-                            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background"
+                            className={nativeSelect}
                             value={applicableTo}
                             onChange={(e) => setApplicableTo(e.target.value)}
                           >
-                            <option value="school">Entire School</option>
-                            <option value="grade">Specific Grade</option>
-                            <option value="class">Specific Class</option>
+                            <option value="school">Entire school</option>
+                            <option value="grade">Specific grade</option>
+                            <option value="class">Specific class</option>
                           </select>
                         </div>
                       )}
@@ -240,9 +274,9 @@ export default function SchoolFeesManagement() {
                       <div className="grid grid-cols-2 gap-4">
                         {(feeType === 'tuition' || applicableTo === 'grade') && (
                           <div className="space-y-2">
-                            <Label>Grade</Label>
+                            <Label className={fieldLabel}>Grade</Label>
                             {availableGrades.length > 0 ? (
-                              <select name="grade" className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background" required>
+                              <select name="grade" className={nativeSelect} required>
                                 {availableGrades.map(g => <option key={g} value={g}>{g}</option>)}
                               </select>
                             ) : (
@@ -253,15 +287,15 @@ export default function SchoolFeesManagement() {
 
                         {feeType === 'custom' && applicableTo === 'school' && (
                           <div className="space-y-2">
-                            <Label>Target</Label>
-                            <Input name="grade" value="All Grades" readOnly className="bg-muted" />
+                            <Label className={fieldLabel}>Target</Label>
+                            <Input name="grade" value="All Grades" readOnly className="bg-[color:var(--sa-raised)] text-[color:var(--sa-text-3)]" />
                           </div>
                         )}
 
                         {feeType === 'custom' && applicableTo === 'class' && (
                           <div className="space-y-2">
-                            <Label>Class</Label>
-                            <select name="grade" className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background" required>
+                            <Label className={fieldLabel}>Class</Label>
+                            <select name="grade" className={nativeSelect} required>
                               {classes.map(c => <option key={c.id} value={c.name}>{c.name}</option>)}
                             </select>
                           </div>
@@ -269,9 +303,9 @@ export default function SchoolFeesManagement() {
 
                         {feeType === 'tuition' ? (
                           <div className="space-y-2">
-                            <Label>Term</Label>
-                            <select name="term" className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background" required>
-                              <option value="All Terms">All Terms (Per Term)</option>
+                            <Label className={fieldLabel}>Term</Label>
+                            <select name="term" className={nativeSelect} required>
+                              <option value="All Terms">All terms (per term)</option>
                               <option value="Term 1">Term 1</option>
                               <option value="Term 2">Term 2</option>
                               <option value="Term 3">Term 3</option>
@@ -279,31 +313,31 @@ export default function SchoolFeesManagement() {
                           </div>
                         ) : (
                           <div className="space-y-2">
-                            <Label>Term</Label>
-                            <Input name="term" value="Once-off" readOnly className="bg-muted" />
+                            <Label className={fieldLabel}>Term</Label>
+                            <Input name="term" value="Once-off" readOnly className="bg-[color:var(--sa-raised)] text-[color:var(--sa-text-3)]" />
                           </div>
                         )}
                       </div>
                       
                       <div className="grid grid-cols-3 gap-4">
                         <div className="space-y-2">
-                          <Label>Year</Label>
+                          <Label className={fieldLabel}>Year</Label>
                           <Input name="academic_year" type="number" value={academicYear} onChange={(e) => setAcademicYear(e.target.value)} required />
                         </div>
                         <div className="space-y-2">
-                          <Label>Currency</Label>
-                          <select name="currency" className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background" required defaultValue={currencySettings.default}>
+                          <Label className={fieldLabel}>Currency</Label>
+                          <select name="currency" className={nativeSelect} required defaultValue={currencySettings.default}>
                             {currencySettings.supported.map((c: string) => <option key={c} value={c}>{c}</option>)}
                           </select>
                         </div>
                         <div className="space-y-2">
-                          <Label>Amount</Label>
-                          <Input name="amount" type="number" step="0.01" min="0" placeholder="e.g 1000" required />
+                          <Label className={fieldLabel}>Amount</Label>
+                          <Input name="amount" type="number" step="0.01" min="0" placeholder="e.g. 1000" required />
                         </div>
                       </div>
                       <div className="space-y-2">
-                        <Label>Description</Label>
-                        <Input name="description" list="fee-descriptions" placeholder="e.g. School Fees, Boarding Fees, or custom notes" />
+                        <Label className={fieldLabel}>Description</Label>
+                        <Input name="description" list="fee-descriptions" placeholder="e.g. School fees, boarding fees or notes" />
                         <datalist id="fee-descriptions">
                           <option value="School Fees" />
                           <option value="Boarding Fees" />
@@ -311,40 +345,46 @@ export default function SchoolFeesManagement() {
                       </div>
                     </div>
                     <DialogFooter>
-                      <SubmitButton loading={isFormSubmitting} loadingText="Creating...">Create</SubmitButton>
+                      <SubmitButton
+                        loading={isFormSubmitting}
+                        loadingText="Creating..."
+                        className="h-9 bg-[color:var(--sa-accent)] font-medium text-white shadow-none sa-ease hover:bg-[color:var(--sa-accent)]/90"
+                      >
+                        Create
+                      </SubmitButton>
                     </DialogFooter>
                   </form>
                 </DialogContent>
               </Dialog>
             </CardHeader>
-            <CardContent>
+            <CardContent className="pt-5">
               {feeStructures.length === 0 ? (
-                <div className="text-center py-8 text-muted-foreground">No fee structures defined.</div>
+                <div className="py-8 text-center text-sm text-[color:var(--sa-text-3)]">No fee structures defined.</div>
               ) : (
                 <Table>
                   <TableHeader>
-                    <TableRow>
-                      <TableHead>Target</TableHead>
-                      <TableHead>Type</TableHead>
-                      <TableHead>Term</TableHead>
-                      <TableHead>Year</TableHead>
-                      <TableHead>Amount</TableHead>
-                      <TableHead>Description</TableHead>
+                    <TableRow className="border-b border-[color:var(--sa-hairline)] hover:bg-transparent">
+                      <TableHead className={quietTh}>Target</TableHead>
+                      <TableHead className={quietTh}>Type</TableHead>
+                      <TableHead className={quietTh}>Term</TableHead>
+                      <TableHead className={quietTh}>Year</TableHead>
+                      <TableHead className={`${quietTh} text-right`}>Amount</TableHead>
+                      <TableHead className={quietTh}>Description</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {feeStructures.map((fs) => (
-                      <TableRow key={fs.id}>
-                        <TableCell className="font-medium">{fs.grade}</TableCell>
-                        <TableCell>
-                          <span className={`px-2 py-1 rounded-full text-xs font-semibold ${fs.fee_type === 'custom' ? 'bg-purple-100 text-purple-800' : 'bg-blue-100 text-blue-800'}`}>
+                      <TableRow key={fs.id} className="border-b border-[color:var(--sa-hairline)] sa-ease hover:bg-[color:var(--sa-raised)]/60">
+                        <TableCell className="py-3 text-sm font-medium text-[color:var(--sa-text)]">{fs.grade}</TableCell>
+                        <TableCell className="py-3">
+                          <span className="inline-flex items-center rounded-md border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] px-2 py-0.5 text-xs text-[color:var(--sa-text-2)]">
                             {fs.fee_type === 'custom' ? 'Custom' : 'Tuition'}
                           </span>
                         </TableCell>
-                        <TableCell>{fs.term}</TableCell>
-                        <TableCell>{fs.academic_year}</TableCell>
-                        <TableCell>{fs.currency} {fs.amount}</TableCell>
-                        <TableCell className="text-muted-foreground">{fs.description || '-'}</TableCell>
+                        <TableCell className="py-3 text-sm text-[color:var(--sa-text-2)]">{fs.term}</TableCell>
+                        <TableCell className="py-3 text-sm tabular-nums text-[color:var(--sa-text-2)]">{fs.academic_year}</TableCell>
+                        <TableCell className="py-3 text-right text-sm tabular-nums text-[color:var(--sa-text)]">{fs.currency} {fs.amount}</TableCell>
+                        <TableCell className="py-3 text-sm text-[color:var(--sa-text-3)]">{fs.description || '-'}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

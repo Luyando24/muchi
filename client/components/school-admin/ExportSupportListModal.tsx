@@ -66,14 +66,14 @@ export default function ExportSupportListModal({
       await exportToPDF(res.data);
 
       toast({
-        title: "Export Successful",
-        description: `Academic Support List has been generated.`,
+        title: "Export successful",
+        description: `Academic support list has been generated.`,
       });
       setIsOpen(false);
     } catch (error: any) {
       console.error("Export Error:", error);
       toast({
-        title: "Export Failed",
+        title: "Export failed",
         description: error.message,
         variant: "destructive",
       });
@@ -177,47 +177,53 @@ export default function ExportSupportListModal({
         <Button 
           variant="outline" 
           size="sm"
-          className="bg-red-50 text-red-600 hover:bg-red-100 border-red-200"
+          className="h-8 border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] text-xs font-medium text-[color:var(--sa-text-2)] shadow-none hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-text)] sa-ease"
           disabled={disabled}
         >
-          <Download className="h-4 w-4 mr-2" />
-          Export Support List
+          <Download className="h-4 w-4" strokeWidth={1.5} />
+          Export support list
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-[425px] border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-[0_8px_24px_rgba(0,0,0,0.08)]">
         <DialogHeader>
-          <DialogTitle>Export Support List</DialogTitle>
-          <DialogDescription>
+          <DialogTitle className="text-lg font-medium text-[color:var(--sa-text)]">Export support list</DialogTitle>
+          <DialogDescription className="text-sm text-[color:var(--sa-text-2)]">
             Download a PDF report of all students performing below 50%, grouped by their respective classes.
           </DialogDescription>
         </DialogHeader>
-        <div className="py-4 space-y-4">
-          <div className="bg-slate-50 dark:bg-slate-900/50 p-4 rounded-xl border border-slate-100 dark:border-slate-800 space-y-2">
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-slate-500">Academic Year:</span>
-              <span className="font-bold">{year}</span>
+        <div className="py-2">
+          <div className="space-y-2 rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] p-4">
+            <div className="flex items-center justify-between gap-4 text-sm">
+              <span className="text-[color:var(--sa-text-3)]">Academic year</span>
+              <span className="font-medium tabular-nums text-[color:var(--sa-text)]">{year}</span>
             </div>
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-slate-500">Current Term:</span>
-              <span className="font-bold">{term}</span>
+            <div className="flex items-center justify-between gap-4 text-sm">
+              <span className="text-[color:var(--sa-text-3)]">Current term</span>
+              <span className="font-medium text-[color:var(--sa-text)]">{term}</span>
             </div>
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-slate-500">Assessment:</span>
-              <span className="font-bold">{examType}</span>
+            <div className="flex items-center justify-between gap-4 text-sm">
+              <span className="text-[color:var(--sa-text-3)]">Assessment</span>
+              <span className="font-medium text-[color:var(--sa-text)]">{examType}</span>
             </div>
           </div>
         </div>
-        <DialogFooter>
-          <Button variant="ghost" onClick={() => setIsOpen(false)}>Cancel</Button>
+        <DialogFooter className="gap-2 sm:gap-2">
+          <Button
+            variant="ghost"
+            onClick={() => setIsOpen(false)}
+            className="h-9 text-sm font-medium text-[color:var(--sa-text-2)] hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-text)] sa-ease"
+          >
+            Cancel
+          </Button>
           <Button 
             onClick={handleExport}
             disabled={isGenerating}
-            className="bg-red-600 hover:bg-red-700 text-white"
+            className="h-9 bg-[color:var(--sa-accent)] px-4 text-sm font-medium text-white shadow-none hover:bg-[color:var(--sa-accent)]/90 sa-ease"
           >
             {isGenerating ? (
               <>
-                <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                Generating...
+                <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
+                Generating
               </>
             ) : (
               "Download PDF"

@@ -23,7 +23,6 @@ import { SubmitButton } from '@/components/ui/submit-button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
   DropdownMenu,
@@ -55,6 +54,15 @@ import { syncFetch } from '@/lib/syncService';
 import { getProfileSchoolId, schoolCacheKey } from '@/lib/schoolScope';
 import { PaginationControls } from '@/components/ui/pagination-controls';
 import type { PaginatedResponse } from '@shared/api';
+import { cn } from '@/lib/utils';
+
+const quietCard = "rounded-xl border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-none";
+const quietDialog = "border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-[0_8px_24px_rgba(0,0,0,0.08)]";
+const outlineBtn = "h-9 border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] text-sm font-medium shadow-none hover:bg-[color:var(--sa-raised)] sa-ease";
+const primaryBtn = "h-9 bg-[color:var(--sa-accent)] font-medium text-white shadow-none hover:bg-[color:var(--sa-accent)]/90 sa-ease";
+const fieldLabel = "text-sm font-normal text-[color:var(--sa-text-2)]";
+const tableHead = "h-10 px-4 text-xs font-medium text-[color:var(--sa-text-3)]";
+const tableCell = "px-4 py-3";
 
 interface Student {
   id: string;
@@ -538,7 +546,7 @@ export default function StudentManagement({ initialViewId, onClearViewId }: { in
         body: tableRows,
         startY: 57,
         styles: { fontSize: 10, cellPadding: 3 },
-        headStyles: { fillColor: [79, 70, 229], fontSize: 11, fontStyle: 'bold' },
+        headStyles: { fillColor: [29, 78, 216], fontSize: 11, fontStyle: 'bold' },
         alternateRowStyles: { fillColor: [249, 250, 251] },
         didDrawPage: (data) => {
           // Add header manually on each page if needed, but startY handles first page
@@ -585,19 +593,20 @@ export default function StudentManagement({ initialViewId, onClearViewId }: { in
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Student Management</h2>
-          <p className="text-slate-600 dark:text-slate-400">Manage student records, enrollment, and status.</p>
+          <h2 className="sa-register-rule inline-block text-2xl font-medium text-[color:var(--sa-text)]">Student management</h2>
+          <p className="mt-2 text-sm text-[color:var(--sa-text-2)]">Manage student records, enrollment and status.</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {selectedStudents.length > 0 && (
             <Button 
-              variant="destructive" 
+              variant="outline" 
               onClick={() => setIsBulkDeleteConfirmOpen(true)}
               disabled={isDeleting}
+              className="h-9 border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] text-sm font-medium text-[color:var(--sa-negative)] shadow-none hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-negative)] sa-ease"
             >
-              <Trash2 className="h-4 w-4 mr-2" />
+              <Trash2 className="mr-2 h-4 w-4" strokeWidth={1.5} />
               Delete ({selectedStudents.length})
             </Button>
           )}
@@ -606,23 +615,24 @@ export default function StudentManagement({ initialViewId, onClearViewId }: { in
             onClick={handleRematchClasses} 
             disabled={isRematching || isLoading}
             title="Intelligently match students to classes based on their records (fixes formatting mismatches)"
+            className={outlineBtn}
           >
-            {isRematching ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Filter className="h-4 w-4 mr-2" />}
-            Fix Assignments
+            {isRematching ? <Loader2 className="mr-2 h-4 w-4 animate-spin" strokeWidth={1.5} /> : <Filter className="mr-2 h-4 w-4" strokeWidth={1.5} />}
+            Fix assignments
           </Button>
-          <Button variant="outline" onClick={handleExportPDF} disabled={isExporting}>
-            {isExporting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Download className="h-4 w-4 mr-2" />}
-            Export List
+          <Button variant="outline" onClick={handleExportPDF} disabled={isExporting} className={outlineBtn}>
+            {isExporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" strokeWidth={1.5} /> : <Download className="mr-2 h-4 w-4" strokeWidth={1.5} />}
+            Export list
           </Button>
 
           <Dialog open={isImportOpen} onOpenChange={setIsImportOpen}>
             <DialogTrigger asChild>
-              <Button variant="outline" id="import-excel-button">
-                <FileSpreadsheet className="mr-2 h-4 w-4" />
+              <Button variant="outline" id="import-excel-button" className={outlineBtn}>
+                <FileSpreadsheet className="mr-2 h-4 w-4" strokeWidth={1.5} />
                 Import Excel
               </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[800px]">
+            <DialogContent className={cn(quietDialog, "sm:max-w-[800px]")}>
               <BulkStudentImport onImportSuccess={() => {
                 setIsImportOpen(false);
                 fetchStudents();
@@ -632,35 +642,35 @@ export default function StudentManagement({ initialViewId, onClearViewId }: { in
 
           <Dialog open={isRegisterOpen} onOpenChange={setIsRegisterOpen}>
             <DialogTrigger asChild>
-              <Button onClick={resetForm}>
-                <UserPlus className="h-4 w-4 mr-2" />
-                Register Student
+              <Button onClick={resetForm} className={primaryBtn}>
+                <UserPlus className="mr-2 h-4 w-4" strokeWidth={1.5} />
+                Register student
               </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[425px]">
+            <DialogContent className={cn(quietDialog, "sm:max-w-[425px]")}>
               <DialogHeader>
-                <DialogTitle>Register New Student</DialogTitle>
-                <DialogDescription>
+                <DialogTitle className="text-lg font-medium text-[color:var(--sa-text)]">Register new student</DialogTitle>
+                <DialogDescription className="text-sm text-[color:var(--sa-text-2)]">
                   Create a new student account. They will receive an email to verify their account.
                 </DialogDescription>
               </DialogHeader>
               <form onSubmit={handleRegister} className="space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="firstName">First Name</Label>
+                    <Label htmlFor="firstName" className={fieldLabel}>First name</Label>
                     <Input id="firstName" name="firstName" value={formData.firstName} onChange={handleInputChange} required />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="lastName">Last Name</Label>
+                    <Label htmlFor="lastName" className={fieldLabel}>Last name</Label>
                     <Input id="lastName" name="lastName" value={formData.lastName} onChange={handleInputChange} required />
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="email">Email Address</Label>
+                  <Label htmlFor="email" className={fieldLabel}>Email address</Label>
                   <Input id="email" name="email" type="email" value={formData.email} onChange={handleInputChange} />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="password">Temporary Password</Label>
+                  <Label htmlFor="password" className={fieldLabel}>Temporary password</Label>
                   <div className="relative">
                     <Input
                       id="password"
@@ -675,20 +685,20 @@ export default function StudentManagement({ initialViewId, onClearViewId }: { in
                       type="button"
                       variant="ghost"
                       size="sm"
-                      className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+                      className="absolute right-0 top-0 h-full px-3 py-2 text-[color:var(--sa-text-3)] hover:bg-transparent hover:text-[color:var(--sa-text)] sa-ease"
                       onClick={() => setShowPassword(!showPassword)}
                     >
                       {showPassword ? (
-                        <EyeOff className="h-4 w-4 text-slate-500" />
+                        <EyeOff className="h-4 w-4" strokeWidth={1.5} />
                       ) : (
-                        <Eye className="h-4 w-4 text-slate-500" />
+                        <Eye className="h-4 w-4" strokeWidth={1.5} />
                       )}
                     </Button>
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="grade">Grade/Class</Label>
+                    <Label htmlFor="grade" className={fieldLabel}>Grade / class</Label>
                     <Select value={formData.grade} onValueChange={(val) => handleSelectChange('grade', val)}>
                       <SelectTrigger>
                         <SelectValue placeholder="Select grade" />
@@ -701,7 +711,7 @@ export default function StudentManagement({ initialViewId, onClearViewId }: { in
                     </Select>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="gender">Gender</Label>
+                    <Label htmlFor="gender" className={fieldLabel}>Gender</Label>
                     <Select value={formData.gender} onValueChange={(val) => handleSelectChange('gender', val)}>
                       <SelectTrigger>
                         <SelectValue placeholder="Select gender" />
@@ -714,11 +724,11 @@ export default function StudentManagement({ initialViewId, onClearViewId }: { in
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="guardian">Guardian Name</Label>
+                  <Label htmlFor="guardian" className={fieldLabel}>Guardian name</Label>
                   <Input id="guardian" name="guardian" value={formData.guardian} onChange={handleInputChange} required />
                 </div>
                 <DialogFooter>
-                  <SubmitButton loading={isFormSubmitting} loadingText="Registering...">Register Student</SubmitButton>
+                  <SubmitButton loading={isFormSubmitting} loadingText="Registering..." className={primaryBtn}>Register student</SubmitButton>
                 </DialogFooter>
               </form>
             </DialogContent>
@@ -726,40 +736,40 @@ export default function StudentManagement({ initialViewId, onClearViewId }: { in
         </div>
       </div>
 
-      <Card>
-        <CardHeader>
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-              <CardTitle>All Students</CardTitle>
-              <CardDescription>Total enrolled students: {students.length}</CardDescription>
+      <Card className={quietCard}>
+        <CardHeader className="border-b border-[color:var(--sa-hairline)] pb-4">
+          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+            <div className="space-y-1">
+              <CardTitle className="text-base font-medium text-[color:var(--sa-text)]">All students</CardTitle>
+              <CardDescription className="text-sm text-[color:var(--sa-text-3)]">Total enrolled students: {totalStudents}</CardDescription>
             </div>
             <div className="flex items-center gap-2">
               <div className="relative">
-                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-500" />
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
                 <Input
-                  placeholder="Search students..."
-                  className="pl-9 w-[200px] md:w-[300px]"
+                  placeholder="Search students"
+                  className="h-9 w-[200px] pl-9 md:w-[300px]"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
               </div>
-              <Button variant="outline" size="icon">
-                <Filter className="h-4 w-4" />
+              <Button variant="outline" size="icon" className="h-9 w-9 border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-none hover:bg-[color:var(--sa-raised)] sa-ease">
+                <Filter className="h-4 w-4 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
               </Button>
             </div>
           </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="pt-5">
           {isLoading ? (
             <div className="flex justify-center py-8">
-              <Loader2 className="h-8 w-8 animate-spin text-slate-400" />
+              <Loader2 className="h-5 w-5 animate-spin text-[color:var(--sa-accent-text)]" strokeWidth={1.5} />
             </div>
           ) : (
             <>
               <Table>
-                <TableHeader>
-                <TableRow>
-                  <TableHead className="w-[50px]">
+                <TableHeader className="border-b border-[color:var(--sa-hairline)] [&_tr]:border-0">
+                <TableRow className="hover:bg-transparent">
+                  <TableHead className="h-10 w-[50px] px-4">
                     <Checkbox 
                       checked={selectedStudents.length === students.length && students.length > 0}
                       onCheckedChange={(checked) => {
@@ -768,26 +778,26 @@ export default function StudentManagement({ initialViewId, onClearViewId }: { in
                       }}
                     />
                   </TableHead>
-                  <TableHead>Student</TableHead>
-                  <TableHead>Grade</TableHead>
-                  <TableHead>Gender</TableHead>
-                  <TableHead>Guardian</TableHead>
-                  <TableHead>Fee Status</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead className={tableHead}>Student</TableHead>
+                  <TableHead className={tableHead}>Grade</TableHead>
+                  <TableHead className={tableHead}>Gender</TableHead>
+                  <TableHead className={tableHead}>Guardian</TableHead>
+                  <TableHead className={tableHead}>Fee status</TableHead>
+                  <TableHead className={tableHead}>Status</TableHead>
+                  <TableHead className={cn(tableHead, "text-right")}>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {students.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={8} className="text-center py-8 text-slate-500">
+                    <TableCell colSpan={8} className="py-10 text-center text-sm text-[color:var(--sa-text-3)]">
                       No students found.
                     </TableCell>
                   </TableRow>
                 ) : (
                   students.map((student) => (
-                    <TableRow key={student.id} className={selectedStudents.includes(student.id) ? "bg-slate-50 dark:bg-slate-800/50" : ""}>
-                      <TableCell>
+                    <TableRow key={student.id} className={cn("border-b border-[color:var(--sa-hairline)] hover:bg-[color:var(--sa-raised)]/60", selectedStudents.includes(student.id) && "bg-[color:var(--sa-raised)]")}>
+                      <TableCell className={tableCell}>
                         <Checkbox 
                           checked={selectedStudents.includes(student.id)}
                           onCheckedChange={(checked) => {
@@ -796,55 +806,61 @@ export default function StudentManagement({ initialViewId, onClearViewId }: { in
                           }}
                         />
                       </TableCell>
-                      <TableCell>
+                      <TableCell className={tableCell}>
                         <div className="flex items-center gap-2">
                           <Avatar className="h-8 w-8">
-                            <AvatarFallback>{student.firstName[0]}{student.lastName[0]}</AvatarFallback>
+                            <AvatarFallback className="bg-[color:var(--sa-raised)] text-xs font-medium text-[color:var(--sa-text-2)]">{student.firstName[0]}{student.lastName[0]}</AvatarFallback>
                           </Avatar>
-                          <div>
-                            <div className="font-medium">{student.fullName}</div>
-                            <div className="text-xs text-slate-500">{student.studentNumber}</div>
-                            <div className="text-xs text-slate-400">{student.email}</div>
+                          <div className="min-w-0">
+                            <div className="text-sm font-medium text-[color:var(--sa-text)]">{student.fullName}</div>
+                            <div className="text-xs tabular-nums text-[color:var(--sa-text-3)]">{student.studentNumber}</div>
+                            <div className="text-xs text-[color:var(--sa-text-3)]">{student.email}</div>
                           </div>
                         </div>
                       </TableCell>
-                      <TableCell>{student.grade}</TableCell>
-                      <TableCell>{student.gender}</TableCell>
-                      <TableCell>{student.guardian}</TableCell>
-                      <TableCell>
-                        <Badge variant="outline" className={
-                          student.fees === 'Paid' || student.fees === 'Paid/Free Education' ? 'bg-green-50 text-green-700 border-green-200' :
-                          student.fees === 'Pending' ? 'bg-yellow-50 text-yellow-700 border-yellow-200' :
-                              student.fees === 'Partial' ? 'bg-blue-50 text-blue-700 border-blue-200' :
-                                'bg-red-50 text-red-700 border-red-200'
-                        }>
+                      <TableCell className={cn(tableCell, "text-[color:var(--sa-text-2)]")}>{student.grade}</TableCell>
+                      <TableCell className={cn(tableCell, "text-[color:var(--sa-text-2)]")}>{student.gender}</TableCell>
+                      <TableCell className={cn(tableCell, "text-[color:var(--sa-text-2)]")}>{student.guardian}</TableCell>
+                      <TableCell className={tableCell}>
+                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[color:var(--sa-text-2)]">
+                          <span className={cn(
+                            "h-1.5 w-1.5 rounded-full",
+                            student.fees === 'Paid' || student.fees === 'Paid/Free Education' ? 'bg-[color:var(--sa-positive)]' :
+                            student.fees === 'Pending' ? 'bg-amber-500' :
+                            student.fees === 'Partial' ? 'bg-[color:var(--sa-accent)]' :
+                            'bg-[color:var(--sa-negative)]'
+                          )} />
                           {student.fees}
-                        </Badge>
+                        </span>
                       </TableCell>
-                      <TableCell>
-                        <Badge variant={student.status === 'Active' ? 'default' : 'destructive'}>
+                      <TableCell className={tableCell}>
+                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[color:var(--sa-text-2)]">
+                          <span className={cn(
+                            "h-1.5 w-1.5 rounded-full",
+                            student.status === 'Active' ? 'bg-[color:var(--sa-positive)]' : 'bg-[color:var(--sa-negative)]'
+                          )} />
                           {student.status}
-                        </Badge>
+                        </span>
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell className={cn(tableCell, "text-right")}>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="sm">
-                              <MoreVertical className="h-4 w-4" />
+                            <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-[color:var(--sa-text-3)] hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-text)] sa-ease">
+                              <MoreVertical className="h-4 w-4" strokeWidth={1.5} />
                             </Button>
                           </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem onClick={() => setViewStudentId(student.id)}>
-                              <Eye className="h-4 w-4 mr-2" />
-                              View Details
+                          <DropdownMenuContent align="end" className="border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-[0_8px_24px_rgba(0,0,0,0.08)]">
+                            <DropdownMenuItem className="sa-ease focus:bg-[color:var(--sa-raised)] focus:text-[color:var(--sa-text)]" onClick={() => setViewStudentId(student.id)}>
+                              <Eye className="mr-2 h-4 w-4 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
+                              View details
                             </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => handleEditClick(student)}>
-                              <Edit className="h-4 w-4 mr-2" />
-                              Edit Details
+                            <DropdownMenuItem className="sa-ease focus:bg-[color:var(--sa-raised)] focus:text-[color:var(--sa-text)]" onClick={() => handleEditClick(student)}>
+                              <Edit className="mr-2 h-4 w-4 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
+                              Edit details
                             </DropdownMenuItem>
-                            <DropdownMenuItem className="text-red-600" onClick={() => setDeleteTargetId(student.id)}>
-                              <Trash2 className="h-4 w-4 mr-2" />
-                              Delete Student
+                            <DropdownMenuItem className="sa-ease text-[color:var(--sa-negative)] focus:bg-[color:var(--sa-raised)] focus:text-[color:var(--sa-negative)]" onClick={() => setDeleteTargetId(student.id)}>
+                              <Trash2 className="mr-2 h-4 w-4" strokeWidth={1.5} />
+                              Delete student
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
@@ -875,24 +891,24 @@ export default function StudentManagement({ initialViewId, onClearViewId }: { in
 
       {/* Edit Dialog */}
       <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
-        <DialogContent className="sm:max-w-[425px]">
+        <DialogContent className={cn(quietDialog, "sm:max-w-[425px]")}>
           <DialogHeader>
-            <DialogTitle>Edit Student Details</DialogTitle>
+            <DialogTitle className="text-lg font-medium text-[color:var(--sa-text)]">Edit student details</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleUpdate} className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="edit-firstName">First Name</Label>
+                <Label htmlFor="edit-firstName" className={fieldLabel}>First name</Label>
                 <Input id="edit-firstName" name="firstName" value={formData.firstName} onChange={handleInputChange} required />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="edit-lastName">Last Name</Label>
+                <Label htmlFor="edit-lastName" className={fieldLabel}>Last name</Label>
                 <Input id="edit-lastName" name="lastName" value={formData.lastName} onChange={handleInputChange} required />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="edit-grade">Grade/Class</Label>
+                <Label htmlFor="edit-grade" className={fieldLabel}>Grade / class</Label>
                 <Select value={formData.grade} onValueChange={(val) => handleSelectChange('grade', val)}>
                   <SelectTrigger>
                     <SelectValue placeholder="Select grade" />
@@ -905,7 +921,7 @@ export default function StudentManagement({ initialViewId, onClearViewId }: { in
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="edit-gender">Gender</Label>
+                <Label htmlFor="edit-gender" className={fieldLabel}>Gender</Label>
                 <Select value={formData.gender} onValueChange={(val) => handleSelectChange('gender', val)}>
                   <SelectTrigger>
                     <SelectValue placeholder="Select gender" />
@@ -918,12 +934,12 @@ export default function StudentManagement({ initialViewId, onClearViewId }: { in
               </div>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="edit-guardian">Guardian Name</Label>
+              <Label htmlFor="edit-guardian" className={fieldLabel}>Guardian name</Label>
               <Input id="edit-guardian" name="guardian" value={formData.guardian} onChange={handleInputChange} required />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="edit-status">Status</Label>
+                <Label htmlFor="edit-status" className={fieldLabel}>Status</Label>
                 <Select name="status" value={formData.status} onValueChange={(val) => handleSelectChange('status', val)}>
                   <SelectTrigger>
                     <SelectValue placeholder="Select status" />
@@ -936,7 +952,7 @@ export default function StudentManagement({ initialViewId, onClearViewId }: { in
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="edit-fees">Fees Status</Label>
+                <Label htmlFor="edit-fees" className={fieldLabel}>Fees status</Label>
                 <Select name="fees" value={formData.fees} onValueChange={(val) => handleSelectChange('fees', val)}>
                   <SelectTrigger>
                     <SelectValue placeholder="Select status" />
@@ -951,7 +967,7 @@ export default function StudentManagement({ initialViewId, onClearViewId }: { in
               </div>
             </div>
             <DialogFooter>
-              <SubmitButton loading={isFormSubmitting} loadingText="Saving...">Save Changes</SubmitButton>
+              <SubmitButton loading={isFormSubmitting} loadingText="Saving..." className={primaryBtn}>Save changes</SubmitButton>
             </DialogFooter>
           </form>
         </DialogContent>
@@ -959,9 +975,9 @@ export default function StudentManagement({ initialViewId, onClearViewId }: { in
       <ConfirmDialog
         open={!!deleteTargetId}
         onOpenChange={(open) => !open && setDeleteTargetId(null)}
-        title="Delete Student?"
+        title="Delete student?"
         description="Are you sure you want to delete this student? This action cannot be undone and will remove all associated records."
-        confirmLabel="Delete Student"
+        confirmLabel="Delete student"
         variant="danger"
         loading={isDeleting}
         onConfirm={handleDelete}
@@ -969,9 +985,9 @@ export default function StudentManagement({ initialViewId, onClearViewId }: { in
       <ConfirmDialog
         open={isBulkDeleteConfirmOpen}
         onOpenChange={(open) => !open && setIsBulkDeleteConfirmOpen(false)}
-        title={`Delete ${selectedStudents.length} Students?`}
+        title={`Delete ${selectedStudents.length} students?`}
         description={`Are you sure you want to delete the selected students? This action cannot be undone and will remove all their associated data.`}
-        confirmLabel="Delete Students"
+        confirmLabel="Delete students"
         variant="danger"
         loading={isDeleting}
         onConfirm={handleBulkDeleteStudents}

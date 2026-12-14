@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Calendar,
   Download,
@@ -6,7 +7,6 @@ import {
   Trash2,
   Edit,
   Loader2,
-  Building2,
   MapPin,
   Clock
 } from 'lucide-react';
@@ -14,7 +14,6 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { SubmitButton } from '@/components/ui/submit-button';
 import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
 import {
   Dialog,
   DialogContent,
@@ -39,7 +38,15 @@ import { syncFetch } from '@/lib/syncService';
 import { CalendarEvent } from '@shared/api';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 
+const quietCard = "rounded-xl border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-none";
+const fieldLabel = "text-sm font-normal text-[color:var(--sa-text-2)]";
+const quietInput = "h-9 border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] text-sm shadow-none";
+const quietButton = "h-9 border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] font-medium shadow-none sa-ease hover:bg-[color:var(--sa-raised)]";
+const accentButton = "h-9 bg-[color:var(--sa-accent)] font-medium text-white shadow-none sa-ease hover:bg-[color:var(--sa-accent)]/90";
+const quietDialog = "border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-[0_8px_24px_rgba(0,0,0,0.08)]";
+
 export default function CalendarManagement() {
+  const navigate = useNavigate();
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isAddOpen, setIsAddOpen] = useState(false);
@@ -211,79 +218,134 @@ export default function CalendarManagement() {
     }
   };
 
+  const downloadIcs = (filename: string, items: CalendarEvent[]) => {
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const escapeText = (value: string | null | undefined) =>
+      String(value || '').replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
+    const toLocalDateTime = (dateStr: string, timeStr?: string) => {
+      const [y, mo, d] = dateStr.slice(0, 10).split('-').map(Number);
+      const [h, m] = (timeStr || '00:00').split(':').map(Number);
+      return `${y}${pad(mo)}${pad(d)}T${pad(h || 0)}${pad(m || 0)}00`;
+    };
+    const dtStamp = `${new Date().toISOString().replace(/[-:]/g, '').split('.')[0]}Z`;
+    const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//MUCHI//School Calendar//EN'];
+    items.forEach((event) => {
+      lines.push('BEGIN:VEVENT');
+      lines.push(`UID:${event.id}@muchi.lms`);
+      lines.push(`DTSTAMP:${dtStamp}`);
+      lines.push(`DTSTART:${toLocalDateTime(event.date, event.time)}`);
+      lines.push('DURATION:PT1H');
+      lines.push(`SUMMARY:${escapeText(event.title)}`);
+      if (event.location) lines.push(`LOCATION:${escapeText(event.location)}`);
+      if (event.description) lines.push(`DESCRIPTION:${escapeText(event.description)}`);
+      if (event.type) lines.push(`CATEGORIES:${escapeText(event.type)}`);
+      lines.push('END:VEVENT');
+    });
+    lines.push('END:VCALENDAR');
+    const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleExportCalendar = () => {
+    if (events.length === 0) {
+      toast({ title: "No data", description: "There are no calendar events to export.", variant: "destructive" });
+      return;
+    }
+    downloadIcs(`school_calendar_${new Date().toISOString().split('T')[0]}.ics`, events);
+    toast({ title: "Export successful", description: `Exported ${events.length} events.` });
+  };
+
+  const handleDownloadTermDates = () => {
+    const termEvents = events.filter(event => event.type === 'Academic' || event.type === 'Holiday');
+    if (termEvents.length === 0) {
+      toast({ title: "No data", description: "There are no academic or holiday dates to export.", variant: "destructive" });
+      return;
+    }
+    downloadIcs(`term_dates_${new Date().toISOString().split('T')[0]}.ics`, termEvents);
+    toast({ title: "Export successful", description: `Exported ${termEvents.length} term dates.` });
+  };
+
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-4 border-b border-[color:var(--sa-hairline)] pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">School Calendar</h2>
-          <p className="text-slate-600 dark:text-slate-400">Manage school events, holidays, and deadlines.</p>
+          <h2 className="sa-register-rule inline-block text-2xl font-medium text-[color:var(--sa-text)]">School calendar</h2>
+          <p className="mt-2 text-sm text-[color:var(--sa-text-2)]">Manage school events, holidays and deadlines</p>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline">
-            <Download className="h-4 w-4 mr-2" />
-            Export Calendar
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" className={quietButton} onClick={handleExportCalendar}>
+            <Download className="mr-2 h-4 w-4" strokeWidth={1.5} />
+            Export calendar
           </Button>
 
           <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
             <DialogTrigger asChild>
-              <Button onClick={resetForm}>
-                <Plus className="h-4 w-4 mr-2" />
-                Add Event
+              <Button onClick={resetForm} className={accentButton}>
+                <Plus className="mr-2 h-4 w-4" strokeWidth={1.5} />
+                Add event
               </Button>
             </DialogTrigger>
-            <DialogContent>
+            <DialogContent className={quietDialog}>
               <DialogHeader>
-                <DialogTitle>{editingId ? 'Edit Event' : 'Add New Event'}</DialogTitle>
-                <DialogDescription>
+                <DialogTitle className="text-lg font-medium text-[color:var(--sa-text)]">{editingId ? 'Edit event' : 'Add event'}</DialogTitle>
+                <DialogDescription className="text-sm text-[color:var(--sa-text-2)]">
                   {editingId ? 'Update event details.' : 'Schedule a new event for the school calendar.'}
                 </DialogDescription>
               </DialogHeader>
               <form onSubmit={handleAddEvent} className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="title">Event Title</Label>
+                  <Label htmlFor="title" className={fieldLabel}>Event title</Label>
                   <Input
                     id="title"
                     name="title"
-                    placeholder="e.g., Final Exams"
+                    placeholder="e.g. Final exams"
                     value={formData.title}
                     onChange={handleInputChange}
+                    className={quietInput}
                     required
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="date">Date</Label>
+                    <Label htmlFor="date" className={fieldLabel}>Date</Label>
                     <Input
                       id="date"
                       name="date"
                       type="date"
                       value={formData.date}
                       onChange={handleInputChange}
+                      className={quietInput}
                       required
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="time">Time</Label>
+                    <Label htmlFor="time" className={fieldLabel}>Time</Label>
                     <Input
                       id="time"
                       name="time"
                       type="time"
                       value={formData.time}
                       onChange={handleInputChange}
+                      className={quietInput}
                       required
                     />
                   </div>
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="type">Event Type</Label>
+                  <Label htmlFor="type" className={fieldLabel}>Event type</Label>
                   <Select
                     name="type"
                     value={formData.type}
                     onValueChange={(val) => handleSelectChange('type', val)}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger className={quietInput}>
                       <SelectValue placeholder="Select type" />
                     </SelectTrigger>
                     <SelectContent>
@@ -298,31 +360,43 @@ export default function CalendarManagement() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="location">Location</Label>
+                  <Label htmlFor="location" className={fieldLabel}>Location</Label>
                   <Input
                     id="location"
                     name="location"
-                    placeholder="e.g., Main Hall"
+                    placeholder="e.g. Main hall"
                     value={formData.location}
                     onChange={handleInputChange}
+                    className={quietInput}
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="description">Description</Label>
+                  <Label htmlFor="description" className={fieldLabel}>Description</Label>
                   <Textarea
                     id="description"
                     name="description"
-                    placeholder="Additional details..."
+                    placeholder="Additional details"
                     value={formData.description}
                     onChange={handleInputChange}
                   />
                 </div>
 
                 <DialogFooter>
-                  <Button type="button" variant="outline" onClick={() => setIsAddOpen(false)}>Cancel</Button>
-                  <SubmitButton loading={isFormSubmitting} loadingText={editingId ? 'Updating...' : 'Adding...'}>
-                    {editingId ? 'Update Event' : 'Add Event'}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setIsAddOpen(false)}
+                    className={quietButton}
+                  >
+                    Cancel
+                  </Button>
+                  <SubmitButton
+                    loading={isFormSubmitting}
+                    loadingText={editingId ? 'Updating...' : 'Adding...'}
+                    className={accentButton}
+                  >
+                    {editingId ? 'Update event' : 'Add event'}
                   </SubmitButton>
                 </DialogFooter>
               </form>
@@ -331,71 +405,73 @@ export default function CalendarManagement() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <Card className="md:col-span-2">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+        <Card className={`${quietCard} md:col-span-2`}>
           <CardHeader>
-            <CardTitle>Upcoming Events</CardTitle>
-            <CardDescription>Scheduled activities for the term</CardDescription>
+            <CardTitle className="text-base font-medium text-[color:var(--sa-text)]">Upcoming events</CardTitle>
+            <CardDescription className="text-sm text-[color:var(--sa-text-3)]">Scheduled activities for the term</CardDescription>
           </CardHeader>
           <CardContent>
             {isLoading ? (
               <div className="flex justify-center p-8">
-                <Loader2 className="h-8 w-8 animate-spin text-indigo-600" />
+                <Loader2 className="h-5 w-5 animate-spin text-[color:var(--sa-accent-text)]" strokeWidth={1.5} />
               </div>
             ) : events.length === 0 ? (
-              <div className="text-center p-8 text-slate-500">
+              <div className="p-8 text-center text-sm text-[color:var(--sa-text-3)]">
                 No upcoming events scheduled.
               </div>
             ) : (
               <div className="space-y-4">
                 {events.map((event) => (
-                  <div key={event.id} className="flex items-start gap-4 p-4 border rounded-lg border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors group">
-                    <div className="flex-shrink-0 w-16 text-center">
-                      <div className="text-sm font-semibold text-indigo-600 dark:text-indigo-400">
-                        {new Date(event.date).toLocaleDateString('en-US', { month: 'short' }).toUpperCase()}
+                  <div key={event.id} className="group flex items-start gap-4 rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] p-4 sa-ease hover:bg-[color:var(--sa-raised)]">
+                    <div className="w-16 flex-shrink-0 text-center">
+                      <div className="text-xs font-medium text-[color:var(--sa-accent-text)]">
+                        {new Date(event.date).toLocaleDateString('en-US', { month: 'short' })}
                       </div>
-                      <div className="text-2xl font-bold text-slate-900 dark:text-white">
+                      <div className="text-2xl font-medium leading-none tabular-nums text-[color:var(--sa-text)]">
                         {new Date(event.date).getDate()}
                       </div>
                     </div>
                     <div className="flex-grow">
-                      <div className="flex justify-between items-start">
-                        <h4 className="font-semibold text-slate-900 dark:text-white">{event.title}</h4>
+                      <div className="flex items-start justify-between gap-2">
+                        <h4 className="text-sm font-medium text-[color:var(--sa-text)]">{event.title}</h4>
                         <div className="flex gap-1">
                           <Button
                             variant="ghost"
                             size="sm"
-                            className="opacity-0 group-hover:opacity-100 h-8 w-8 p-0 text-blue-500 hover:text-blue-700 hover:bg-blue-50"
+                            className="h-8 w-8 p-0 text-[color:var(--sa-text-3)] opacity-0 sa-ease hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-text)] group-hover:opacity-100"
                             onClick={() => handleEdit(event)}
                           >
-                            <Edit className="h-4 w-4" />
+                            <Edit className="h-4 w-4" strokeWidth={1.5} />
                           </Button>
                           <Button
                             variant="ghost"
                             size="sm"
-                            className="opacity-0 group-hover:opacity-100 h-8 w-8 p-0 text-red-500 hover:text-red-700 hover:bg-red-50"
+                            className="h-8 w-8 p-0 text-[color:var(--sa-text-3)] opacity-0 sa-ease hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-negative)] group-hover:opacity-100"
                             onClick={() => setDeleteTargetId(event.id)}
                           >
-                            <Trash2 className="h-4 w-4" />
+                            <Trash2 className="h-4 w-4" strokeWidth={1.5} />
                           </Button>
                         </div>
                       </div>
-                      <div className="flex flex-wrap gap-2 mt-1 text-sm text-slate-500">
-                        <span className="flex items-center gap-1">
-                          <Clock className="h-3 w-3" /> {event.time}
+                      <div className="mt-1 flex flex-wrap gap-3 text-xs text-[color:var(--sa-text-2)]">
+                        <span className="flex items-center gap-1.5 tabular-nums">
+                          <Clock className="h-4 w-4 text-[color:var(--sa-text-3)]" strokeWidth={1.5} /> {event.time}
                         </span>
                         {event.location && (
-                          <span className="flex items-center gap-1">
-                            <MapPin className="h-3 w-3" /> {event.location}
+                          <span className="flex items-center gap-1.5">
+                            <MapPin className="h-4 w-4 text-[color:var(--sa-text-3)]" strokeWidth={1.5} /> {event.location}
                           </span>
                         )}
                       </div>
                       {event.description && (
-                        <p className="text-sm text-slate-600 mt-2">{event.description}</p>
+                        <p className="mt-2 text-sm text-[color:var(--sa-text-2)]">{event.description}</p>
                       )}
                     </div>
                     <div>
-                      <Badge variant="outline">{event.type}</Badge>
+                      <span className="inline-flex items-center rounded-md border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] px-2 py-0.5 text-xs text-[color:var(--sa-text-2)]">
+                        {event.type}
+                      </span>
                     </div>
                   </div>
                 ))}
@@ -404,18 +480,18 @@ export default function CalendarManagement() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className={quietCard}>
           <CardHeader>
-            <CardTitle>Quick Actions</CardTitle>
+            <CardTitle className="text-base font-medium text-[color:var(--sa-text)]">Quick actions</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <Button variant="outline" className="w-full justify-start">
-              <Calendar className="h-4 w-4 mr-2" />
-              View Full Calendar
+            <Button variant="outline" className={`w-full justify-start ${quietButton}`} onClick={() => navigate('/school-calendar')}>
+              <Calendar className="mr-2 h-4 w-4 text-[color:var(--sa-text-2)]" strokeWidth={1.5} />
+              View full calendar
             </Button>
-            <Button variant="outline" className="w-full justify-start">
-              <Download className="h-4 w-4 mr-2" />
-              Download Term Dates
+            <Button variant="outline" className={`w-full justify-start ${quietButton}`} onClick={handleDownloadTermDates}>
+              <Download className="mr-2 h-4 w-4 text-[color:var(--sa-text-2)]" strokeWidth={1.5} />
+              Download term dates
             </Button>
           </CardContent>
         </Card>
@@ -423,9 +499,9 @@ export default function CalendarManagement() {
       <ConfirmDialog
         open={!!deleteTargetId}
         onOpenChange={(open) => !open && setDeleteTargetId(null)}
-        title="Delete Event?"
+        title="Delete event?"
         description="Are you sure you want to delete this calendar event? This action cannot be undone."
-        confirmLabel="Delete Event"
+        confirmLabel="Delete event"
         variant="danger"
         loading={isDeleting}
         onConfirm={handleDeleteEvent}

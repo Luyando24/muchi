@@ -58,6 +58,22 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { syncFetch } from '@/lib/syncService';
 import { getProfileSchoolId, schoolCacheKey } from '@/lib/schoolScope';
+import { cn } from '@/lib/utils';
+
+const quietCard = "rounded-xl border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-none";
+const cardHeader = "border-b border-[color:var(--sa-hairline)] p-5 pb-4";
+const fieldLabel = "text-sm font-normal text-[color:var(--sa-text-2)]";
+const caption = "text-xs text-[color:var(--sa-text-3)]";
+const chip = "inline-flex items-center gap-1.5 rounded-md border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] px-2.5 py-1 text-xs text-[color:var(--sa-text-2)]";
+const th = "h-9 px-3 text-xs font-medium text-[color:var(--sa-text-3)]";
+const td = "px-3 py-2.5";
+const rowClass = "border-[color:var(--sa-hairline)] hover:bg-[color:var(--sa-raised)]";
+const headRowClass = "border-[color:var(--sa-hairline)] hover:bg-transparent";
+const quietDialog = "rounded-xl border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-[0_8px_24px_rgba(0,0,0,0.08)]";
+const dialogTitle = "text-lg font-medium text-[color:var(--sa-text)]";
+const outlineBtn = "h-9 border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] font-medium text-[color:var(--sa-text)] shadow-none hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-text)] sa-ease";
+const primaryBtn = "h-9 bg-[color:var(--sa-accent)] font-medium text-white shadow-none hover:bg-[color:var(--sa-accent)]/90 sa-ease";
+const inputIcon = "pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[color:var(--sa-text-3)]";
 
 // Schema for creating a school admin
 const adminSchema = z.object({
@@ -277,22 +293,22 @@ export default function AdminManagement() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight">Admin Management</h2>
-          <p className="text-muted-foreground">Manage school administrators who have access to this dashboard.</p>
+          <h2 className="sa-register-rule inline-block text-2xl font-medium text-[color:var(--sa-text)]">Admin management</h2>
+          <p className="mt-2 text-sm text-[color:var(--sa-text-2)]">Manage school administrators who have access to this dashboard.</p>
         </div>
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
-            <Button>
-              <Plus className="mr-2 h-4 w-4" />
-              Add Admin
+            <Button className={primaryBtn}>
+              <Plus className="mr-2 h-4 w-4" strokeWidth={1.5} />
+              Add admin
             </Button>
           </DialogTrigger>
-          <DialogContent>
+          <DialogContent className={quietDialog}>
             <DialogHeader>
-              <DialogTitle>Add School Admin</DialogTitle>
-              <DialogDescription>
+              <DialogTitle className={dialogTitle}>Add school admin</DialogTitle>
+              <DialogDescription className="text-sm text-[color:var(--sa-text-2)]">
                 Create a new administrator account for your school dashboard.
               </DialogDescription>
             </DialogHeader>
@@ -304,9 +320,9 @@ export default function AdminManagement() {
                   name="full_name"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Full Name</FormLabel>
+                      <FormLabel className={fieldLabel}>Full name</FormLabel>
                       <FormControl>
-                        <Input placeholder="John Doe" {...field} />
+                        <Input placeholder="e.g. John Banda" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -318,7 +334,7 @@ export default function AdminManagement() {
                   name="email"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Email</FormLabel>
+                      <FormLabel className={fieldLabel}>Email</FormLabel>
                       <FormControl>
                         <Input placeholder="admin@school.com" {...field} />
                       </FormControl>
@@ -332,9 +348,9 @@ export default function AdminManagement() {
                   name="password"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Password</FormLabel>
+                      <FormLabel className={fieldLabel}>Password</FormLabel>
                       <FormControl>
-                        <Input type="password" placeholder="******" {...field} />
+                        <Input type="password" placeholder="At least 6 characters" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -345,7 +361,7 @@ export default function AdminManagement() {
                   name="role"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Role</FormLabel>
+                      <FormLabel className={fieldLabel}>Role</FormLabel>
                       <Select onValueChange={field.onChange} defaultValue={field.value}>
                         <FormControl>
                           <SelectTrigger>
@@ -365,19 +381,19 @@ export default function AdminManagement() {
                   )}
                 />
 
-                <div className="bg-slate-50 dark:bg-slate-900/50 p-3 rounded-lg border border-slate-100 dark:border-slate-800">
+                <div className="rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] p-3">
                    <div className="flex items-start gap-2">
-                     <Info className="h-4 w-4 text-indigo-500 mt-0.5 shrink-0" />
-                     <div className="text-xs text-slate-600 dark:text-slate-400">
-                       <p className="font-bold mb-1">Role Capabilities:</p>
+                     <Info className="mt-0.5 h-4 w-4 shrink-0 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
+                     <div className="text-xs text-[color:var(--sa-text-2)]">
+                       <p className="mb-1 text-sm font-medium text-[color:var(--sa-text)]">Role capabilities</p>
                        <p>{ROLE_OPTIONS.find(r => r.id === form.watch('role'))?.description}</p>
                      </div>
                    </div>
                 </div>
-                <DialogFooter>
-                  <Button type="submit" disabled={form.formState.isSubmitting}>
-                    {form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                    Create Admin
+                <DialogFooter className="gap-2">
+                  <Button type="submit" className={primaryBtn} disabled={form.formState.isSubmitting}>
+                    {form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" strokeWidth={1.5} />}
+                    Create admin
                   </Button>
                 </DialogFooter>
               </form>
@@ -386,121 +402,119 @@ export default function AdminManagement() {
         </Dialog>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Administrators</CardTitle>
-          <CardDescription>
-            List of users with administrative access to {filteredAdmins.length} accounts.
+      <Card className={quietCard}>
+        <CardHeader className={cardHeader}>
+          <CardTitle className="text-base font-medium text-[color:var(--sa-text)]">Administrators</CardTitle>
+          <CardDescription className="text-sm text-[color:var(--sa-text-3)]">
+            Accounts with administrative access: {filteredAdmins.length}
           </CardDescription>
-          <div className="flex items-center py-4">
+          <div className="mt-4">
             <div className="relative w-full max-w-sm">
-              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Search className={inputIcon} strokeWidth={1.5} />
               <Input
                 type="search"
                 placeholder="Search admins..."
-                className="pl-8"
+                className="h-9 pl-9"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
             </div>
           </div>
         </CardHeader>
-        <CardContent>
-          <div className="rounded-md border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Email</TableHead>
-                  <TableHead>Role</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+        <CardContent className="p-5">
+          <Table>
+            <TableHeader>
+              <TableRow className={headRowClass}>
+                <TableHead className={th}>Name</TableHead>
+                <TableHead className={th}>Email</TableHead>
+                <TableHead className={th}>Role</TableHead>
+                <TableHead className={cn(th, "text-right")}>Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {loading ? (
+                <TableRow className={headRowClass}>
+                  <TableCell colSpan={4} className="h-24 text-center">
+                    <Loader2 className="mx-auto h-5 w-5 animate-spin text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
+                  </TableCell>
                 </TableRow>
-              </TableHeader>
-              <TableBody>
-                {loading ? (
-                  <TableRow>
-                    <TableCell colSpan={4} className="h-24 text-center">
-                      <Loader2 className="h-6 w-6 animate-spin mx-auto" />
+              ) : filteredAdmins.length === 0 ? (
+                <TableRow className={headRowClass}>
+                  <TableCell colSpan={4} className={cn(td, "h-24 text-center text-sm text-[color:var(--sa-text-3)]")}>
+                    No administrators found.
+                  </TableCell>
+                </TableRow>
+              ) : (
+                filteredAdmins.map((admin) => (
+                  <TableRow key={admin.id} className={rowClass}>
+                    <TableCell className={cn(td, "font-medium text-[color:var(--sa-text)]")}>{admin.full_name}</TableCell>
+                    <TableCell className={cn(td, "text-sm text-[color:var(--sa-text-2)]")}>{admin.email}</TableCell>
+                    <TableCell className={td}>
+                      <div className="flex items-center gap-2">
+                        {admin.role === 'school_admin' ? (
+                          <ShieldCheck className="h-4 w-4 text-[color:var(--sa-accent)]" strokeWidth={1.5} />
+                        ) : (
+                          <ShieldAlert className="h-4 w-4 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
+                        )}
+                        <span className="font-medium capitalize text-[color:var(--sa-text)]">
+                          {admin.role.replace('_', ' ')}
+                        </span>
+                      </div>
                     </TableCell>
-                  </TableRow>
-                ) : filteredAdmins.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={4} className="h-24 text-center">
-                      No administrators found.
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  filteredAdmins.map((admin) => (
-                    <TableRow key={admin.id}>
-                      <TableCell className="font-medium">{admin.full_name}</TableCell>
-                      <TableCell>{admin.email}</TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          {admin.role === 'school_admin' ? (
-                            <ShieldCheck className="h-4 w-4 text-indigo-600" />
-                          ) : (
-                            <ShieldAlert className="h-4 w-4 text-slate-500" />
-                          )}
-                          <span className="capitalize font-medium text-slate-700 dark:text-slate-300">
-                            {admin.role.replace('_', ' ')}
-                          </span>
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" className="h-8 w-8 p-0">
-                              <span className="sr-only">Open menu</span>
-                              <MoreVertical className="h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                             <DropdownMenuSeparator />
+                    <TableCell className={cn(td, "text-right")}>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" className="h-8 w-8 p-0 text-[color:var(--sa-text-3)] hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-text)] sa-ease">
+                            <span className="sr-only">Open menu</span>
+                            <MoreVertical className="h-4 w-4" strokeWidth={1.5} />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                           <DropdownMenuSeparator />
+                           <DropdownMenuItem
+                             className="cursor-pointer"
+                             onClick={() => {
+                               setResetTargetId(admin.id);
+                               setNewPassword('');
+                             }}
+                           >
+                             <KeyRound className="mr-2 h-4 w-4" strokeWidth={1.5} />
+                             Reset password
+                           </DropdownMenuItem>
+                           {admin.secondary_role !== 'teacher' && (
                              <DropdownMenuItem
                                className="cursor-pointer"
-                               onClick={() => {
-                                 setResetTargetId(admin.id);
-                                 setNewPassword('');
-                               }}
+                               onClick={() => setAssignTeacherTargetId(admin.id)}
                              >
-                               <KeyRound className="mr-2 h-4 w-4" />
-                               Reset Password
+                               <UserPlus className="mr-2 h-4 w-4" strokeWidth={1.5} />
+                               Assign teacher role
                              </DropdownMenuItem>
-                             {admin.secondary_role !== 'teacher' && (
-                               <DropdownMenuItem
-                                 className="cursor-pointer"
-                                 onClick={() => setAssignTeacherTargetId(admin.id)}
-                               >
-                                 <UserPlus className="mr-2 h-4 w-4 text-blue-600" />
-                                 Assign Teacher Role
-                               </DropdownMenuItem>
-                             )}
-                             <DropdownMenuSeparator />
-                             <DropdownMenuItem
-                               className="text-red-600 focus:text-red-600 cursor-pointer"
-                               onClick={() => setDeleteTargetId(admin.id)}
-                             >
-                               <Trash2 className="mr-2 h-4 w-4" />
-                               Remove Access
-                             </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </TableCell>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
-          </div>
+                           )}
+                           <DropdownMenuSeparator />
+                           <DropdownMenuItem
+                             className="cursor-pointer text-[color:var(--sa-negative)] focus:text-[color:var(--sa-negative)]"
+                             onClick={() => setDeleteTargetId(admin.id)}
+                           >
+                             <Trash2 className="mr-2 h-4 w-4" strokeWidth={1.5} />
+                             Remove access
+                           </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
         </CardContent>
       </Card>
       <ConfirmDialog
         open={!!deleteTargetId}
         onOpenChange={(open) => !open && setDeleteTargetId(null)}
-        title="Remove Admin Access?"
+        title="Remove admin access?"
         description="Are you sure you want to remove this administrator? They will lose access to the school dashboard. This action cannot be undone."
-        confirmLabel="Remove Admin"
+        confirmLabel="Remove admin"
         variant="danger"
         loading={isDeleting}
         onConfirm={handleDelete}
@@ -509,25 +523,25 @@ export default function AdminManagement() {
       <ConfirmDialog
         open={!!assignTeacherTargetId}
         onOpenChange={(open) => !open && setAssignTeacherTargetId(null)}
-        title="Assign Teacher Role?"
+        title="Assign teacher role?"
         description={`This will allow ${admins.find(a => a.id === assignTeacherTargetId)?.full_name} to also access the teacher portal and be assigned to classes/subjects.`}
-        confirmLabel="Assign Role"
+        confirmLabel="Assign role"
         variant="info"
         loading={isAssigning}
         onConfirm={handleAssignTeacher}
       />
 
        <Dialog open={!!resetTargetId} onOpenChange={(open) => !open && setResetTargetId(null)}>
-         <DialogContent>
+         <DialogContent className={quietDialog}>
            <DialogHeader>
-             <DialogTitle>Reset Administrator Password</DialogTitle>
-             <DialogDescription>
+             <DialogTitle className={dialogTitle}>Reset administrator password</DialogTitle>
+             <DialogDescription className="text-sm text-[color:var(--sa-text-2)]">
                Enter a new password for {admins.find(a => a.id === resetTargetId)?.full_name}.
              </DialogDescription>
            </DialogHeader>
            <div className="space-y-4 py-4">
              <div className="space-y-2">
-               <Label htmlFor="new-password">New Password</Label>
+               <Label htmlFor="new-password" className={fieldLabel}>New password</Label>
                <Input
                  id="new-password"
                  type="password"
@@ -538,11 +552,11 @@ export default function AdminManagement() {
                />
              </div>
            </div>
-           <DialogFooter>
-             <Button variant="outline" onClick={() => setResetTargetId(null)}>Cancel</Button>
-             <Button onClick={handleResetPassword} disabled={isResetting}>
-               {isResetting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-               Update Password
+           <DialogFooter className="gap-2">
+             <Button variant="outline" className={outlineBtn} onClick={() => setResetTargetId(null)}>Cancel</Button>
+             <Button className={primaryBtn} onClick={handleResetPassword} disabled={isResetting}>
+               {isResetting && <Loader2 className="mr-2 h-4 w-4 animate-spin" strokeWidth={1.5} />}
+               Update password
              </Button>
            </DialogFooter>
          </DialogContent>

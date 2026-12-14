@@ -24,6 +24,12 @@ interface ImportedTeacher {
   forceCreate?: boolean;
 }
 
+const quietCard = "rounded-xl border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-none";
+const primaryButton = "h-9 bg-[color:var(--sa-accent)] px-4 font-medium text-white shadow-none hover:bg-[color:var(--sa-accent)]/90 sa-ease";
+const outlineButton = "h-9 border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] font-medium text-[color:var(--sa-text-2)] shadow-none hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-text)] sa-ease";
+const tableHead = "h-9 px-4 text-xs font-medium text-[color:var(--sa-text-3)]";
+const chip = "rounded-md border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] px-1.5 py-0.5 text-xs font-normal text-[color:var(--sa-text-2)]";
+
 export default function BulkTeacherImport({ onImportSuccess }: { onImportSuccess: () => void }) {
   const [file, setFile] = useState<File | null>(null);
   const [previewData, setPreviewData] = useState<ImportedTeacher[]>([]);
@@ -229,19 +235,17 @@ export default function BulkTeacherImport({ onImportSuccess }: { onImportSuccess
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col md:flex-row gap-4 items-center justify-between bg-slate-50 dark:bg-slate-900 p-6 rounded-xl border border-dashed border-slate-200 dark:border-slate-800">
-        <div className="flex items-center gap-4">
-          <div className="h-12 w-12 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center text-blue-600">
-            <Upload className="h-6 w-6" />
-          </div>
+      <div className="flex flex-col gap-4 rounded-xl border border-dashed border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] p-5 md:flex-row md:items-center md:justify-between">
+        <div className="flex items-start gap-3">
+          <Upload className="mt-0.5 h-4 w-4 shrink-0 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
           <div>
-            <h3 className="text-lg font-semibold">Upload Excel File</h3>
-            <p className="text-sm text-slate-500">Supported formats: .xlsx, .xls</p>
+            <h3 className="text-base font-medium text-[color:var(--sa-text)]">Upload Excel file</h3>
+            <p className="mt-1 text-sm text-[color:var(--sa-text-3)]">Supported formats: .xlsx, .xls</p>
           </div>
         </div>
-        <div className="flex gap-2 w-full md:w-auto">
-          <Button variant="outline" onClick={downloadTemplate} className="flex-1 md:flex-none">
-            <Download className="mr-2 h-4 w-4" />
+        <div className="flex w-full gap-2 md:w-auto">
+          <Button variant="outline" onClick={downloadTemplate} className={`flex-1 md:flex-none ${outlineButton}`}>
+            <Download className="mr-2 h-4 w-4" strokeWidth={1.5} />
             Template
           </Button>
           <input
@@ -251,107 +255,107 @@ export default function BulkTeacherImport({ onImportSuccess }: { onImportSuccess
             accept=".xlsx, .xls"
             className="hidden"
           />
-          <Button onClick={() => fileInputRef.current?.click()} className="flex-1 md:flex-none">
-            {file ? 'Change File' : 'Select File'}
+          <Button onClick={() => fileInputRef.current?.click()} className={`flex-1 md:flex-none ${primaryButton}`}>
+            {file ? 'Change file' : 'Select file'}
           </Button>
         </div>
       </div>
 
       {file && previewData.length > 0 && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
-                <h4 className="font-semibold text-slate-900 dark:text-white">Preview Data</h4>
-                <p className="text-xs text-slate-500">
+                <h4 className="sa-register-rule inline-block text-lg font-medium text-[color:var(--sa-text)]">Preview data</h4>
+                <p className="mt-2 text-xs tabular-nums text-[color:var(--sa-text-3)]">
                     Found {previewData.length} teachers. {previewData.length > 100 ? 'Showing first 100 rows.' : ''}
                 </p>
             </div>
             <Button
                 onClick={handleImport}
                 disabled={isImporting}
-                className={isImporting ? "bg-slate-400" : "bg-green-600 hover:bg-green-700"}
+                className={primaryButton}
             >
                 {isImporting ? (
                     <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" strokeWidth={1.5} />
                         Importing... {importProgress}%
                     </>
                 ) : (
                     <>
-                        <FileSpreadsheet className="mr-2 h-4 w-4" />
-                        Start Import
+                        <FileSpreadsheet className="mr-2 h-4 w-4" strokeWidth={1.5} />
+                        Start import
                     </>
                 )}
             </Button>
           </div>
 
           {isImporting && (
-                <div className="space-y-3 p-4 bg-blue-50/50 dark:bg-blue-900/10 rounded-lg border border-blue-100 dark:border-blue-800/50">
-                    <div className="flex justify-between items-end mb-1">
-                        <p className="text-sm font-semibold text-blue-700 dark:text-blue-400">Importing Teachers...</p>
-                        <p className="text-xs font-mono font-medium text-blue-600">
+                <div className="space-y-3 rounded-xl border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] p-4">
+                    <div className="flex items-end justify-between gap-4">
+                        <p className="text-sm font-medium text-[color:var(--sa-text)]">Importing teachers</p>
+                        <p className="text-xs font-medium tabular-nums text-[color:var(--sa-text-2)]">
                             {Math.min(Math.floor((importProgress / 100) * previewData.length), previewData.length)} / {previewData.length}
                         </p>
                     </div>
-                    <Progress value={importProgress} className="h-2.5 bg-blue-100 dark:bg-blue-900/40" />
-                    <p className="text-[10px] text-center text-slate-500 font-medium">
+                    <Progress value={importProgress} className="h-1.5 bg-[color:var(--sa-card)] [&>div]:bg-[color:var(--sa-accent)]" />
+                    <p className="text-center text-xs text-[color:var(--sa-text-3)]">
                         Processing batch... please stay on this page until completion.
                     </p>
                 </div>
             )}
 
-          <Card className="max-h-[400px] overflow-auto border-slate-200 dark:border-slate-800 shadow-sm">
+          <Card className={`max-h-[400px] overflow-auto ${quietCard}`}>
             <CardContent className="p-0">
                 <Table>
-                    <TableHeader className="bg-slate-50 dark:bg-slate-900 sticky top-0 z-10 shadow-sm">
-                        <TableRow>
-                            <TableHead className="font-bold">Name</TableHead>
-                            <TableHead className="font-bold">Email</TableHead>
-                            <TableHead className="font-bold">Phone</TableHead>
-                            <TableHead className="font-bold">Department</TableHead>
-                            <TableHead className="font-bold">Classes</TableHead>
-                            <TableHead className="font-bold">Subjects</TableHead>
-                            <TableHead className="font-bold">Status</TableHead>
+                    <TableHeader className="sticky top-0 z-10 bg-[color:var(--sa-card)]">
+                        <TableRow className="border-[color:var(--sa-hairline)] hover:bg-transparent">
+                            <TableHead className={tableHead}>Name</TableHead>
+                            <TableHead className={tableHead}>Email</TableHead>
+                            <TableHead className={tableHead}>Phone</TableHead>
+                            <TableHead className={tableHead}>Department</TableHead>
+                            <TableHead className={tableHead}>Classes</TableHead>
+                            <TableHead className={tableHead}>Subjects</TableHead>
+                            <TableHead className={tableHead}>Status</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
                         {displayData.map((teacher, index) => (
-                            <TableRow key={index} className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
-                                <TableCell className="font-medium">{teacher.name}</TableCell>
-                                <TableCell className="text-slate-500 text-xs">
-                                  {teacher.email || <span className="text-slate-400 italic">Auto-generated</span>}
+                            <TableRow key={index} className="border-[color:var(--sa-hairline)] hover:bg-[color:var(--sa-raised)] sa-ease">
+                                <TableCell className="px-4 py-2.5 text-sm font-medium text-[color:var(--sa-text)]">{teacher.name}</TableCell>
+                                <TableCell className="px-4 py-2.5 text-xs text-[color:var(--sa-text-3)]">
+                                  {teacher.email || <span className="text-[color:var(--sa-text-3)]">Auto-generated</span>}
                                 </TableCell>
-                                <TableCell className="text-xs">{teacher.phone || 'N/A'}</TableCell>
-                                <TableCell>{teacher.department || '-'}</TableCell>
-                                <TableCell>
+                                <TableCell className="px-4 py-2.5 text-xs tabular-nums text-[color:var(--sa-text-2)]">{teacher.phone || 'N/A'}</TableCell>
+                                <TableCell className="px-4 py-2.5 text-sm text-[color:var(--sa-text-2)]">{teacher.department || '-'}</TableCell>
+                                <TableCell className="px-4 py-2.5">
                                     <div className="flex flex-wrap gap-1">
                                         {teacher.classes && teacher.classes.map((c, i) => (
-                                            <Badge key={i} variant="outline" className="text-[10px] border-blue-200 text-blue-700 bg-blue-50/50">{c}</Badge>
+                                            <Badge key={i} variant="outline" className={chip}>{c}</Badge>
                                         ))}
-                                        {!teacher.classes && '-'}
+                                        {!teacher.classes && <span className="text-sm text-[color:var(--sa-text-3)]">-</span>}
                                     </div>
                                 </TableCell>
-                                <TableCell>
+                                <TableCell className="px-4 py-2.5">
                                     <div className="flex flex-wrap gap-1">
                                         {teacher.subjects && teacher.subjects.map((s, i) => (
-                                            <Badge key={i} variant="secondary" className="text-[10px]">{s}</Badge>
+                                            <Badge key={i} variant="outline" className={chip}>{s}</Badge>
                                         ))}
-                                        {!teacher.subjects && '-'}
+                                        {!teacher.subjects && <span className="text-sm text-[color:var(--sa-text-3)]">-</span>}
                                     </div>
                                 </TableCell>
-                                <TableCell>
-                                     {teacher.status === 'Success' && <Check className="h-4 w-4 text-green-500" />}
+                                <TableCell className="px-4 py-2.5">
+                                     {teacher.status === 'Success' && <Check className="h-4 w-4 text-[color:var(--sa-positive)]" strokeWidth={1.5} />}
                                      {teacher.status === 'Duplicate' && (
-                                         <div className="flex flex-col gap-1.5 items-start">
+                                         <div className="flex flex-col items-start gap-1.5">
                                              <div className="flex items-center gap-1.5 text-amber-600 dark:text-amber-400">
-                                                 <AlertCircle className="h-4 w-4 shrink-0" />
-                                                 <span className="text-[10px] font-semibold">Potential Duplicate</span>
+                                                 <AlertCircle className="h-4 w-4 shrink-0" strokeWidth={1.5} />
+                                                 <span className="text-xs font-medium">Potential duplicate</span>
                                              </div>
-                                             <span className="text-[10px] text-slate-500 max-w-[180px] leading-tight block">{teacher.message}</span>
+                                             <span className="block max-w-[180px] text-xs leading-tight text-[color:var(--sa-text-3)]">{teacher.message}</span>
                                              <Button 
                                                  size="sm" 
                                                  variant="outline" 
-                                                 className="h-6 text-[10px] py-1 px-2 border-amber-300 text-amber-700 bg-amber-50 hover:bg-amber-100 hover:text-amber-800"
+                                                 className="h-8 border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] px-2.5 text-xs font-medium text-[color:var(--sa-text-2)] shadow-none hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-text)] sa-ease"
                                                  onClick={() => {
                                                      const updated = [...previewData];
                                                      const indexInPreview = previewData.indexOf(teacher);
@@ -365,17 +369,17 @@ export default function BulkTeacherImport({ onImportSuccess }: { onImportSuccess
                                                      }
                                                  }}
                                              >
-                                                 Approve & Import
+                                                 Approve and import
                                              </Button>
                                          </div>
                                      )}
                                      {teacher.status === 'Error' && (
-                                         <div className="flex items-start gap-1 text-red-500">
-                                             <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
-                                             <span className="text-[10px] leading-tight break-words max-w-[160px]" title={teacher.message}>{teacher.message || 'Request failed'}</span>
+                                         <div className="flex items-start gap-1.5 text-[color:var(--sa-negative)]">
+                                             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} />
+                                             <span className="max-w-[160px] break-words text-xs leading-tight" title={teacher.message}>{teacher.message || 'Request failed'}</span>
                                          </div>
                                      )}
-                                     {teacher.status === 'Pending' && <span className="text-slate-400 text-xs">Pending</span>}
+                                     {teacher.status === 'Pending' && <span className="text-xs text-[color:var(--sa-text-3)]">Pending</span>}
                                  </TableCell>
                             </TableRow>
                         ))}
@@ -385,15 +389,15 @@ export default function BulkTeacherImport({ onImportSuccess }: { onImportSuccess
           </Card>
 
           {previewData.length > 100 && (
-                <p className="text-xs text-center text-slate-400 py-2 bg-slate-50 dark:bg-slate-900/50 rounded-lg border border-slate-100 dark:border-slate-800">
+                <p className="rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] py-2 text-center text-xs tabular-nums text-[color:var(--sa-text-3)]">
                    And {previewData.length - 100} more teachers...
                 </p>
             )}
 
-          <Alert>
-                <AlertCircle className="h-4 w-4" />
-                <AlertTitle>Note</AlertTitle>
-                <AlertDescription>
+          <Alert className="rounded-lg border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] text-[color:var(--sa-text-2)] [&>svg]:text-[color:var(--sa-text-3)]">
+                <AlertCircle className="h-4 w-4" strokeWidth={1.5} />
+                <AlertTitle className="text-sm font-medium text-[color:var(--sa-text)]">Note</AlertTitle>
+                <AlertDescription className="text-sm text-[color:var(--sa-text-2)]">
                     Teachers with missing emails will have one auto-generated based on their staff number.
                     A temporary simple password will be created for each new teacher.
                 </AlertDescription>

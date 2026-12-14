@@ -3,18 +3,11 @@ import {
   ArrowUpRight,
   ArrowDownRight,
   Download,
-  UserPlus,
-  CreditCard,
   Settings,
-  GraduationCap,
   Users,
   Megaphone,
-  Plus,
-  Trash2,
   CheckCircle,
   XCircle,
-  Clock,
-  FileText,
   Play
 } from 'lucide-react';
 
@@ -22,21 +15,21 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { SubmitButton } from '@/components/ui/submit-button';
 import { Progress } from '@/components/ui/progress';
-import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/components/ui/use-toast";
 import { supabase } from '@/lib/supabase';
-import { SchoolDashboardStats, Announcement } from '@shared/api';
+import { SchoolDashboardStats } from '@shared/api';
 import LicenseAccessDenied from '@/components/common/LicenseAccessDenied';
 import { cn } from "@/lib/utils";
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { syncFetch } from '@/lib/syncService';
 import { useNavigate } from 'react-router-dom';
 import { isOnSubdomain } from '@/lib/subdomain';
+import { useTheme } from 'next-themes';
 import {
   isIctSupportComplete,
   markSettingsCompletionPopupEligibleInOneMinute,
@@ -49,20 +42,13 @@ import {
   Line,
   BarChart,
   Bar,
-  PieChart,
-  Pie,
-  Cell,
   XAxis,
   YAxis,
   CartesianGrid,
   Tooltip,
   Legend,
-  ResponsiveContainer,
-  AreaChart,
-  Area
+  ResponsiveContainer
 } from 'recharts';
-
-const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'];
 
 interface SchoolDashboardProps {
   onRelaunchTutorial?: () => void;
@@ -70,6 +56,39 @@ interface SchoolDashboardProps {
 
 export default function SchoolDashboard({ onRelaunchTutorial }: SchoolDashboardProps) {
   const navigate = useNavigate();
+  const { resolvedTheme } = useTheme();
+  const isDark = resolvedTheme === 'dark';
+  const chartTheme = isDark
+    ? {
+        accent: '#3b82f6',
+        neutral: '#7a8296',
+        grid: 'rgba(238, 240, 245, 0.08)',
+        card: '#11141c',
+        raised: '#1a1e28',
+        text: '#eef0f5',
+        text2: '#a3a9b8',
+        text3: '#7a8296',
+      }
+    : {
+        accent: '#1d4ed8',
+        neutral: '#94a3b8',
+        grid: 'rgba(17, 24, 39, 0.08)',
+        card: '#ffffff',
+        raised: '#eceff4',
+        text: '#111827',
+        text2: '#4b5565',
+        text3: '#6b7487',
+      };
+  const chartTooltipStyle = {
+    backgroundColor: chartTheme.card,
+    borderRadius: '8px',
+    border: `1px solid ${chartTheme.grid}`,
+    boxShadow: '0 8px 24px rgba(0, 0, 0, 0.08)',
+    fontSize: 12,
+    color: chartTheme.text,
+  };
+  const axisTick = { fill: chartTheme.text3, fontSize: 12 };
+
   const [data, setData] = useState<SchoolDashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -79,7 +98,7 @@ export default function SchoolDashboard({ onRelaunchTutorial }: SchoolDashboardP
   const [canShowSettingsCompletionUI, setCanShowSettingsCompletionUI] = useState(false);
   const [isTeacherCompletionWarningOpen, setIsTeacherCompletionWarningOpen] = useState(false);
 
-  // Announcement Form State
+  // Announcement form state
   const [isAnnouncementOpen, setIsAnnouncementOpen] = useState(false);
   const [newAnnouncement, setNewAnnouncement] = useState({ title: '', content: '' });
   const [submitting, setSubmitting] = useState(false);
@@ -202,19 +221,19 @@ export default function SchoolDashboard({ onRelaunchTutorial }: SchoolDashboardP
 
       if (result.offline) {
         toast({
-          title: "Offline Mode",
+          title: "Offline mode",
           description: "Announcement queued and will be posted when you are back online.",
         });
       } else {
         toast({
           title: "Success",
-          description: "Announcement posted successfully",
+          description: "Announcement posted"
         });
       }
 
       setIsAnnouncementOpen(false);
       setNewAnnouncement({ title: '', content: '' });
-      fetchDashboardData(); // Refresh data
+      fetchDashboardData();
     } catch (err: any) {
       toast({
         title: "Error",
@@ -242,13 +261,13 @@ export default function SchoolDashboard({ onRelaunchTutorial }: SchoolDashboardP
 
       if (result.offline) {
         toast({
-          title: "Offline Mode",
+          title: "Offline mode",
           description: "Deletion queued and will be processed when you are back online.",
         });
       } else {
         toast({
           title: "Success",
-          description: "Announcement deleted successfully",
+          description: "Announcement deleted"
         });
       }
 
@@ -277,17 +296,17 @@ export default function SchoolDashboard({ onRelaunchTutorial }: SchoolDashboardP
 
       if (result.offline) {
         toast({
-          title: "Offline Mode",
+          title: "Offline mode",
           description: `Request update queued and will process when online.`
         });
       } else {
         toast({
           title: "Success",
-          description: `Request ${status.toLowerCase()} successfully`
+          description: `Request ${status.toLowerCase()}`
         });
       }
 
-      fetchDashboardData(); // Refresh data
+      fetchDashboardData();
     } catch (err: any) {
       toast({
         title: "Error",
@@ -300,7 +319,7 @@ export default function SchoolDashboard({ onRelaunchTutorial }: SchoolDashboardP
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="text-slate-500">Loading dashboard data...</div>
+        <div className="text-sm text-[color:var(--sa-text-3)]">Loading dashboard</div>
       </div>
     );
   }
@@ -312,9 +331,9 @@ export default function SchoolDashboard({ onRelaunchTutorial }: SchoolDashboardP
     }
 
     return (
-      <div className="flex flex-col items-center justify-center h-64 text-red-600 gap-4">
-        <p>Error: {error}</p>
-        <Button onClick={() => { setLoading(true); fetchDashboardData(); }}>
+      <div className="flex flex-col items-center justify-center h-64 text-[color:var(--sa-negative)] gap-4">
+        <p className="text-sm">Error: {error}</p>
+        <Button onClick={() => { setLoading(true); fetchDashboardData(); }} className="h-9 text-sm font-medium">
           Retry
         </Button>
       </div>
@@ -323,34 +342,44 @@ export default function SchoolDashboard({ onRelaunchTutorial }: SchoolDashboardP
 
   if (!data) return null;
 
-  // Defensive check for data structure
   if (!data.overview) {
     console.error('Invalid dashboard data structure:', data);
-    return <div className="p-4 text-red-500">Error: Invalid data structure received from server.</div>;
+    return <div className="p-4 text-sm text-[color:var(--sa-negative)]">Error: Invalid data structure received from server.</div>;
   }
 
-  const { overview, recentActivities, financialSummary, pendingApprovals, announcements, academicPerformance, enrollmentDistribution, financeTrends } = data;
+  const { overview, pendingApprovals, announcements, academicPerformance, enrollmentDistribution, financeTrends } = data;
+  const settingsBase = isOnSubdomain() ? '' : '/school-admin';
+
+  const statCards = [
+    { label: 'Total students', stat: overview.totalStudents },
+    { label: 'Total teachers', stat: overview.totalTeachers },
+    { label: 'Active classes', stat: overview.activeClasses },
+    { label: 'Attendance rate', stat: overview.attendanceRate },
+  ];
+
+  const enrollmentMax = Math.max(...enrollmentDistribution.map((entry: any) => entry.count), 1);
+  const enrollmentTotal = enrollmentDistribution.reduce((acc: number, entry: any) => acc + entry.count, 0) || 1;
 
   return (
-    <div className="space-y-6 pb-10">
+    <div className="space-y-8">
       {canShowSettingsCompletionUI && data.settingsCompletion && !data.settingsCompletion.isComplete && (
-        <div className="bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/50 rounded-xl p-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 shadow-sm">
+        <div className="bg-[color:var(--sa-card)] border border-[color:var(--sa-hairline)] rounded-xl p-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div className="space-y-1">
-            <div className="flex items-center gap-2 text-amber-800 dark:text-amber-300 font-bold">
-              <Settings className="h-5 w-5 text-amber-500 animate-pulse" />
-              <span>School Profile Settings Incomplete ({data.settingsCompletion.percentage}%)</span>
+            <div className="flex items-center gap-2 text-sm font-medium text-[color:var(--sa-text)]">
+              <Settings className="h-4 w-4 text-amber-600" strokeWidth={1.5} />
+              <span>School profile settings incomplete ({data.settingsCompletion.percentage}%)</span>
             </div>
-            <p className="text-sm text-amber-700 dark:text-amber-400">
-              Your settings are incomplete. Missing fields: <span className="font-semibold">{data.settingsCompletion.missingFields.join(', ')}</span>.
+            <p className="text-sm text-[color:var(--sa-text-2)]">
+              Missing fields: <span className="font-medium text-[color:var(--sa-text)]">{data.settingsCompletion.missingFields.join(', ')}</span>
             </p>
           </div>
           <Button
             onClick={() => {
-              navigate(`${isOnSubdomain() ? '' : '/school-admin'}/settings`);
+              navigate(`${settingsBase}/settings`);
             }}
-            className="bg-amber-600 hover:bg-amber-700 text-white border-0 font-bold shrink-0 shadow-md text-xs uppercase tracking-wider"
+            className="h-9 px-4 shrink-0 rounded-lg bg-[color:var(--sa-accent)] hover:bg-[color:var(--sa-accent)]/90 text-white text-sm font-medium sa-ease"
           >
-            Configure Now
+            Configure now
           </Button>
         </div>
       )}
@@ -359,36 +388,39 @@ export default function SchoolDashboard({ onRelaunchTutorial }: SchoolDashboardP
         open={canShowSettingsCompletionUI && isCompletionWarningOpen}
         onOpenChange={setIsCompletionWarningOpen}
       >
-        <DialogContent className="sm:max-w-[500px] border border-amber-200 dark:border-amber-900 bg-white dark:bg-slate-900">
+        <DialogContent className="sm:max-w-[480px] border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-[0_8px_24px_rgba(0,0,0,0.08)]">
           <DialogHeader>
-            <div className="h-12 w-12 rounded-full bg-amber-100 dark:bg-amber-950/40 flex items-center justify-center mb-4 border border-amber-200 dark:border-amber-900/50">
-              <Settings className="h-6 w-6 text-amber-600 dark:text-amber-400" />
+            <div className="h-10 w-10 rounded-lg bg-[color:var(--sa-raised)] border border-[color:var(--sa-hairline)] flex items-center justify-center mb-2">
+              <Settings className="h-5 w-5 text-amber-600" strokeWidth={1.5} />
             </div>
-            <DialogTitle className="text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">
-              Complete School Profile Settings
+            <DialogTitle className="text-lg font-medium text-[color:var(--sa-text)]">
+              Complete school profile settings
             </DialogTitle>
-            <DialogDescription className="text-slate-600 dark:text-slate-400 text-sm mt-2">
-              Your school's profile settings are currently <span className="font-bold text-amber-600 dark:text-amber-400">{data?.settingsCompletion?.percentage}% complete</span>. To unlock full features (such as report card generation, official document exports, and communication tools), you must complete at least 90% of the mandatory fields.
+            <DialogDescription className="text-sm text-[color:var(--sa-text-2)] leading-relaxed">
+              Your school profile is <span className="font-medium text-[color:var(--sa-text)]">{data?.settingsCompletion?.percentage}% complete</span>. Report cards, official document exports and communication tools unlock at 90% completion of the mandatory fields.
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-4 my-4">
+          <div className="space-y-4 my-3">
             <div className="space-y-2">
-              <div className="flex justify-between text-xs font-bold text-slate-500 uppercase tracking-wider">
-                <span>Setup Progress</span>
+              <div className="flex justify-between text-xs text-[color:var(--sa-text-3)] tabular-nums">
+                <span>Setup progress</span>
                 <span>{data?.settingsCompletion?.percentage}%</span>
               </div>
-              <Progress value={data?.settingsCompletion?.percentage || 0} className="h-2 bg-slate-100 dark:bg-slate-800" />
+              <Progress
+                value={data?.settingsCompletion?.percentage || 0}
+                className="h-2 bg-[color:var(--sa-raised)] [&>div]:bg-[color:var(--sa-accent)]"
+              />
             </div>
 
-            <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
-              <h4 className="text-xs font-black text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">
-                Missing Mandatory Fields
+            <div className="bg-[color:var(--sa-raised)] p-4 rounded-lg border border-[color:var(--sa-hairline)]">
+              <h4 className="text-xs font-medium text-[color:var(--sa-text-2)] mb-2">
+                Missing mandatory fields
               </h4>
-              <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-medium text-slate-600 dark:text-slate-400">
+              <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm text-[color:var(--sa-text-2)]">
                 {data?.settingsCompletion?.missingFields.map((field, idx) => (
                   <li key={idx} className="flex items-center gap-2">
-                    <span className="h-1.5 w-1.5 rounded-full bg-amber-500"></span>
+                    <span className="h-1.5 w-1.5 rounded-full bg-amber-500 shrink-0" />
                     {field}
                   </li>
                 ))}
@@ -404,40 +436,40 @@ export default function SchoolDashboard({ onRelaunchTutorial }: SchoolDashboardP
                 setIsCompletionWarningOpen(false);
                 checkTeacherProfilesCompleteness();
               }}
-              className="font-bold uppercase tracking-wider text-xs"
+              className="h-9 text-sm font-medium text-[color:var(--sa-text-2)] hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-text)]"
             >
-              Remind Me Later
+              Remind me later
             </Button>
             <Button
               onClick={() => {
                 sessionStorage.setItem('settings_completion_warning_dismissed', 'true');
                 setIsCompletionWarningOpen(false);
-                navigate(`${isOnSubdomain() ? '' : '/school-admin'}/settings`);
+                navigate(`${settingsBase}/settings`);
               }}
-              className="bg-blue-600 hover:bg-blue-700 text-white font-bold uppercase tracking-wider text-xs shadow-md"
+              className="h-9 px-4 rounded-lg bg-[color:var(--sa-accent)] hover:bg-[color:var(--sa-accent)]/90 text-white text-sm font-medium sa-ease"
             >
-              Go to Settings
+              Go to settings
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       <Dialog open={isTeacherCompletionWarningOpen} onOpenChange={setIsTeacherCompletionWarningOpen}>
-        <DialogContent className="sm:max-w-[500px] border border-amber-200 dark:border-amber-900 bg-white dark:bg-slate-900">
+        <DialogContent className="sm:max-w-[480px] border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-[0_8px_24px_rgba(0,0,0,0.08)]">
           <DialogHeader>
-            <div className="h-12 w-12 rounded-full bg-amber-100 dark:bg-amber-950/40 flex items-center justify-center mb-4 border border-amber-200 dark:border-amber-900/50">
-              <Users className="h-6 w-6 text-amber-600 dark:text-amber-400" />
+            <div className="h-10 w-10 rounded-lg bg-[color:var(--sa-raised)] border border-[color:var(--sa-hairline)] flex items-center justify-center mb-2">
+              <Users className="h-5 w-5 text-amber-600" strokeWidth={1.5} />
             </div>
-            <DialogTitle className="text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">
-              Incomplete Teacher Profiles Detected
+            <DialogTitle className="text-lg font-medium text-[color:var(--sa-text)]">
+              Incomplete teacher profiles
             </DialogTitle>
-            <DialogDescription className="text-slate-600 dark:text-slate-400 text-sm mt-2">
-              We found that <span className="font-bold text-amber-600 dark:text-amber-400">{data?.teacherProfilesCompletion?.incompleteCount} out of {data?.teacherProfilesCompletion?.totalTeachers} teacher profiles</span> are less than 100% complete. Completing these profiles is necessary for government reporting, RLS access control, and official records.
+            <DialogDescription className="text-sm text-[color:var(--sa-text-2)] leading-relaxed">
+              <span className="font-medium text-[color:var(--sa-text)]">{data?.teacherProfilesCompletion?.incompleteCount} of {data?.teacherProfilesCompletion?.totalTeachers} teacher profiles</span> are less than 100% complete. Complete profiles are needed for government reporting, access control and official records.
             </DialogDescription>
           </DialogHeader>
 
-          <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl border border-slate-200 dark:border-slate-800 my-4 text-xs font-medium text-slate-600 dark:text-slate-400 leading-relaxed">
-            Please make sure that all demographic details, location types, highest qualifications, and contact details are filled in for each teacher in your school.
+          <div className="bg-[color:var(--sa-raised)] p-4 rounded-lg border border-[color:var(--sa-hairline)] my-3 text-sm text-[color:var(--sa-text-2)] leading-relaxed">
+            Ensure every teacher has demographic details, location type, highest qualification and contact details filled in.
           </div>
 
           <DialogFooter className="gap-2 sm:gap-0">
@@ -447,35 +479,35 @@ export default function SchoolDashboard({ onRelaunchTutorial }: SchoolDashboardP
                 sessionStorage.setItem('teacher_completion_warning_dismissed', 'true');
                 setIsTeacherCompletionWarningOpen(false);
               }}
-              className="font-bold uppercase tracking-wider text-xs"
+              className="h-9 text-sm font-medium text-[color:var(--sa-text-2)] hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-text)]"
             >
-              Remind Me Later
+              Remind me later
             </Button>
             <Button
               onClick={() => {
                 sessionStorage.setItem('teacher_completion_warning_dismissed', 'true');
                 setIsTeacherCompletionWarningOpen(false);
-                navigate(`${isOnSubdomain() ? '' : '/school-admin'}/teachers`);
+                navigate(`${settingsBase}/teachers`);
               }}
-              className="bg-blue-600 hover:bg-blue-700 text-white font-bold uppercase tracking-wider text-xs shadow-md"
+              className="h-9 px-4 rounded-lg bg-[color:var(--sa-accent)] hover:bg-[color:var(--sa-accent)]/90 text-white text-sm font-medium sa-ease"
             >
-              Go to Teachers
+              Go to teachers
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       <Dialog open={isAnnouncementOpen} onOpenChange={setIsAnnouncementOpen}>
-        <DialogContent className="sm:max-w-[500px]">
+        <DialogContent className="sm:max-w-[480px] border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-[0_8px_24px_rgba(0,0,0,0.08)]">
           <DialogHeader>
-            <DialogTitle>Post Announcement</DialogTitle>
-            <DialogDescription>
+            <DialogTitle className="text-lg font-medium text-[color:var(--sa-text)]">Post announcement</DialogTitle>
+            <DialogDescription className="text-sm text-[color:var(--sa-text-2)]">
               Share an update with teachers and students on the school portal.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div className="space-y-2">
-              <Label htmlFor="announcement-title">Title</Label>
+              <Label htmlFor="announcement-title" className="text-sm font-normal text-[color:var(--sa-text-2)]">Title</Label>
               <Input
                 id="announcement-title"
                 value={newAnnouncement.title}
@@ -485,255 +517,229 @@ export default function SchoolDashboard({ onRelaunchTutorial }: SchoolDashboardP
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="announcement-content">Message</Label>
+              <Label htmlFor="announcement-content" className="text-sm font-normal text-[color:var(--sa-text-2)]">Message</Label>
               <Textarea
                 id="announcement-content"
                 value={newAnnouncement.content}
                 onChange={(e) => setNewAnnouncement({ ...newAnnouncement, content: e.target.value })}
-                placeholder="Write your announcement..."
+                placeholder="Write a message"
                 rows={4}
                 disabled={submitting}
               />
             </div>
           </div>
           <DialogFooter className="gap-2 sm:gap-0">
-            <Button variant="outline" onClick={() => setIsAnnouncementOpen(false)} disabled={submitting}>
+            <Button
+              variant="outline"
+              onClick={() => setIsAnnouncementOpen(false)}
+              disabled={submitting}
+              className="h-9 text-sm font-medium border-[color:var(--sa-hairline)]"
+            >
               Cancel
             </Button>
             <SubmitButton type="button" onClick={handleCreateAnnouncement} loading={submitting} loadingText="Posting...">
-              Post Announcement
+              Post announcement
             </SubmitButton>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
         <div>
-          <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white leading-tight">
-            Admin Dashboard
+          <h2 className="sa-register-rule inline-block text-2xl font-medium text-[color:var(--sa-text)]">
+            Dashboard
           </h2>
-          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 mt-1">
-            Overview of school performance and daily operations
+          <p className="text-sm text-[color:var(--sa-text-2)] mt-2">
+            School performance and daily operations
           </p>
         </div>
         <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
-          <Button variant="outline" className="w-full sm:w-auto h-11 sm:h-10 text-base sm:text-sm font-bold shadow-sm">
-            <Download className="h-4 w-4 mr-2" />
-            Export Report
+          <Button
+            variant="outline"
+            className="w-full sm:w-auto h-9 text-sm font-medium border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] hover:bg-[color:var(--sa-raised)] sa-ease"
+          >
+            <Download className="h-4 w-4 mr-2" strokeWidth={1.5} />
+            Export report
           </Button>
 
-          <Button 
+          <Button
             onClick={onRelaunchTutorial}
-            className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 h-11 sm:h-10 text-base sm:text-sm font-bold shadow-md group"
+            className="w-full sm:w-auto h-9 px-4 rounded-lg bg-[color:var(--sa-accent)] hover:bg-[color:var(--sa-accent)]/90 text-white text-sm font-medium sa-ease"
           >
-            <Play className="h-4 w-4 mr-2 group-hover:scale-110 transition-transform" />
+            <Play className="h-4 w-4 mr-2" strokeWidth={1.5} />
             Tutorial
           </Button>
-
         </div>
       </div>
 
-      {/* Stats Overview */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-        {/* Students */}
-        <Card className="hover:shadow-md transition-shadow">
-          <CardContent className="p-5 sm:p-6">
-            <div className="flex flex-col gap-2">
-              <div className="flex justify-between items-center">
-                <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider">Total Students</p>
-                <div className={`p-1.5 rounded-full ${overview.totalStudents.status === 'up' ? 'bg-green-100 text-green-600' : 'bg-red-100 text-red-600'}`}>
-                  {overview.totalStudents.status === 'up' ? <ArrowUpRight className="h-4 w-4" /> : <ArrowDownRight className="h-4 w-4" />}
+      {/* Stats overview */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {statCards.map(({ label, stat }) => {
+          const up = stat.status === 'up';
+          return (
+            <Card key={label} className="rounded-xl border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-none">
+              <CardContent className="p-5">
+                <p className="text-xs font-medium text-[color:var(--sa-text-3)]">{label}</p>
+                <div className="mt-2 flex items-baseline justify-between gap-2">
+                  <span className="text-3xl font-medium leading-none tabular-nums text-[color:var(--sa-text)]">{stat.value}</span>
+                  <span className={cn(
+                    "flex items-center gap-0.5 text-xs font-medium tabular-nums",
+                    up ? "text-[color:var(--sa-positive)]" : "text-[color:var(--sa-negative)]"
+                  )}>
+                    {up
+                      ? <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+                      : <ArrowDownRight className="h-3.5 w-3.5" strokeWidth={1.5} />}
+                    {stat.trend}
+                  </span>
                 </div>
-              </div>
-              <div className="flex items-end justify-between">
-                <h3 className="text-2xl sm:text-3xl font-black">{overview.totalStudents.value}</h3>
-                <span className={`text-xs font-bold ${overview.totalStudents.status === 'up' ? 'text-green-600' : 'text-red-600'}`}>
-                  {overview.totalStudents.trend}
-                </span>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Teachers */}
-        <Card className="hover:shadow-md transition-shadow">
-          <CardContent className="p-5 sm:p-6">
-            <div className="flex flex-col gap-2">
-              <div className="flex justify-between items-center">
-                <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider">Total Teachers</p>
-                <div className={`p-1.5 rounded-full ${overview.totalTeachers.status === 'up' ? 'bg-green-100 text-green-600' : 'bg-red-100 text-red-600'}`}>
-                  {overview.totalTeachers.status === 'up' ? <ArrowUpRight className="h-4 w-4" /> : <ArrowDownRight className="h-4 w-4" />}
-                </div>
-              </div>
-              <div className="flex items-end justify-between">
-                <h3 className="text-2xl sm:text-3xl font-black">{overview.totalTeachers.value}</h3>
-                <span className={`text-xs font-bold ${overview.totalTeachers.status === 'up' ? 'text-green-600' : 'text-red-600'}`}>
-                  {overview.totalTeachers.trend}
-                </span>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Active Classes */}
-        <Card className="hover:shadow-md transition-shadow">
-          <CardContent className="p-5 sm:p-6">
-            <div className="flex flex-col gap-2">
-              <div className="flex justify-between items-center">
-                <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider">Active Classes</p>
-                <div className={`p-1.5 rounded-full ${overview.activeClasses.status === 'up' ? 'bg-green-100 text-green-600' : 'bg-red-100 text-red-600'}`}>
-                  {overview.activeClasses.status === 'up' ? <ArrowUpRight className="h-4 w-4" /> : <ArrowDownRight className="h-4 w-4" />}
-                </div>
-              </div>
-              <div className="flex items-end justify-between">
-                <h3 className="text-2xl sm:text-3xl font-black">{overview.activeClasses.value}</h3>
-                <span className={`text-xs font-bold ${overview.activeClasses.status === 'up' ? 'text-green-600' : 'text-red-600'}`}>
-                  {overview.activeClasses.trend}
-                </span>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Attendance */}
-        <Card className="hover:shadow-md transition-shadow">
-          <CardContent className="p-5 sm:p-6">
-            <div className="flex flex-col gap-2">
-              <div className="flex justify-between items-center">
-                <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider">Attendance Rate</p>
-                <div className={`p-1.5 rounded-full ${overview.attendanceRate.status === 'up' ? 'bg-green-100 text-green-600' : 'bg-red-100 text-red-600'}`}>
-                  {overview.attendanceRate.status === 'up' ? <ArrowUpRight className="h-4 w-4" /> : <ArrowDownRight className="h-4 w-4" />}
-                </div>
-              </div>
-              <div className="flex items-end justify-between">
-                <h3 className="text-2xl sm:text-3xl font-black">{overview.attendanceRate.value}</h3>
-                <span className={`text-xs font-bold ${overview.attendanceRate.status === 'up' ? 'text-green-600' : 'text-red-600'}`}>
-                  {overview.attendanceRate.trend}
-                </span>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+              </CardContent>
+            </Card>
+          );
+        })}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Academic Performance Chart */}
-        <Card className="col-span-1 lg:col-span-2">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
+        {/* Academic performance */}
+        <Card className="col-span-1 lg:col-span-2 rounded-xl border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-none">
           <CardHeader>
-            <CardTitle>Academic Performance</CardTitle>
-            <CardDescription>Term-by-term average grades</CardDescription>
+            <CardTitle className="text-base font-medium text-[color:var(--sa-text)]">Academic performance</CardTitle>
+            <CardDescription className="text-sm text-[color:var(--sa-text-3)]">Term-by-term average grade</CardDescription>
           </CardHeader>
-          <CardContent className="h-[300px]">
+          <CardContent className="h-72">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={academicPerformance}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                <XAxis dataKey="term" axisLine={false} tickLine={false} />
-                <YAxis axisLine={false} tickLine={false} domain={[0, 100]} />
-                <Tooltip 
-                  cursor={{fill: '#f8fafc'}}
-                  contentStyle={{ backgroundColor: '#fff', borderRadius: '8px', border: '1px solid #e2e8f0', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+              <LineChart data={academicPerformance} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chartTheme.grid} />
+                <XAxis dataKey="term" axisLine={false} tickLine={false} tick={axisTick} />
+                <YAxis domain={[0, 100]} axisLine={false} tickLine={false} tick={axisTick} />
+                <Tooltip
+                  contentStyle={chartTooltipStyle}
+                  labelStyle={{ color: chartTheme.text2 }}
+                  itemStyle={{ color: chartTheme.text }}
+                  cursor={{ stroke: chartTheme.grid }}
+                  formatter={(value: any) => [`${value}%`, 'Average']}
                 />
-                <Bar dataKey="average" fill="#3b82f6" radius={[4, 4, 0, 0]} barSize={40} />
-              </BarChart>
+                <Line
+                  type="monotone"
+                  dataKey="average"
+                  stroke={chartTheme.accent}
+                  strokeWidth={2}
+                  dot={{ r: 3, fill: chartTheme.accent, strokeWidth: 0 }}
+                  activeDot={{ r: 4 }}
+                />
+              </LineChart>
             </ResponsiveContainer>
           </CardContent>
         </Card>
 
-        {/* Enrollment Distribution */}
-        <Card className="col-span-1">
+        {/* Enrollment by grade */}
+        <Card className="col-span-1 rounded-xl border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-none">
           <CardHeader>
-            <CardTitle>Enrollment by Grade</CardTitle>
-            <CardDescription>Student distribution</CardDescription>
+            <CardTitle className="text-base font-medium text-[color:var(--sa-text)]">Enrollment by grade</CardTitle>
+            <CardDescription className="text-sm text-[color:var(--sa-text-3)]">Student distribution</CardDescription>
           </CardHeader>
-          <CardContent className="h-[300px] flex flex-col justify-center">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={enrollmentDistribution}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={60}
-                  outerRadius={80}
-                  paddingAngle={5}
-                  dataKey="count"
-                  nameKey="grade"
-                >
-                  {enrollmentDistribution.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                  ))}
-                </Pie>
-                <Tooltip />
-                <Legend layout="horizontal" verticalAlign="bottom" align="center" />
-              </PieChart>
-            </ResponsiveContainer>
+          <CardContent className="h-72">
+            {enrollmentDistribution.length > 0 ? (
+              <div className="h-full overflow-y-auto pr-1 space-y-3">
+                {enrollmentDistribution.map((entry: any) => (
+                  <div key={entry.grade} className="space-y-1.5">
+                    <div className="flex items-baseline justify-between gap-2 text-xs">
+                      <span className="text-[color:var(--sa-text-2)] truncate">{entry.grade}</span>
+                      <span className="text-[color:var(--sa-text-3)] tabular-nums shrink-0">
+                        {entry.count}
+                        <span className="ml-2">{Math.round((entry.count / enrollmentTotal) * 100)}%</span>
+                      </span>
+                    </div>
+                    <div className="h-1.5 rounded bg-[color:var(--sa-raised)]">
+                      <div
+                        className="h-1.5 rounded bg-[color:var(--sa-accent)]"
+                        style={{ width: `${(entry.count / enrollmentMax) * 100}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="h-full flex items-center justify-center text-sm text-[color:var(--sa-text-3)]">
+                No enrollment data
+              </div>
+            )}
           </CardContent>
         </Card>
 
-        {/* Finance Trends */}
-        <Card className="col-span-1 lg:col-span-2">
+        {/* Finance trends */}
+        <Card className="col-span-1 lg:col-span-2 rounded-xl border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-none">
           <CardHeader>
-            <CardTitle>Financial Trends</CardTitle>
-            <CardDescription>Monthly income vs expenses</CardDescription>
+            <CardTitle className="text-base font-medium text-[color:var(--sa-text)]">Financial trends</CardTitle>
+            <CardDescription className="text-sm text-[color:var(--sa-text-3)]">Monthly income and expenses</CardDescription>
           </CardHeader>
-          <CardContent className="h-[300px]">
+          <CardContent className="h-72">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={financeTrends}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                <XAxis dataKey="month" axisLine={false} tickLine={false} />
-                <YAxis axisLine={false} tickLine={false} />
-                <Tooltip cursor={{fill: '#f8fafc'}} />
-                <Legend verticalAlign="top" align="right" height={36}/>
-                <Bar dataKey="income" fill="#10b981" radius={[4, 4, 0, 0]} name="Income" />
-                <Bar dataKey="expense" fill="#ef4444" radius={[4, 4, 0, 0]} name="Expense" />
+              <BarChart data={financeTrends} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chartTheme.grid} />
+                <XAxis dataKey="month" axisLine={false} tickLine={false} tick={axisTick} />
+                <YAxis axisLine={false} tickLine={false} tick={axisTick} />
+                <Tooltip
+                  contentStyle={chartTooltipStyle}
+                  labelStyle={{ color: chartTheme.text2 }}
+                  itemStyle={{ color: chartTheme.text }}
+                  cursor={{ fill: chartTheme.raised }}
+                />
+                <Legend
+                  verticalAlign="top"
+                  align="right"
+                  height={32}
+                  iconType="circle"
+                  iconSize={8}
+                  wrapperStyle={{ fontSize: 12, color: chartTheme.text2 }}
+                />
+                <Bar dataKey="income" fill={chartTheme.accent} radius={[4, 4, 0, 0]} name="Income" />
+                <Bar dataKey="expense" fill={chartTheme.neutral} radius={[4, 4, 0, 0]} name="Expense" />
               </BarChart>
             </ResponsiveContainer>
           </CardContent>
         </Card>
 
         {/* Announcements */}
-        <Card className="col-span-1">
+        <Card className="col-span-1 rounded-xl border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-none">
           <CardHeader>
-            <div className="flex justify-between items-center">
-              <div>
-                <CardTitle>Announcements</CardTitle>
-                <CardDescription>Latest updates</CardDescription>
-              </div>
-            </div>
+            <CardTitle className="text-base font-medium text-[color:var(--sa-text)]">Announcements</CardTitle>
+            <CardDescription className="text-sm text-[color:var(--sa-text-3)]">Latest updates</CardDescription>
           </CardHeader>
           <CardContent>
             {announcements && announcements.length > 0 ? (
-              <div className="space-y-4 max-h-[230px] overflow-y-auto pr-2">
+              <div className="space-y-3 max-h-[230px] overflow-y-auto pr-2">
                 {announcements.map((announcement) => (
-                  <div key={announcement.id} className="flex items-start justify-between border-b pb-4 last:border-0 last:pb-0">
-                    <div className="flex gap-3">
-                      <div className="p-1.5 bg-blue-100 rounded-full h-fit mt-1">
-                        <Megaphone className="h-3 w-3 text-blue-600" />
-                      </div>
-                      <div>
-                        <h4 className="text-sm font-bold text-slate-900 line-clamp-1">{announcement.title}</h4>
-                        <p className="text-xs text-slate-600 mt-1 line-clamp-2">{announcement.content}</p>
-                        <p className="text-[10px] text-slate-400 mt-1 font-medium">{announcement.date}</p>
-                      </div>
+                  <div key={announcement.id} className="flex items-start gap-2.5 border-b border-[color:var(--sa-hairline)] pb-3 last:border-0 last:pb-0">
+                    <Megaphone className="h-4 w-4 shrink-0 mt-0.5 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
+                    <div className="min-w-0">
+                      <h4 className="text-sm font-medium text-[color:var(--sa-text)] line-clamp-1">{announcement.title}</h4>
+                      <p className="text-sm text-[color:var(--sa-text-2)] mt-1 line-clamp-2">{announcement.content}</p>
+                      <p className="text-xs text-[color:var(--sa-text-3)] mt-1 tabular-nums">{announcement.date}</p>
                     </div>
                   </div>
                 ))}
               </div>
             ) : (
-              <div className="text-center py-10 text-slate-500 italic text-sm">
-                No active announcements
+              <div className="text-center py-10 text-sm text-[color:var(--sa-text-3)]">
+                No announcements
               </div>
             )}
-            <Button variant="ghost" className="w-full mt-4 text-xs font-bold text-blue-600 uppercase tracking-widest" onClick={() => setIsAnnouncementOpen(true)}>
-              Post Announcement
+            <Button
+              variant="ghost"
+              className="w-full mt-4 h-9 text-sm font-medium text-[color:var(--sa-accent-text)] hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-accent-text)] sa-ease"
+              onClick={() => setIsAnnouncementOpen(true)}
+            >
+              <Megaphone className="h-4 w-4 mr-2" strokeWidth={1.5} />
+              Post announcement
             </Button>
           </CardContent>
         </Card>
 
-        {/* Pending Approvals */}
-        <Card className="col-span-1 lg:col-span-3">
+        {/* Pending approvals */}
+        <Card className="col-span-1 lg:col-span-3 rounded-xl border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-none">
           <CardHeader>
-            <CardTitle>Pending Approvals</CardTitle>
-            <CardDescription>Requests requiring your attention</CardDescription>
+            <CardTitle className="text-base font-medium text-[color:var(--sa-text)]">Pending approvals</CardTitle>
+            <CardDescription className="text-sm text-[color:var(--sa-text-3)]">Requests requiring your attention</CardDescription>
           </CardHeader>
           <CardContent className="p-0 sm:p-6">
             <div className="overflow-x-auto">
@@ -755,32 +761,33 @@ export default function SchoolDashboard({ onRelaunchTutorial }: SchoolDashboardP
                         <TableCell className="font-medium">{approval.type}</TableCell>
                         <TableCell>{approval.applicant}</TableCell>
                         <TableCell className="hidden md:table-cell">{approval.department}</TableCell>
-                        <TableCell className="hidden sm:table-cell">{approval.date}</TableCell>
+                        <TableCell className="hidden sm:table-cell tabular-nums">{approval.date}</TableCell>
                         <TableCell>
-                          <Badge variant="outline" className="bg-yellow-100 text-yellow-800 border-yellow-200 text-[10px] uppercase font-bold">
+                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[color:var(--sa-text-2)]">
+                            <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
                             {approval.status}
-                          </Badge>
+                          </span>
                         </TableCell>
                         <TableCell className="text-right">
                           <div className="flex justify-end gap-1 sm:gap-2">
                             <Button
                               variant="ghost"
                               size="sm"
-                              className="text-green-600 hover:text-green-700 hover:bg-green-50 h-8 w-8 sm:h-auto sm:w-auto p-0 sm:px-3 sm:py-2"
+                              className="h-8 px-2 text-xs font-medium text-[color:var(--sa-positive)] hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-positive)] sa-ease"
                               onClick={() => handleUpdateApproval(approval.id, 'Approved')}
                               title="Approve"
                             >
-                              <CheckCircle className="h-4 w-4 sm:mr-1" />
+                              <CheckCircle className="h-4 w-4 sm:mr-1.5" strokeWidth={1.5} />
                               <span className="hidden sm:inline">Approve</span>
                             </Button>
                             <Button
                               variant="ghost"
                               size="sm"
-                              className="text-red-600 hover:text-red-700 hover:bg-red-50 h-8 w-8 sm:h-auto sm:w-auto p-0 sm:px-3 sm:py-2"
+                              className="h-8 px-2 text-xs font-medium text-[color:var(--sa-negative)] hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-negative)] sa-ease"
                               onClick={() => handleUpdateApproval(approval.id, 'Rejected')}
                               title="Reject"
                             >
-                              <XCircle className="h-4 w-4 sm:mr-1" />
+                              <XCircle className="h-4 w-4 sm:mr-1.5" strokeWidth={1.5} />
                               <span className="hidden sm:inline">Reject</span>
                             </Button>
                           </div>
@@ -789,7 +796,7 @@ export default function SchoolDashboard({ onRelaunchTutorial }: SchoolDashboardP
                     ))
                   ) : (
                     <TableRow>
-                      <TableCell colSpan={6} className="text-center py-8 text-slate-500 italic">
+                      <TableCell colSpan={6} className="text-center py-8 text-sm text-[color:var(--sa-text-3)]">
                         No pending approvals
                       </TableCell>
                     </TableRow>
@@ -803,9 +810,9 @@ export default function SchoolDashboard({ onRelaunchTutorial }: SchoolDashboardP
       <ConfirmDialog
         open={!!deleteAnnouncementId}
         onOpenChange={(open) => !open && setDeleteAnnouncementId(null)}
-        title="Delete Announcement?"
+        title="Delete announcement?"
         description="Are you sure you want to delete this announcement? It will be removed for all teachers and students immediately."
-        confirmLabel="Delete Announcement"
+        confirmLabel="Delete announcement"
         variant="danger"
         loading={isDeletingAnnouncement}
         onConfirm={handleDeleteAnnouncement}

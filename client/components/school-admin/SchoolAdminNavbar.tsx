@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Bell,
   Menu,
@@ -7,15 +7,13 @@ import {
   LogOut,
   User,
   Settings,
-  HelpCircle,
   ChevronDown,
   Loader2,
   AlertTriangle,
   Info,
   CheckCircle,
   XCircle,
-  GraduationCap,
-  ChevronRight
+  GraduationCap
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -34,7 +32,6 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import ThemeToggle from '@/components/navigation/ThemeToggle';
-import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { supabase } from '@/lib/supabase';
 import { Notification } from '@shared/api';
@@ -72,8 +69,6 @@ export default function SchoolAdminNavbar({
     schoolName?: string;
   } | null>(null);
 
-
-
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [isLoadingNotifications, setIsLoadingNotifications] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -91,9 +86,6 @@ export default function SchoolAdminNavbar({
   useEffect(() => {
     fetchUserProfile();
     fetchNotifications();
-
-    // Subscribe to realtime notifications (Optional enhancement for later)
-    // const subscription = supabase...
   }, []);
 
   const fetchUserProfile = async () => {
@@ -110,7 +102,6 @@ export default function SchoolAdminNavbar({
       if (error) throw error;
 
       if (profile) {
-        // Split full name if possible
         const names = (profile.full_name || 'Admin User').split(' ');
         setUser({
           firstName: names[0],
@@ -121,7 +112,6 @@ export default function SchoolAdminNavbar({
           profileImage: profile.avatar_url,
           schoolName: profile.school?.name
         });
-
       }
     } catch (error) {
       console.error('Error fetching profile:', error);
@@ -166,7 +156,7 @@ export default function SchoolAdminNavbar({
       setUnreadCount(prev => Math.max(0, prev - 1));
 
       if (result.offline) {
-        toast({ title: "Offline Mode", description: "Notification mark-as-read queued for sync." });
+        toast({ title: "Offline mode", description: "Notification mark-as-read queued for sync." });
       }
     } catch (error) {
       console.error('Error marking notification as read:', error);
@@ -207,150 +197,153 @@ export default function SchoolAdminNavbar({
   const getPageTitle = (tab: string) => {
     switch (tab) {
       case 'dashboard': return 'Dashboard';
-      case 'students': return 'Student Management';
-      case 'teachers': return 'Teacher Management';
-      case 'academics': return 'Academics & Results';
-      case 'finance': return 'Financial Overview';
+      case 'students': return 'Student management';
+      case 'teachers': return 'Teacher management';
+      case 'academics': return 'Academics and results';
+      case 'finance': return 'Financial overview';
       case 'reports': return 'Academic performance';
-      case 'calendar': return 'School Calendar';
-      case 'ministry-calendar': return 'Ministry Calendar';
-      case 'settings': return 'System Settings';
+      case 'calendar': return 'School calendar';
+      case 'ministry-calendar': return 'Ministry calendar';
+      case 'settings': return 'System settings';
+      case 'gradebook': return 'Gradebook';
+      case 'fees': return 'School fees';
+      case 'feeding_program': return 'Feeding program';
+      case 'tuckshop': return 'Tuckshop';
+      case 'accommodation': return 'Accommodation';
+      case 'website': return 'Website';
+      case 'data-audit': return 'Data audit';
+      case 'leaves': return 'Leave requests';
+      case 'applications': return 'Applications';
       default: return 'Dashboard';
     }
   };
 
   const getNotificationIcon = (type: string) => {
     switch (type) {
-      case 'warning': return <AlertTriangle className="h-4 w-4 text-yellow-500" />;
-      case 'error': return <XCircle className="h-4 w-4 text-red-500" />;
-      case 'success': return <CheckCircle className="h-4 w-4 text-green-500" />;
-      default: return <Info className="h-4 w-4 text-blue-500" />;
+      case 'warning': return <AlertTriangle className="h-4 w-4 text-amber-600" strokeWidth={1.5} />;
+      case 'error': return <XCircle className="h-4 w-4 text-[color:var(--sa-negative)]" strokeWidth={1.5} />;
+      case 'success': return <CheckCircle className="h-4 w-4 text-[color:var(--sa-positive)]" strokeWidth={1.5} />;
+      default: return <Info className="h-4 w-4 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />;
     }
   };
 
-  // Fallback user if loading
   const displayUser = user || {
     firstName: 'Admin',
     lastName: 'User',
-    role: 'Loading...',
+    role: 'Loading',
     secondaryRole: null,
     email: '',
     profileImage: undefined
   };
 
-
   return (
-    <header className="bg-white/80 dark:bg-slate-800/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-700 sticky top-0 z-50 overflow-hidden">
-      <div className="px-2 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16 sm:h-20">
-          {/* Logo and School Name */}
-          <div className="flex items-center gap-2 sm:gap-4">
+    <header className="bg-[color:var(--sa-card)] border-b border-[color:var(--sa-hairline)] sticky top-0 z-50">
+      <div className="px-3 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between h-16 gap-2">
+          {/* Wordmark and school context */}
+          <div className="flex items-center gap-2 min-w-0">
             <Button
               variant="ghost"
               size="icon"
-              className="lg:hidden h-9 w-9"
+              className="lg:hidden h-9 w-9 shrink-0 text-[color:var(--sa-text-2)] hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-text)] sa-ease"
               onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+              aria-label={isSidebarOpen ? 'Close navigation' : 'Open navigation'}
             >
-              {isSidebarOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              {isSidebarOpen ? <X className="h-[18px] w-[18px]" strokeWidth={1.5} /> : <Menu className="h-[18px] w-[18px]" strokeWidth={1.5} />}
             </Button>
-            <div className="hidden sm:flex items-center gap-2 sm:gap-3">
-              <div className="bg-blue-600 p-1.5 rounded-lg shadow-sm">
-                <GraduationCap className="h-5 w-5 sm:h-6 sm:w-6 text-white" />
-              </div>
-              <div className="flex flex-col">
-                <h1 className="text-sm sm:text-lg font-black text-slate-900 dark:text-white leading-tight">
-                  MUCHI Admin
-                </h1>
-                <p className="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider line-clamp-1 max-w-[120px] sm:max-w-none">
-                  {displayUser.schoolName || 'Portal'}
-                </p>
+            <div className="hidden sm:flex items-center gap-2.5 min-w-0">
+              <GraduationCap className="h-[18px] w-[18px] shrink-0 text-[color:var(--sa-accent-text)]" strokeWidth={1.5} />
+              <div className="flex flex-col leading-tight min-w-0">
+                <span className="text-[15px] font-semibold text-[color:var(--sa-text)]">MUCHI</span>
+                <span className="text-xs text-[color:var(--sa-text-3)] truncate max-w-[160px]">
+                  {displayUser.schoolName || 'School administration'}
+                </span>
               </div>
             </div>
 
-            {/* Breadcrumb */}
-            <div className="hidden md:flex items-center text-sm text-slate-500 ml-4 border-l pl-4 border-slate-200 dark:border-slate-700">
-              <span className="font-medium text-slate-900 dark:text-white capitalize">{activeTab}</span>
+            <div className="hidden md:flex items-center ml-2 pl-4 border-l border-[color:var(--sa-hairline)]">
+              <span className="sa-register-rule text-sm font-medium text-[color:var(--sa-text)]">
+                {getPageTitle(activeTab)}
+              </span>
             </div>
           </div>
 
-          {/* Search Bar (Center) */}
-          <div className="hidden md:flex flex-1 max-w-md mx-8">
+          {/* Search */}
+          <div className="hidden md:flex flex-1 max-w-sm mx-4">
             <Popover open={isSearchOpen} onOpenChange={setIsSearchOpen}>
               <PopoverTrigger asChild>
                 <div className="relative w-full">
-                  <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-500" />
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
                   <Input
                     type="search"
-                    placeholder="Search students, teachers..."
-                    className="w-full pl-9 bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700 focus-visible:ring-blue-500"
+                    placeholder="Search"
+                    className="h-9 w-full pl-9 rounded-lg bg-[color:var(--sa-raised)] border-[color:var(--sa-hairline)] text-sm text-[color:var(--sa-text)] placeholder:text-[color:var(--sa-text-3)] focus-visible:ring-2 focus-visible:ring-[color:var(--sa-accent)] focus-visible:ring-offset-0"
                     value={searchQuery}
                     onChange={(e) => handleSearch(e.target.value)}
                   />
                 </div>
               </PopoverTrigger>
-              <PopoverContent 
-                className="w-[300px] md:w-[400px] p-0" 
+              <PopoverContent
+                className="w-[320px] md:w-[360px] p-0 bg-[color:var(--sa-card)] border-[color:var(--sa-hairline)]"
                 align="start"
                 onOpenAutoFocus={(e) => e.preventDefault()}
                 onCloseAutoFocus={(e) => e.preventDefault()}
               >
-                <div className="p-4 border-b">
-                  <p className="text-sm font-medium text-muted-foreground">Search Results</p>
+                <div className="px-3 py-2.5 border-b border-[color:var(--sa-hairline)]">
+                  <p className="text-xs font-medium text-[color:var(--sa-text-3)]">Search results</p>
                 </div>
-                <div className="max-h-[300px] overflow-y-auto">
+                <div className="max-h-[300px] overflow-y-auto py-1">
                   {isSearching ? (
                     <div className="p-4 flex justify-center">
-                      <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                      <Loader2 className="h-5 w-5 animate-spin text-[color:var(--sa-text-3)]" />
+                    </div>
+                  ) : searchResults.students.length === 0 && searchResults.teachers.length === 0 ? (
+                    <div className="px-3 py-6 text-center text-sm text-[color:var(--sa-text-3)]">
+                      No results found
                     </div>
                   ) : (
                     <>
-                      {searchResults.students.length === 0 && searchResults.teachers.length === 0 ? (
-                        <div className="p-4 text-center text-sm text-muted-foreground">
-                          No results found
+                      {searchResults.students.length > 0 && (
+                        <div className="py-1">
+                          <p className="px-3 py-1 text-xs font-medium text-[color:var(--sa-text-3)]">Students</p>
+                          {searchResults.students.map(student => (
+                            <button
+                              key={student.id}
+                              type="button"
+                              className="w-full px-3 h-9 text-left flex justify-between items-center gap-3 hover:bg-[color:var(--sa-raised)] sa-ease"
+                              onClick={() => {
+                                if (setActiveTab) setActiveTab('students');
+                                if (onSelectStudent) onSelectStudent(student.id);
+                                setIsSearchOpen(false);
+                                setSearchQuery('');
+                              }}
+                            >
+                              <span className="text-sm text-[color:var(--sa-text)] truncate">{student.full_name}</span>
+                              <span className="text-xs text-[color:var(--sa-text-3)] tabular-nums shrink-0">{student.grade}</span>
+                            </button>
+                          ))}
                         </div>
-                      ) : (
-                        <>
-                          {searchResults.students.length > 0 && (
-                            <div className="py-2">
-                              <h4 className="px-4 py-1 text-xs font-semibold text-muted-foreground uppercase">Students</h4>
-                              {searchResults.students.map(student => (
-                                <div
-                                  key={student.id}
-                                  className="px-4 py-2 hover:bg-muted cursor-pointer flex justify-between items-center"
-                                  onClick={() => {
-                                    if (setActiveTab) setActiveTab('students');
-                                    if (onSelectStudent) onSelectStudent(student.id);
-                                    setIsSearchOpen(false);
-                                    setSearchQuery('');
-                                  }}
-                                >
-                                  <span className="text-sm font-medium">{student.full_name}</span>
-                                  <Badge variant="outline" className="text-xs">{student.grade}</Badge>
-                                </div>
-                              ))}
-                            </div>
-                          )}
-                          {searchResults.teachers.length > 0 && (
-                            <div className="py-2">
-                              <h4 className="px-4 py-1 text-xs font-semibold text-muted-foreground uppercase">Teachers</h4>
-                              {searchResults.teachers.map(teacher => (
-                                <div
-                                  key={teacher.id}
-                                  className="px-4 py-2 hover:bg-muted cursor-pointer flex justify-between items-center"
-                                  onClick={() => {
-                                    if (setActiveTab) setActiveTab('teachers');
-                                    if (onSelectTeacher) onSelectTeacher(teacher.id);
-                                    setIsSearchOpen(false);
-                                    setSearchQuery('');
-                                  }}
-                                >
-                                  <span className="text-sm font-medium">{teacher.full_name}</span>
-                                  <Badge variant="outline" className="text-xs">{teacher.subject}</Badge>
-                                </div>
-                              ))}
-                            </div>
-                          )}
-                        </>
+                      )}
+                      {searchResults.teachers.length > 0 && (
+                        <div className="py-1">
+                          <p className="px-3 py-1 text-xs font-medium text-[color:var(--sa-text-3)]">Teachers</p>
+                          {searchResults.teachers.map(teacher => (
+                            <button
+                              key={teacher.id}
+                              type="button"
+                              className="w-full px-3 h-9 text-left flex justify-between items-center gap-3 hover:bg-[color:var(--sa-raised)] sa-ease"
+                              onClick={() => {
+                                if (setActiveTab) setActiveTab('teachers');
+                                if (onSelectTeacher) onSelectTeacher(teacher.id);
+                                setIsSearchOpen(false);
+                                setSearchQuery('');
+                              }}
+                            >
+                              <span className="text-sm text-[color:var(--sa-text)] truncate">{teacher.full_name}</span>
+                              <span className="text-xs text-[color:var(--sa-text-3)] shrink-0">{teacher.subject}</span>
+                            </button>
+                          ))}
+                        </div>
                       )}
                     </>
                   )}
@@ -359,12 +352,12 @@ export default function SchoolAdminNavbar({
             </Popover>
           </div>
 
-          {/* User Menu */}
-          <div className="flex items-center gap-1 sm:gap-4">
+          {/* User tools */}
+          <div className="flex items-center gap-1 sm:gap-2">
             <div className="hidden sm:block">
               <OfflineIndicator />
             </div>
-            
+
             <div className="hidden sm:block">
               <ThemeToggle />
             </div>
@@ -372,121 +365,141 @@ export default function SchoolAdminNavbar({
             {/* Notifications */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm" className="relative">
-                  <Bell className="h-5 w-5" />
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="relative h-9 w-9 text-[color:var(--sa-text-2)] hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-text)] sa-ease"
+                  aria-label="Notifications"
+                >
+                  <Bell className="h-[18px] w-[18px]" strokeWidth={1.5} />
                   {unreadCount > 0 && (
-                    <span className="absolute top-1.5 right-1.5 h-2 w-2 bg-red-500 rounded-full border-2 border-white dark:border-slate-800" />
+                    <span className="absolute top-2 right-2 h-1.5 w-1.5 bg-[color:var(--sa-negative)] rounded-full" />
                   )}
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-80 max-h-[400px] overflow-y-auto">
-                <DropdownMenuLabel className="flex justify-between items-center">
+              <DropdownMenuContent
+                align="end"
+                className="w-80 max-h-[400px] overflow-y-auto bg-[color:var(--sa-card)] border-[color:var(--sa-hairline)]"
+              >
+                <DropdownMenuLabel className="flex justify-between items-center px-3 py-2 text-sm font-medium text-[color:var(--sa-text)]">
                   <span>Notifications</span>
                   {unreadCount > 0 && (
-                    <Badge variant="secondary" className="text-xs">{unreadCount} new</Badge>
+                    <span className="text-xs font-normal text-[color:var(--sa-text-3)] tabular-nums">{unreadCount} new</span>
                   )}
                 </DropdownMenuLabel>
-                <DropdownMenuSeparator />
+                <DropdownMenuSeparator className="bg-[color:var(--sa-hairline)]" />
                 {isLoadingNotifications ? (
                   <div className="p-4 flex justify-center">
-                    <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                    <Loader2 className="h-5 w-5 animate-spin text-[color:var(--sa-text-3)]" />
                   </div>
                 ) : notifications.length > 0 ? (
-                  <div className="grid gap-1">
+                  <div className="grid gap-0.5 p-1">
                     {notifications.map((notification) => (
                       <DropdownMenuItem
                         key={notification.id}
                         className={cn(
-                          "cursor-pointer flex flex-col items-start gap-1 p-3",
-                          !notification.is_read ? "bg-muted/50" : ""
+                          "cursor-pointer flex flex-col items-start gap-1 p-2.5 rounded-lg sa-ease",
+                          !notification.is_read ? "bg-[color:var(--sa-raised)]" : ""
                         )}
                         onClick={() => markAsRead(notification.id)}
                       >
                         <div className="flex w-full items-start gap-2">
-                          {getNotificationIcon(notification.type)}
-                          <div className="flex-1 space-y-1">
-                            <p className={cn("text-sm font-medium leading-none", !notification.is_read && "font-bold")}>
+                          <span className="mt-0.5 shrink-0">{getNotificationIcon(notification.type)}</span>
+                          <div className="flex-1 min-w-0 space-y-1">
+                            <p className="text-sm font-medium leading-snug text-[color:var(--sa-text)]">
                               {notification.title}
                             </p>
-                            <p className="text-xs text-muted-foreground line-clamp-2">
+                            <p className="text-xs text-[color:var(--sa-text-2)] line-clamp-2">
                               {notification.message}
                             </p>
-                            <p className="text-[10px] text-muted-foreground">
+                            <p className="text-xs text-[color:var(--sa-text-3)] tabular-nums">
                               {new Date(notification.created_at).toLocaleString()}
                             </p>
                           </div>
-                          {!notification.is_read && (
-                            <div className="h-2 w-2 rounded-full bg-blue-600 mt-1" />
-                          )}
                         </div>
                       </DropdownMenuItem>
                     ))}
                   </div>
                 ) : (
-                  <div className="p-8 text-center text-sm text-muted-foreground flex flex-col items-center gap-2">
-                    <Bell className="h-8 w-8 opacity-20" />
-                    <span>No new notifications</span>
+                  <div className="px-3 py-8 text-center text-sm text-[color:var(--sa-text-3)] flex flex-col items-center gap-2">
+                    <Bell className="h-5 w-5 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
+                    <span>No notifications</span>
                   </div>
                 )}
-                <DropdownMenuSeparator />
-                <DropdownMenuItem className="w-full text-center cursor-pointer justify-center text-primary font-medium">
+                <DropdownMenuSeparator className="bg-[color:var(--sa-hairline)]" />
+                <DropdownMenuItem className="w-full cursor-pointer justify-center text-sm font-medium text-[color:var(--sa-accent-text)]">
                   View all notifications
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
 
-            {/* Profile Dropdown */}
+            {/* Profile */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="flex items-center gap-2 px-2 hover:bg-slate-100 dark:hover:bg-slate-800">
-                  <Avatar className="h-8 w-8 border">
+                <Button
+                  variant="ghost"
+                  className="flex items-center gap-2 h-9 px-2 hover:bg-[color:var(--sa-raised)] sa-ease"
+                >
+                  <Avatar className="h-8 w-8 border border-[color:var(--sa-hairline)]">
                     <AvatarImage src={displayUser.profileImage} />
-                    <AvatarFallback>{displayUser.firstName[0]}{displayUser.lastName ? displayUser.lastName[0] : ''}</AvatarFallback>
+                    <AvatarFallback className="text-xs">{displayUser.firstName[0]}{displayUser.lastName ? displayUser.lastName[0] : ''}</AvatarFallback>
                   </Avatar>
-                  <div className="hidden sm:block text-left">
-                    <p className="text-sm font-medium text-slate-900 dark:text-white leading-none">
+                  <div className="hidden sm:block text-left leading-tight">
+                    <p className="text-sm font-medium text-[color:var(--sa-text)]">
                       {displayUser.firstName} {displayUser.lastName}
                     </p>
-                    <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
+                    <p className="text-xs text-[color:var(--sa-text-3)] mt-0.5">
                       {displayUser.role}
                     </p>
                   </div>
-                  <ChevronDown className="h-4 w-4 text-slate-500 hidden sm:block" />
+                  <ChevronDown className="h-4 w-4 text-[color:var(--sa-text-3)] hidden sm:block" strokeWidth={1.5} />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56">
-                <DropdownMenuLabel>My Account</DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => setActiveTab && setActiveTab('profile')}>
-                  <User className="mr-2 h-4 w-4" />
+              <DropdownMenuContent
+                align="end"
+                className="w-56 bg-[color:var(--sa-card)] border-[color:var(--sa-hairline)]"
+              >
+                <DropdownMenuLabel className="text-xs font-medium text-[color:var(--sa-text-3)]">My account</DropdownMenuLabel>
+                <DropdownMenuSeparator className="bg-[color:var(--sa-hairline)]" />
+                <DropdownMenuItem
+                  className="cursor-pointer text-sm text-[color:var(--sa-text)] focus:bg-[color:var(--sa-raised)]"
+                  onClick={() => setActiveTab && setActiveTab('profile')}
+                >
+                  <User className="mr-2 h-4 w-4 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
                   <span>Profile</span>
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setActiveTab && setActiveTab('settings')}>
-                  <Settings className="mr-2 h-4 w-4" />
+                <DropdownMenuItem
+                  className="cursor-pointer text-sm text-[color:var(--sa-text)] focus:bg-[color:var(--sa-raised)]"
+                  onClick={() => setActiveTab && setActiveTab('settings')}
+                >
+                  <Settings className="mr-2 h-4 w-4 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
                   <span>Settings</span>
                 </DropdownMenuItem>
 
-                <DropdownMenuSeparator />
-                <DropdownMenuItem 
-                  className="bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 font-bold"
+                <DropdownMenuSeparator className="bg-[color:var(--sa-hairline)]" />
+                <DropdownMenuItem
+                  className="cursor-pointer text-sm text-[color:var(--sa-text)] focus:bg-[color:var(--sa-raised)]"
                   onClick={() => {
                     window.location.href = getSubdomainUrl('teacher');
                   }}
                 >
-                  <GraduationCap className="mr-2 h-4 w-4" />
-                  <span>Switch to Teacher Portal</span>
+                  <GraduationCap className="mr-2 h-4 w-4 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
+                  <span>Switch to teacher portal</span>
                 </DropdownMenuItem>
 
-                <div className="sm:hidden px-2 py-1.5 flex items-center justify-between hover:bg-slate-100 dark:hover:bg-slate-800 rounded-sm">
-                  <div className="flex items-center">
-                    <Settings className="mr-2 h-4 w-4" />
-                    <span className="text-sm">Dark Mode</span>
+                <div className="sm:hidden px-2 py-1.5 flex items-center justify-between">
+                  <div className="flex items-center text-sm text-[color:var(--sa-text)]">
+                    <Settings className="mr-2 h-4 w-4 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
+                    <span>Dark mode</span>
                   </div>
                   <ThemeToggle />
                 </div>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={onLogout} className="text-red-600 focus:text-red-600">
-                  <LogOut className="mr-2 h-4 w-4" />
+                <DropdownMenuSeparator className="bg-[color:var(--sa-hairline)]" />
+                <DropdownMenuItem
+                  onClick={onLogout}
+                  className="cursor-pointer text-sm text-[color:var(--sa-negative)] focus:text-[color:var(--sa-negative)] focus:bg-[color:var(--sa-raised)]"
+                >
+                  <LogOut className="mr-2 h-4 w-4" strokeWidth={1.5} />
                   <span>Log out</span>
                 </DropdownMenuItem>
               </DropdownMenuContent>

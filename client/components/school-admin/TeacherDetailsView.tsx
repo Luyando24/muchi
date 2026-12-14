@@ -1,16 +1,16 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  ArrowLeft, 
-  Mail, 
-  Phone, 
-  MapPin, 
-  Calendar, 
-  User, 
-  BookOpen, 
-  GraduationCap, 
+import { useNavigate } from 'react-router-dom';
+import {
+  ArrowLeft,
+  Mail,
+  Phone,
+  MapPin,
+  Calendar,
+  User,
+  BookOpen,
+  GraduationCap,
   Edit,
   Download,
-  MoreHorizontal,
   Briefcase,
   Plus,
   Trash2,
@@ -18,13 +18,15 @@ import {
   Heart,
   Home,
   Shield,
-  AlertTriangle
+  AlertTriangle,
+  Loader2
 } from 'lucide-react';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { SubmitButton } from '@/components/ui/submit-button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { supabase } from '@/lib/supabase';
@@ -49,6 +51,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
+import { cn } from '@/lib/utils';
 
 interface TeacherDetailsViewProps {
   teacherId: string;
@@ -137,16 +140,55 @@ interface TeacherDetails {
   }>;
 }
 
+const quietCard = "rounded-xl border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-none";
+const cardHeader = "border-b border-[color:var(--sa-hairline)] p-5 pb-4";
+const fieldLabel = "text-sm font-normal text-[color:var(--sa-text-2)]";
+const caption = "text-xs text-[color:var(--sa-text-3)]";
+const chip = "inline-flex items-center gap-1.5 rounded-md border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] px-2.5 py-1 text-xs text-[color:var(--sa-text-2)]";
+const th = "h-9 px-3 text-xs font-medium text-[color:var(--sa-text-3)]";
+const td = "px-3 py-2.5";
+const rowClass = "border-[color:var(--sa-hairline)] hover:bg-[color:var(--sa-raised)]";
+const headRowClass = "border-[color:var(--sa-hairline)] hover:bg-transparent";
+const quietDialog = "rounded-xl border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-[0_8px_24px_rgba(0,0,0,0.08)]";
+const dialogTitle = "text-lg font-medium text-[color:var(--sa-text)]";
+const outlineBtn = "h-9 border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] font-medium text-[color:var(--sa-text)] shadow-none hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-text)] sa-ease";
+const primaryBtn = "h-9 bg-[color:var(--sa-accent)] font-medium text-white shadow-none hover:bg-[color:var(--sa-accent)]/90 sa-ease";
+const ghostIconBtn = "h-8 w-8 text-[color:var(--sa-text-3)] hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-negative)] sa-ease";
+const emptyState = "rounded-lg border border-dashed border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] py-10 text-center text-sm text-[color:var(--sa-text-3)]";
+
+function DetailBlock({
+  label,
+  value,
+  icon: Icon,
+  valueClassName
+}: {
+  label: string;
+  value: React.ReactNode;
+  icon?: React.ElementType;
+  valueClassName?: string;
+}) {
+  return (
+    <div className="space-y-1 py-2.5 first:pt-0 last:pb-0">
+      <p className="flex items-center gap-1.5 text-xs text-[color:var(--sa-text-3)]">
+        {Icon && <Icon className="h-4 w-4 shrink-0" strokeWidth={1.5} />}
+        {label}
+      </p>
+      <p className={cn("text-sm text-[color:var(--sa-text)]", valueClassName)}>{value}</p>
+    </div>
+  );
+}
+
 export default function TeacherDetailsView({ teacherId, onBack, initialMode }: TeacherDetailsViewProps) {
+  const navigate = useNavigate();
   const [teacher, setTeacher] = useState<TeacherDetails | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const { toast } = useToast();
-  
+
   // Mode State
   const [viewMode, setViewMode] = useState<'view' | 'edit'>(initialMode || 'view');
-  
+
   // Dialog States - Removed Edit Profile Dialog in favor of full screen
-  
+
   // Form States
   const [profileForm, setProfileForm] = useState<any>({});
   const [isFormSaving, setIsFormSaving] = useState(false);
@@ -171,13 +213,13 @@ export default function TeacherDetailsView({ teacherId, onBack, initialMode }: T
       try {
         const { data: { session } } = await supabase.auth.getSession();
         if (!session?.user) return;
-        
+
         const { data, error } = await supabase
           .from('profiles')
           .select('id, role, secondary_role, current_role')
           .eq('id', session.user.id)
           .single();
-          
+
         if (data) {
           setCurrentUserProfile(data);
         }
@@ -229,7 +271,7 @@ export default function TeacherDetailsView({ teacherId, onBack, initialMode }: T
         completion_date: new Date().toISOString().split('T')[0],
         certificate_url: ''
       });
-      
+
       // Refresh teacher data
       try {
         const data = await syncFetch(`/api/school/teachers/${teacherId}`, {
@@ -262,7 +304,7 @@ export default function TeacherDetailsView({ teacherId, onBack, initialMode }: T
       } else {
         toast({ title: "Success", description: "CPD record deleted successfully" });
       }
-      
+
       // Refresh teacher data
       try {
         const data = await syncFetch(`/api/school/teachers/${teacherId}`, {
@@ -318,7 +360,7 @@ export default function TeacherDetailsView({ teacherId, onBack, initialMode }: T
         change_date: new Date().toISOString().split('T')[0],
         notes: ''
       });
-      
+
       // Refresh teacher data
       try {
         const data = await syncFetch(`/api/school/teachers/${teacherId}`, {
@@ -351,7 +393,7 @@ export default function TeacherDetailsView({ teacherId, onBack, initialMode }: T
       } else {
         toast({ title: "Success", description: "Career history record deleted successfully" });
       }
-      
+
       // Refresh teacher data
       try {
         const data = await syncFetch(`/api/school/teachers/${teacherId}`, {
@@ -406,7 +448,7 @@ export default function TeacherDetailsView({ teacherId, onBack, initialMode }: T
         if (!data) throw new Error('Failed to fetch teacher details');
 
         setTeacher(data);
-        
+
         // Initialize profile form
         setProfileForm({
           firstName: data.profile.full_name.split(' ')[0],
@@ -462,7 +504,7 @@ export default function TeacherDetailsView({ teacherId, onBack, initialMode }: T
       if (!session) return;
 
       const subjectsArray = profileForm.subjects;
-        
+
       const qualificationsArray = typeof profileForm.qualifications === 'string'
         ? profileForm.qualifications.split(',').map((s: string) => s.trim()).filter((s: string) => s)
         : profileForm.qualifications;
@@ -483,7 +525,7 @@ export default function TeacherDetailsView({ teacherId, onBack, initialMode }: T
 
       toast({ title: "Success", description: "Profile updated successfully" });
       setViewMode('view');
-      
+
       // Refresh data using syncFetch (which is now clean from cache because of PUT invalidation)
       const data = await syncFetch(`/api/school/teachers/${teacherId}`, {
         headers: { 'Authorization': `Bearer ${session.access_token}` }
@@ -491,7 +533,7 @@ export default function TeacherDetailsView({ teacherId, onBack, initialMode }: T
       if (data) {
         setTeacher(data);
       }
-      
+
     } catch (error: any) {
       toast({ title: "Error", description: error.message, variant: "destructive" });
     } finally {
@@ -516,159 +558,211 @@ export default function TeacherDetailsView({ teacherId, onBack, initialMode }: T
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center h-96">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      <div className="flex h-96 items-center justify-center">
+        <Loader2 className="h-5 w-5 animate-spin text-[color:var(--sa-accent-text)]" strokeWidth={1.5} />
       </div>
     );
   }
 
   if (!teacher) {
     return (
-      <div className="flex flex-col items-center justify-center h-96 space-y-4">
-        <h3 className="text-xl font-semibold">Teacher not found</h3>
-        <Button onClick={onBack}>Go Back</Button>
+      <div className="flex h-96 flex-col items-center justify-center gap-4">
+        <h3 className="text-xl font-medium text-[color:var(--sa-text)]">Teacher not found</h3>
+        <Button onClick={onBack} className={primaryBtn}>Go back</Button>
       </div>
     );
   }
 
   const { profile, classes, headOfSubjects, teachingAssignments } = teacher;
 
+  const handleExportReport = () => {
+    const doc = new jsPDF();
+    doc.setFontSize(18);
+    doc.setTextColor(17, 24, 39);
+    doc.text(`Teacher report: ${profile.full_name}`, 14, 20);
+    doc.setFontSize(10);
+    doc.setTextColor(107, 116, 135);
+    doc.text(`Staff number: ${profile.staff_number || 'N/A'} | Department: ${profile.department || 'N/A'} | Status: ${profile.status || 'N/A'}`, 14, 27);
+    doc.text(`Generated ${new Date().toLocaleDateString()}`, 14, 33);
+    doc.setDrawColor(220, 220, 220);
+    doc.line(14, 37, 196, 37);
+
+    autoTable(doc, {
+      startY: 43,
+      head: [['Field', 'Value']],
+      body: [
+        ['Full name', profile.full_name || 'N/A'],
+        ['Email', profile.email || 'N/A'],
+        ['Phone', profile.phone_number || 'N/A'],
+        ['Address', profile.address || 'N/A'],
+        ['Gender', profile.gender || 'N/A'],
+        ['Date of birth', profile.date_of_birth ? new Date(profile.date_of_birth).toLocaleDateString() : 'N/A'],
+        ['Department', profile.department || 'N/A'],
+        ['Joined', profile.joinDate ? new Date(profile.joinDate).toLocaleDateString() : 'N/A'],
+        ['Marital status', profile.marital_status || 'N/A'],
+        ['Housing', profile.housing_status || 'N/A'],
+        ['Highest qualification', profile.highest_qualification || 'N/A'],
+        ['Institution', profile.institution_name || 'N/A'],
+        ['Qualifications', (profile.qualifications || []).join(', ') || 'None']
+      ],
+      styles: { fontSize: 9, cellPadding: 2.5 },
+      headStyles: { fillColor: [29, 78, 216], fontSize: 10 },
+      alternateRowStyles: { fillColor: [249, 250, 251] }
+    });
+
+    let cursorY = ((doc as any).lastAutoTable?.finalY || 60) + 10;
+
+    if (classes.length > 0) {
+      doc.setFontSize(12);
+      doc.setTextColor(17, 24, 39);
+      doc.text('Class teacher responsibilities', 14, cursorY);
+      autoTable(doc, {
+        startY: cursorY + 4,
+        head: [['Class name', 'Capacity']],
+        body: classes.map(cls => [cls.name, String(cls.capacity ?? '')]),
+        styles: { fontSize: 9, cellPadding: 2.5 },
+        headStyles: { fillColor: [29, 78, 216], fontSize: 10 }
+      });
+      cursorY = ((doc as any).lastAutoTable?.finalY || cursorY) + 10;
+    }
+
+    if (teachingAssignments.length > 0) {
+      doc.setFontSize(12);
+      doc.setTextColor(17, 24, 39);
+      doc.text('Teaching assignments', 14, cursorY);
+      autoTable(doc, {
+        startY: cursorY + 4,
+        head: [['Subject', 'Class']],
+        body: teachingAssignments.map(assignment => [
+          assignment.subjects?.name || 'N/A',
+          assignment.classes?.name || 'N/A'
+        ]),
+        styles: { fontSize: 9, cellPadding: 2.5 },
+        headStyles: { fillColor: [29, 78, 216], fontSize: 10 }
+      });
+    }
+
+    const safeName = (profile.staff_number || profile.full_name || 'teacher').replace(/[^a-z0-9]+/gi, '_');
+    doc.save(`Teacher_Report_${safeName}_${new Date().toISOString().split('T')[0]}.pdf`);
+    toast({ title: "Export successful", description: "Teacher report exported to PDF." });
+  };
+
   return (
-    <div className="space-y-6 animate-in fade-in duration-500">
+    <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center space-x-4">
-          <Button variant="ghost" size="icon" onClick={onBack}>
-            <ArrowLeft className="h-5 w-5" />
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex items-start gap-3">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onBack}
+            aria-label="Back"
+            className="h-9 w-9 shrink-0 text-[color:var(--sa-text-2)] hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-text)] sa-ease"
+          >
+            <ArrowLeft className="h-4 w-4" strokeWidth={1.5} />
           </Button>
           <div>
-            <h2 className="text-2xl font-bold tracking-tight">{profile.full_name}</h2>
-            <div className="flex items-center space-x-2 text-muted-foreground text-sm">
-              <Badge variant="outline">{profile.department || 'No Department'}</Badge>
-              <span>•</span>
-              <span className="font-semibold text-slate-700 dark:text-slate-300">Staff #: {profile.staff_number || 'N/A'}</span>
-              <span>•</span>
-              <span>Joined {new Date(profile.joinDate).toLocaleDateString()}</span>
-              <span>•</span>
-              <Badge className={
-                profile.status === 'Active' ? 'bg-green-500' : 'bg-gray-500'
-              }>
+            <h2 className="sa-register-rule inline-block text-2xl font-medium text-[color:var(--sa-text)]">{profile.full_name}</h2>
+            <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-sm text-[color:var(--sa-text-2)]">
+              <span className={chip}>{profile.department || 'No department'}</span>
+              <span className="tabular-nums">Staff #: {profile.staff_number || 'N/A'}</span>
+              <span className="text-[color:var(--sa-text-3)]">·</span>
+              <span className="tabular-nums">Joined {new Date(profile.joinDate).toLocaleDateString()}</span>
+              <span className="text-[color:var(--sa-text-3)]">·</span>
+              <span className="inline-flex items-center gap-1.5">
+                <span
+                  className={cn(
+                    "h-1.5 w-1.5 rounded-full",
+                    profile.status === 'Active' ? "bg-[color:var(--sa-positive)]" : "bg-[color:var(--sa-text-3)]"
+                  )}
+                />
                 {profile.status}
-              </Badge>
+              </span>
             </div>
           </div>
         </div>
-        <div className="flex items-center space-x-2">
+        <div className="flex flex-wrap items-center gap-2">
           {viewMode === 'view' ? (
             <>
-              <Button variant="outline" onClick={() => setViewMode('edit')}>
-                <Edit className="mr-2 h-4 w-4" />
-                Edit Profile
+              <Button variant="outline" onClick={() => setViewMode('edit')} className={outlineBtn}>
+                <Edit className="h-4 w-4" strokeWidth={1.5} />
+                Edit profile
               </Button>
-              <Button variant="outline">
-                <Download className="mr-2 h-4 w-4" />
-                Export Report
+              <Button variant="outline" onClick={handleExportReport} className={outlineBtn}>
+                <Download className="h-4 w-4" strokeWidth={1.5} />
+                Export report
               </Button>
             </>
           ) : (
-            <Button variant="outline" onClick={() => setViewMode('view')}>
-              Cancel Editing
+            <Button variant="outline" onClick={() => setViewMode('view')} className={outlineBtn}>
+              Cancel editing
             </Button>
           )}
-          <Button variant="outline" size="icon">
-            <MoreHorizontal className="h-4 w-4" />
-          </Button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
         {/* Left Column - Profile Info */}
         <div className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Personal Information</CardTitle>
+          <Card className={quietCard}>
+            <CardHeader className={cardHeader}>
+              <CardTitle className="text-base font-medium text-[color:var(--sa-text)]">Personal information</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-6">
+            <CardContent className="space-y-5 p-5">
               <div className="flex justify-center">
-                <Avatar className="h-32 w-32">
-                  <AvatarImage src={profile.avatar_url} />
-                  <AvatarFallback className="text-4xl">{profile.full_name.charAt(0)}</AvatarFallback>
+                <Avatar className="h-32 w-32 rounded-lg border border-[color:var(--sa-hairline)]">
+                  <AvatarImage src={profile.avatar_url} className="rounded-lg object-cover" />
+                  <AvatarFallback className="rounded-lg bg-[color:var(--sa-raised)] text-4xl font-normal text-[color:var(--sa-text-3)]">
+                    {profile.full_name.charAt(0)}
+                  </AvatarFallback>
                 </Avatar>
               </div>
-              
-              <div className="space-y-4">
-                <div className="flex items-center space-x-3 text-sm">
-                  <Mail className="h-4 w-4 text-muted-foreground" />
-                  <span className="truncate">{profile.email || 'No email provided'}</span>
-                </div>
-                <div className="flex items-center space-x-3 text-sm">
-                  <Phone className="h-4 w-4 text-muted-foreground" />
-                  <span>{profile.phone_number || 'No phone number'}</span>
-                </div>
-                <div className="flex items-start space-x-3 text-sm">
-                  <MapPin className="h-4 w-4 text-muted-foreground mt-0.5" />
-                  <span>{profile.address || 'No address provided'}</span>
-                </div>
-                <div className="flex items-center space-x-3 text-sm">
-                  <Calendar className="h-4 w-4 text-muted-foreground" />
-                  <span>DOB: {profile.date_of_birth ? new Date(profile.date_of_birth).toLocaleDateString() : 'Not set'}</span>
-                </div>
+
+              <div className="divide-y divide-[color:var(--sa-hairline)] border-t border-[color:var(--sa-hairline)] pt-1">
+                <DetailBlock label="Email" icon={Mail} value={profile.email || 'No email provided'} valueClassName="truncate" />
+                <DetailBlock label="Phone" icon={Phone} value={profile.phone_number || 'No phone number'} />
+                <DetailBlock label="Address" icon={MapPin} value={profile.address || 'No address provided'} />
+                <DetailBlock
+                  label="Date of birth"
+                  icon={Calendar}
+                  value={profile.date_of_birth ? new Date(profile.date_of_birth).toLocaleDateString() : 'Not set'}
+                  valueClassName="tabular-nums"
+                />
               </div>
 
-              <div className="border-t pt-4 space-y-4 animate-in fade-in duration-300">
-                <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Demographics & Housing</h4>
-                <div className="space-y-3">
-                  <div className="flex items-center space-x-3 text-sm">
-                    <User className="h-4 w-4 text-muted-foreground" />
-                    <span>Gender: <strong className="font-semibold text-slate-800">{profile.gender || 'Not set'}</strong></span>
-                  </div>
-                  <div className="flex items-center space-x-3 text-sm">
-                    <Heart className="h-4 w-4 text-muted-foreground" />
-                    <span>Marital Status: <strong className="font-semibold text-slate-800">{profile.marital_status || 'Not set'}</strong></span>
-                  </div>
+              <div className="border-t border-[color:var(--sa-hairline)] pt-4">
+                <h4 className="text-sm font-medium text-[color:var(--sa-text)]">Demographics and housing</h4>
+                <div className="mt-1 divide-y divide-[color:var(--sa-hairline)]">
+                  <DetailBlock label="Gender" icon={User} value={profile.gender || 'Not set'} />
+                  <DetailBlock label="Marital status" icon={Heart} value={profile.marital_status || 'Not set'} />
                   {profile.marital_status === 'Married' && (
-                    <div className="flex items-center space-x-3 text-sm pl-7">
-                      <span className="text-muted-foreground">•</span>
-                      <span>Living with Spouse: <strong className="font-semibold text-slate-800">{profile.living_with_spouse ? 'Yes' : 'No'}</strong></span>
-                    </div>
+                    <DetailBlock label="Living with spouse" value={profile.living_with_spouse ? 'Yes' : 'No'} />
                   )}
-                  <div className="flex items-center space-x-3 text-sm">
-                    <Shield className="h-4 w-4 text-muted-foreground" />
-                    <span>Disability: <strong className="font-semibold text-slate-800">{profile.disability_status || 'None'}</strong></span>
-                  </div>
-                  <div className="flex items-center space-x-3 text-sm">
-                    <Home className="h-4 w-4 text-muted-foreground" />
-                    <span>Housing: <strong className="font-semibold text-slate-800">{profile.housing_status || 'Not set'}</strong></span>
-                  </div>
-                  <div className="flex items-center space-x-3 text-sm">
-                    <Home className="h-4 w-4 text-muted-foreground" />
-                    <span>School Accomm.: <strong className="font-semibold text-slate-800">{profile.accommodation_provided || 'Not set'}</strong></span>
-                  </div>
-                  <div className="flex items-center space-x-3 text-sm">
-                    <MapPin className="h-4 w-4 text-muted-foreground" />
-                    <span>Location Type: <strong className="font-semibold text-slate-800">{profile.location_type || 'Not set'}</strong></span>
-                  </div>
+                  <DetailBlock label="Disability" icon={Shield} value={profile.disability_status || 'None'} />
+                  <DetailBlock label="Housing" icon={Home} value={profile.housing_status || 'Not set'} />
+                  <DetailBlock label="School accommodation" icon={Home} value={profile.accommodation_provided || 'Not set'} />
+                  <DetailBlock label="Location type" icon={MapPin} value={profile.location_type || 'Not set'} />
                 </div>
               </div>
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Qualifications</CardTitle>
+          <Card className={quietCard}>
+            <CardHeader className={cardHeader}>
+              <CardTitle className="text-base font-medium text-[color:var(--sa-text)]">Qualifications</CardTitle>
             </CardHeader>
-            <CardContent>
+            <CardContent className="p-5">
               {profile.qualifications && profile.qualifications.length > 0 ? (
                 <div className="flex flex-wrap gap-2">
                   {profile.qualifications.map((qual, i) => (
-                    <Badge key={i} variant="secondary" className="flex items-center gap-1">
-                      <GraduationCap className="h-3 w-3" />
+                    <span key={i} className={chip}>
+                      <GraduationCap className="h-4 w-4 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
                       {qual}
-                    </Badge>
+                    </span>
                   ))}
                 </div>
               ) : (
-                <p className="text-sm text-muted-foreground">No qualifications listed.</p>
+                <p className={caption}>No qualifications listed.</p>
               )}
             </CardContent>
           </Card>
@@ -677,65 +771,88 @@ export default function TeacherDetailsView({ teacherId, onBack, initialMode }: T
         {/* Right Column - Tabs */}
         <div className="md:col-span-2">
           <Tabs defaultValue="overview" className="w-full">
-            <TabsList className="grid w-full grid-cols-3">
-              <TabsTrigger value="overview">Overview & Classes</TabsTrigger>
-              <TabsTrigger value="subjects">Subjects & Responsibilities</TabsTrigger>
-              <TabsTrigger value="professional">Professional History</TabsTrigger>
+            <TabsList className="grid h-10 w-full grid-cols-3 rounded-lg bg-[color:var(--sa-raised)] p-1">
+              <TabsTrigger
+                value="overview"
+                className="sa-ease rounded-md text-sm font-medium text-[color:var(--sa-text-2)] data-[state=active]:bg-[color:var(--sa-card)] data-[state=active]:text-[color:var(--sa-text)] data-[state=active]:shadow-none"
+              >
+                Overview and classes
+              </TabsTrigger>
+              <TabsTrigger
+                value="subjects"
+                className="sa-ease rounded-md text-sm font-medium text-[color:var(--sa-text-2)] data-[state=active]:bg-[color:var(--sa-card)] data-[state=active]:text-[color:var(--sa-text)] data-[state=active]:shadow-none"
+              >
+                Subjects and responsibilities
+              </TabsTrigger>
+              <TabsTrigger
+                value="professional"
+                className="sa-ease rounded-md text-sm font-medium text-[color:var(--sa-text-2)] data-[state=active]:bg-[color:var(--sa-card)] data-[state=active]:text-[color:var(--sa-text)] data-[state=active]:shadow-none"
+              >
+                Professional history
+              </TabsTrigger>
             </TabsList>
 
             {/* Overview Tab */}
-            <TabsContent value="overview" className="space-y-6 mt-6">
-              <div className="grid grid-cols-2 gap-4">
-                <Card>
-                  <CardHeader className="pb-2">
-                    <CardTitle className="text-sm font-medium text-muted-foreground">Total Involved Classes</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-2xl font-bold">{profile.totalClassesCount ?? classes.length}</div>
-                    <p className="text-xs text-muted-foreground">All assigned classes</p>
+            <TabsContent value="overview" className="mt-6 space-y-6">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Card className={quietCard}>
+                  <CardContent className="p-5">
+                    <p className="text-xs font-medium text-[color:var(--sa-text-3)]">Total involved classes</p>
+                    <p className="mt-2 text-2xl font-medium leading-none tabular-nums text-[color:var(--sa-text)]">
+                      {profile.totalClassesCount ?? classes.length}
+                    </p>
+                    <p className="mt-1.5 text-xs text-[color:var(--sa-text-3)]">All assigned classes</p>
                   </CardContent>
-
                 </Card>
-                <Card>
-                  <CardHeader className="pb-2">
-                    <CardTitle className="text-sm font-medium text-muted-foreground">Subjects Taught</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-2xl font-bold">{teachingAssignments?.length || 0}</div>
-                    <p className="text-xs text-muted-foreground">Active teaching roles</p>
+                <Card className={quietCard}>
+                  <CardContent className="p-5">
+                    <p className="text-xs font-medium text-[color:var(--sa-text-3)]">Subjects taught</p>
+                    <p className="mt-2 text-2xl font-medium leading-none tabular-nums text-[color:var(--sa-text)]">
+                      {teachingAssignments?.length || 0}
+                    </p>
+                    <p className="mt-1.5 text-xs text-[color:var(--sa-text-3)]">Active teaching roles</p>
                   </CardContent>
                 </Card>
               </div>
 
-              <Card>
-                <CardHeader>
-                  <CardTitle>Class Teacher Responsibilities</CardTitle>
-                  <CardDescription>Classes where this teacher is the assigned class teacher</CardDescription>
+              <Card className={quietCard}>
+                <CardHeader className={cardHeader}>
+                  <CardTitle className="text-base font-medium text-[color:var(--sa-text)]">Class teacher responsibilities</CardTitle>
+                  <CardDescription className="text-sm text-[color:var(--sa-text-3)]">
+                    Classes where this teacher is the assigned class teacher
+                  </CardDescription>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="p-5">
                   {classes.length > 0 ? (
                     <Table>
                       <TableHeader>
-                        <TableRow>
-                          <TableHead>Class Name</TableHead>
-                          <TableHead>Capacity</TableHead>
-                          <TableHead className="text-right">Action</TableHead>
+                        <TableRow className={headRowClass}>
+                          <TableHead className={th}>Class name</TableHead>
+                          <TableHead className={cn(th, "text-right")}>Capacity</TableHead>
+                          <TableHead className={cn(th, "text-right")}>Action</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
                         {classes.map((cls) => (
-                          <TableRow key={cls.id}>
-                            <TableCell className="font-medium">{cls.name}</TableCell>
-                            <TableCell>{cls.capacity}</TableCell>
-                            <TableCell className="text-right">
-                              <Button variant="ghost" size="sm">View Class</Button>
+                          <TableRow key={cls.id} className={rowClass}>
+                            <TableCell className={cn(td, "font-medium")}>{cls.name}</TableCell>
+                            <TableCell className={cn(td, "text-right tabular-nums")}>{cls.capacity}</TableCell>
+                            <TableCell className={cn(td, "text-right")}>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => navigate('../academics')}
+                                className="h-8 text-xs font-medium text-[color:var(--sa-text-2)] hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-text)] sa-ease"
+                              >
+                                View class
+                              </Button>
                             </TableCell>
                           </TableRow>
                         ))}
                       </TableBody>
                     </Table>
                   ) : (
-                    <div className="text-center py-8 text-muted-foreground">
+                    <div className={emptyState}>
                       No classes assigned as class teacher.
                     </div>
                   )}
@@ -744,89 +861,93 @@ export default function TeacherDetailsView({ teacherId, onBack, initialMode }: T
             </TabsContent>
 
             {/* Subjects Tab */}
-            <TabsContent value="subjects" className="space-y-6 mt-6">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Subject Specializations</CardTitle>
+            <TabsContent value="subjects" className="mt-6 space-y-6">
+              <Card className={quietCard}>
+                <CardHeader className={cardHeader}>
+                  <CardTitle className="text-base font-medium text-[color:var(--sa-text)]">Subject specializations</CardTitle>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="p-5">
                   {profile.subjects && profile.subjects.length > 0 ? (
-                    <div className="flex flex-wrap gap-2 mb-6">
+                    <div className="flex flex-wrap gap-2">
                       {profile.subjects.map((subject, i) => (
-                        <Badge key={i} variant="outline" className="text-base py-1 px-3">
-                          <BookOpen className="h-3 w-3 mr-2" />
+                        <span key={i} className={chip}>
+                          <BookOpen className="h-4 w-4 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
                           {subject}
-                        </Badge>
+                        </span>
                       ))}
                     </div>
                   ) : (
-                    <p className="text-sm text-muted-foreground mb-6">No subjects listed.</p>
+                    <p className={caption}>No subjects listed.</p>
                   )}
                 </CardContent>
               </Card>
-              
-              <Card>
-                <CardHeader>
-                  <CardTitle>Teaching Assignments</CardTitle>
-                  <CardDescription>Specific classes and subjects this teacher is assigned to</CardDescription>
+
+              <Card className={quietCard}>
+                <CardHeader className={cardHeader}>
+                  <CardTitle className="text-base font-medium text-[color:var(--sa-text)]">Teaching assignments</CardTitle>
+                  <CardDescription className="text-sm text-[color:var(--sa-text-3)]">
+                    Specific classes and subjects this teacher is assigned to
+                  </CardDescription>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="p-5">
                   {teachingAssignments && teachingAssignments.length > 0 ? (
                     <Table>
                       <TableHeader>
-                        <TableRow>
-                          <TableHead>Class</TableHead>
-                          <TableHead>Subject</TableHead>
-                          <TableHead>Code</TableHead>
-                          <TableHead>Department</TableHead>
+                        <TableRow className={headRowClass}>
+                          <TableHead className={th}>Class</TableHead>
+                          <TableHead className={th}>Subject</TableHead>
+                          <TableHead className={th}>Code</TableHead>
+                          <TableHead className={th}>Department</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
                         {teachingAssignments.map((assignment) => (
-                          <TableRow key={assignment.id}>
-                            <TableCell className="font-medium">{assignment.classes?.name}</TableCell>
-                            <TableCell>{assignment.subjects?.name}</TableCell>
-                            <TableCell>
-                              <Badge variant="secondary">{assignment.subjects?.code}</Badge>
+                          <TableRow key={assignment.id} className={rowClass}>
+                            <TableCell className={cn(td, "font-medium")}>{assignment.classes?.name}</TableCell>
+                            <TableCell className={td}>{assignment.subjects?.name}</TableCell>
+                            <TableCell className={td}>
+                              <span className={cn(chip, "font-mono")}>{assignment.subjects?.code}</span>
                             </TableCell>
-                            <TableCell>{assignment.subjects?.department}</TableCell>
+                            <TableCell className={td}>{assignment.subjects?.department}</TableCell>
                           </TableRow>
                         ))}
                       </TableBody>
                     </Table>
                   ) : (
-                    <div className="text-center py-8 text-muted-foreground">
+                    <div className={emptyState}>
                       No specific class teaching assignments found.
                     </div>
                   )}
                 </CardContent>
               </Card>
 
-              <Card>
-                <CardHeader>
-                  <CardTitle>Head of Department / Subject Head</CardTitle>
-                  <CardDescription>Subjects where this teacher is the designated head</CardDescription>
+              <Card className={quietCard}>
+                <CardHeader className={cardHeader}>
+                  <CardTitle className="text-base font-medium text-[color:var(--sa-text)]">Head of department or subject head</CardTitle>
+                  <CardDescription className="text-sm text-[color:var(--sa-text-3)]">
+                    Subjects where this teacher is the designated head
+                  </CardDescription>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="p-5">
                   {headOfSubjects.length > 0 ? (
                     <Table>
                       <TableHeader>
-                        <TableRow>
-                          <TableHead>Subject Name</TableHead>
-                          <TableHead>Code</TableHead>
+                        <TableRow className={headRowClass}>
+                          <TableHead className={th}>Subject name</TableHead>
+                          <TableHead className={th}>Code</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
                         {headOfSubjects.map((subject) => (
-                          <TableRow key={subject.id}>
-                            <TableCell className="font-medium">{subject.name}</TableCell>
-                            <TableCell>{subject.code}</TableCell>
+                          <TableRow key={subject.id} className={rowClass}>
+                            <TableCell className={cn(td, "font-medium")}>{subject.name}</TableCell>
+                            <TableCell className={cn(td, "font-mono tabular-nums")}>{subject.code}</TableCell>
                           </TableRow>
                         ))}
                       </TableBody>
                     </Table>
                   ) : (
-                    <div className="text-center py-8 text-muted-foreground">
+                    <div className={emptyState}>
                       No subject leadership roles assigned.
                     </div>
                   )}
@@ -835,106 +956,107 @@ export default function TeacherDetailsView({ teacherId, onBack, initialMode }: T
             </TabsContent>
 
             {/* Professional Tab */}
-            <TabsContent value="professional" className="space-y-6 mt-6">
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <GraduationCap className="h-5 w-5 text-blue-500" />
+            <TabsContent value="professional" className="mt-6 space-y-6">
+              <Card className={quietCard}>
+                <CardHeader className={cardHeader}>
+                  <CardTitle className="flex items-center gap-2 text-base font-medium text-[color:var(--sa-text)]">
+                    <GraduationCap className="h-4 w-4 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
                     Qualifications
                   </CardTitle>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="p-5">
                   {profile.qualifications && profile.qualifications.length > 0 ? (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                       {profile.qualifications.map((qual, i) => (
-                        <div key={i} className="flex items-center p-3 border rounded-lg bg-slate-50">
-                          <GraduationCap className="h-4 w-4 mr-3 text-blue-600" />
-                          <span className="font-medium">{qual}</span>
+                        <div key={i} className="flex items-center gap-2.5 rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] p-3">
+                          <GraduationCap className="h-4 w-4 shrink-0 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
+                          <span className="text-sm font-medium text-[color:var(--sa-text)]">{qual}</span>
                         </div>
                       ))}
                     </div>
                   ) : (
-                    <p className="text-sm text-muted-foreground">No qualifications listed.</p>
+                    <p className={caption}>No qualifications listed.</p>
                   )}
                 </CardContent>
               </Card>
 
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <GraduationCap className="h-5 w-5 text-indigo-500" />
-                    Academic & Government Analytics Details
+              <Card className={quietCard}>
+                <CardHeader className={cardHeader}>
+                  <CardTitle className="flex items-center gap-2 text-base font-medium text-[color:var(--sa-text)]">
+                    <GraduationCap className="h-4 w-4 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
+                    Academic and government analytics details
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="p-3 border rounded-lg bg-slate-50">
-                      <div className="text-xs text-muted-foreground font-semibold uppercase tracking-wider">Highest Qualification</div>
-                      <div className="font-medium mt-1 text-slate-800">{profile.highest_qualification || 'Not set'}</div>
+                <CardContent className="p-5">
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <div className="rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] p-3">
+                      <p className={caption}>Highest qualification</p>
+                      <p className="mt-1 text-sm font-medium text-[color:var(--sa-text)]">{profile.highest_qualification || 'Not set'}</p>
                     </div>
-                    <div className="p-3 border rounded-lg bg-slate-50">
-                      <div className="text-xs text-muted-foreground font-semibold uppercase tracking-wider">Field of Study</div>
-                      <div className="font-medium mt-1 text-slate-800">{profile.field_of_study || 'Not set'}</div>
+                    <div className="rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] p-3">
+                      <p className={caption}>Field of study</p>
+                      <p className="mt-1 text-sm font-medium text-[color:var(--sa-text)]">{profile.field_of_study || 'Not set'}</p>
                     </div>
-                    <div className="p-3 border rounded-lg bg-slate-50">
-                      <div className="text-xs text-muted-foreground font-semibold uppercase tracking-wider">Institution</div>
-                      <div className="font-medium mt-1 text-slate-800">{profile.institution_name || 'Not set'}</div>
+                    <div className="rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] p-3">
+                      <p className={caption}>Institution</p>
+                      <p className="mt-1 text-sm font-medium text-[color:var(--sa-text)]">{profile.institution_name || 'Not set'}</p>
                     </div>
-                    <div className="p-3 border rounded-lg bg-slate-50">
-                      <div className="text-xs text-muted-foreground font-semibold uppercase tracking-wider">Completion Year</div>
-                      <div className="font-medium mt-1 text-slate-800">{profile.completion_year || 'Not set'}</div>
+                    <div className="rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] p-3">
+                      <p className={caption}>Completion year</p>
+                      <p className="mt-1 text-sm font-medium tabular-nums text-[color:var(--sa-text)]">{profile.completion_year || 'Not set'}</p>
                     </div>
-                    <div className="p-3 border rounded-lg bg-slate-50 md:col-span-2">
-                      <div className="text-xs text-muted-foreground font-semibold uppercase tracking-wider">Current Role</div>
-                      <div className="font-medium mt-1 text-slate-800">{profile.current_role || 'Not set'}</div>
+                    <div className="rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] p-3 md:col-span-2">
+                      <p className={caption}>Current role</p>
+                      <p className="mt-1 text-sm font-medium text-[color:var(--sa-text)]">{profile.current_role || 'Not set'}</p>
                     </div>
                   </div>
                 </CardContent>
               </Card>
 
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Briefcase className="h-5 w-5 text-indigo-500" />
-                    Work History
+              <Card className={quietCard}>
+                <CardHeader className={cardHeader}>
+                  <CardTitle className="flex items-center gap-2 text-base font-medium text-[color:var(--sa-text)]">
+                    <Briefcase className="h-4 w-4 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
+                    Work history
                   </CardTitle>
-                  <CardDescription>Previous professional experience and roles</CardDescription>
+                  <CardDescription className="text-sm text-[color:var(--sa-text-3)]">
+                    Previous professional experience and roles
+                  </CardDescription>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="p-5">
                   {profile.work_history && profile.work_history.length > 0 ? (
-                    <div className="space-y-6">
+                    <div className="divide-y divide-[color:var(--sa-hairline)]">
                       {profile.work_history.map((work, i) => (
-                        <div key={i} className="relative pl-8 border-l-2 border-slate-200 pb-6 last:pb-0">
-                          <div className="absolute -left-[9px] top-0 h-4 w-4 rounded-full bg-white border-2 border-indigo-500" />
-                          <div className="flex flex-col md:flex-row md:justify-between md:items-start gap-1">
+                        <div key={i} className="py-4 first:pt-0 last:pb-0">
+                          <div className="flex flex-col gap-1 md:flex-row md:items-start md:justify-between">
                             <div>
-                              <h4 className="font-bold text-slate-900">{work.position}</h4>
-                              <p className="text-indigo-600 font-medium">{work.employer}</p>
+                              <h4 className="text-sm font-medium text-[color:var(--sa-text)]">{work.position}</h4>
+                              <p className="text-sm text-[color:var(--sa-text-2)]">{work.employer}</p>
                             </div>
-                            <div className="flex items-center text-xs text-slate-500 font-medium bg-slate-100 px-2 py-1 rounded-full w-fit">
-                              <Clock className="h-3 w-3 mr-1" />
+                            <span className={cn(chip, "w-fit tabular-nums")}>
+                              <Clock className="h-4 w-4 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
                               {work.startDate} — {work.endDate || 'Present'}
-                            </div>
+                            </span>
                           </div>
                           {work.description && (
-                            <p className="mt-2 text-sm text-slate-600 leading-relaxed italic">
-                              "{work.description}"
+                            <p className="mt-2 text-sm leading-relaxed text-[color:var(--sa-text-2)]">
+                              {work.description}
                             </p>
                           )}
                         </div>
                       ))}
                     </div>
                   ) : (
-                    <div className="text-center py-12 border-2 border-dashed rounded-lg bg-slate-50">
-                      <Briefcase className="h-8 w-8 text-slate-300 mx-auto mb-3" />
-                      <p className="text-sm text-slate-500">No work history entries found.</p>
-                      <Button 
-                        variant="link" 
-                        size="sm" 
-                        className="text-indigo-600"
+                    <div className={emptyState}>
+                      <Briefcase className="mx-auto mb-3 h-4 w-4 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
+                      <p>No work history entries found.</p>
+                      <Button
+                        variant="link"
+                        size="sm"
+                        className="mt-1 h-8 text-xs font-medium text-[color:var(--sa-accent-text)]"
                         onClick={() => setViewMode('edit')}
                       >
-                        Add your first experience
+                        Add first experience
                       </Button>
                     </div>
                   )}
@@ -942,51 +1064,53 @@ export default function TeacherDetailsView({ teacherId, onBack, initialMode }: T
               </Card>
 
               {/* Continuous Professional Development (CPD) */}
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between">
+              <Card className={quietCard}>
+                <CardHeader className="flex flex-col gap-4 border-b border-[color:var(--sa-hairline)] p-5 pb-4 sm:flex-row sm:items-center sm:justify-between">
                   <div>
-                    <CardTitle className="flex items-center gap-2">
-                      <GraduationCap className="h-5 w-5 text-indigo-500" />
-                      Continuous Professional Development (CPD)
+                    <CardTitle className="flex items-center gap-2 text-base font-medium text-[color:var(--sa-text)]">
+                      <GraduationCap className="h-4 w-4 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
+                      Continuous professional development (CPD)
                     </CardTitle>
-                    <CardDescription>Training courses, workshops and certifications logged for this teacher</CardDescription>
+                    <CardDescription className="text-sm text-[color:var(--sa-text-3)]">
+                      Training courses, workshops and certifications logged for this teacher
+                    </CardDescription>
                   </div>
-                  <Button size="sm" onClick={() => setIsAddCpdOpen(true)}>
-                    <Plus className="h-4 w-4 mr-2" />
-                    Log Training
+                  <Button size="sm" onClick={() => setIsAddCpdOpen(true)} className="h-8 shrink-0 bg-[color:var(--sa-accent)] text-xs font-medium text-white shadow-none hover:bg-[color:var(--sa-accent)]/90 sa-ease">
+                    <Plus className="h-4 w-4" strokeWidth={1.5} />
+                    Log training
                   </Button>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="p-5">
                   {teacher.cpdRecords && teacher.cpdRecords.length > 0 ? (
                     <Table>
                       <TableHeader>
-                        <TableRow>
-                          <TableHead>Course Name</TableHead>
-                          <TableHead>Provider</TableHead>
-                          <TableHead>Category</TableHead>
-                          <TableHead>Hours</TableHead>
-                          <TableHead>Completion Date</TableHead>
-                          <TableHead className="text-right">Actions</TableHead>
+                        <TableRow className={headRowClass}>
+                          <TableHead className={th}>Course name</TableHead>
+                          <TableHead className={th}>Provider</TableHead>
+                          <TableHead className={th}>Category</TableHead>
+                          <TableHead className={cn(th, "text-right")}>Hours</TableHead>
+                          <TableHead className={th}>Completion date</TableHead>
+                          <TableHead className={cn(th, "text-right")}>Actions</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
                         {teacher.cpdRecords.map((cpd) => (
-                          <TableRow key={cpd.id}>
-                            <TableCell className="font-semibold text-slate-800">{cpd.course_name}</TableCell>
-                            <TableCell>{cpd.provider}</TableCell>
-                            <TableCell>
-                              <Badge variant="outline">{cpd.category}</Badge>
+                          <TableRow key={cpd.id} className={rowClass}>
+                            <TableCell className={cn(td, "font-medium")}>{cpd.course_name}</TableCell>
+                            <TableCell className={td}>{cpd.provider}</TableCell>
+                            <TableCell className={td}>
+                              <span className={chip}>{cpd.category}</span>
                             </TableCell>
-                            <TableCell className="font-medium">{cpd.hours} hrs</TableCell>
-                            <TableCell>{new Date(cpd.completion_date).toLocaleDateString()}</TableCell>
-                            <TableCell className="text-right">
-                              <Button 
-                                variant="ghost" 
-                                size="icon" 
-                                className="text-red-500 hover:text-red-700 hover:bg-red-50"
+                            <TableCell className={cn(td, "text-right tabular-nums")}>{cpd.hours} hrs</TableCell>
+                            <TableCell className={cn(td, "tabular-nums")}>{new Date(cpd.completion_date).toLocaleDateString()}</TableCell>
+                            <TableCell className={cn(td, "text-right")}>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className={ghostIconBtn}
                                 onClick={() => handleDeleteCpd(cpd.id)}
                               >
-                                <Trash2 className="h-4 w-4" />
+                                <Trash2 className="h-4 w-4" strokeWidth={1.5} />
                               </Button>
                             </TableCell>
                           </TableRow>
@@ -994,7 +1118,7 @@ export default function TeacherDetailsView({ teacherId, onBack, initialMode }: T
                       </TableBody>
                     </Table>
                   ) : (
-                    <div className="text-center py-8 text-muted-foreground border-2 border-dashed rounded-lg bg-slate-50">
+                    <div className={emptyState}>
                       No CPD records found for this teacher.
                     </div>
                   )}
@@ -1002,62 +1126,68 @@ export default function TeacherDetailsView({ teacherId, onBack, initialMode }: T
               </Card>
 
               {/* Career progression & Internal Roles */}
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between">
+              <Card className={quietCard}>
+                <CardHeader className="flex flex-col gap-4 border-b border-[color:var(--sa-hairline)] p-5 pb-4 sm:flex-row sm:items-center sm:justify-between">
                   <div>
-                    <CardTitle className="flex items-center gap-2">
-                      <Briefcase className="h-5 w-5 text-indigo-500" />
-                      Career Progression & Internal Roles
+                    <CardTitle className="flex items-center gap-2 text-base font-medium text-[color:var(--sa-text)]">
+                      <Briefcase className="h-4 w-4 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
+                      Career progression and internal roles
                     </CardTitle>
-                    <CardDescription>Timeline of official roles, promotions, transfers and demotions</CardDescription>
+                    <CardDescription className="text-sm text-[color:var(--sa-text-3)]">
+                      Timeline of official roles, promotions, transfers and demotions
+                    </CardDescription>
                   </div>
-                  <Button 
-                    size="sm" 
+                  <Button
+                    size="sm"
                     onClick={() => setIsAddCareerOpen(true)}
                     disabled={!hasPromotionAuth()}
-                    title={!hasPromotionAuth() ? "Only Headteacher/Deputy Headteacher can log career events" : ""}
+                    title={!hasPromotionAuth() ? "Only headteacher or deputy headteacher can log career events" : ""}
+                    className="h-8 shrink-0 bg-[color:var(--sa-accent)] text-xs font-medium text-white shadow-none hover:bg-[color:var(--sa-accent)]/90 sa-ease"
                   >
-                    <Plus className="h-4 w-4 mr-2" />
-                    Log Career Event
+                    <Plus className="h-4 w-4" strokeWidth={1.5} />
+                    Log career event
                   </Button>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="p-5">
                   {teacher.careerHistory && teacher.careerHistory.length > 0 ? (
-                    <div className="space-y-6">
+                    <div className="divide-y divide-[color:var(--sa-hairline)]">
                       {teacher.careerHistory.map((career, i) => (
-                        <div key={i} className="relative pl-8 border-l-2 border-slate-200 pb-6 last:pb-0">
-                          <div className="absolute -left-[9px] top-0 h-4 w-4 rounded-full bg-white border-2 border-indigo-500" />
-                          <div className="flex flex-col md:flex-row md:justify-between md:items-start gap-2">
+                        <div key={i} className="py-4 first:pt-0 last:pb-0">
+                          <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
                             <div>
-                              <div className="flex items-center gap-2 flex-wrap">
-                                <h4 className="font-bold text-slate-900">{career.new_role}</h4>
-                                <Badge className={
-                                  career.type === 'Promotion' ? 'bg-emerald-500' :
-                                  career.type === 'Transfer' ? 'bg-blue-500' : 'bg-slate-500'
-                                }>
+                              <div className="flex flex-wrap items-center gap-2">
+                                <h4 className="text-sm font-medium text-[color:var(--sa-text)]">{career.new_role}</h4>
+                                <span className="inline-flex items-center gap-1.5 text-xs text-[color:var(--sa-text-2)]">
+                                  <span
+                                    className={cn(
+                                      "h-1.5 w-1.5 rounded-full",
+                                      career.type === 'Promotion' ? "bg-[color:var(--sa-positive)]" :
+                                      career.type === 'Transfer' ? "bg-[color:var(--sa-accent)]" : "bg-[color:var(--sa-text-3)]"
+                                    )}
+                                  />
                                   {career.type}
-                                </Badge>
+                                </span>
                               </div>
                               {career.previous_role && (
-                                <p className="text-sm text-slate-500 mt-0.5">Previous Role: {career.previous_role}</p>
+                                <p className="mt-0.5 text-sm text-[color:var(--sa-text-3)]">Previous role: {career.previous_role}</p>
                               )}
                               {career.notes && (
-                                <p className="mt-2 text-sm text-slate-600 leading-relaxed italic">"{career.notes}"</p>
+                                <p className="mt-2 text-sm leading-relaxed text-[color:var(--sa-text-2)]">{career.notes}</p>
                               )}
                             </div>
-                            <div className="flex items-center gap-3">
-                              <div className="flex items-center text-xs text-slate-500 font-medium bg-slate-100 px-2 py-1 rounded-full w-fit">
-                                <Clock className="h-3 w-3 mr-1" />
+                            <div className="flex items-center gap-2">
+                              <span className={cn(chip, "w-fit tabular-nums")}>
+                                <Clock className="h-4 w-4 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
                                 {new Date(career.change_date).toLocaleDateString()}
-                              </div>
+                              </span>
                               {hasPromotionAuth() && (
-                                <Button 
-                                  variant="ghost" 
-                                  size="icon" 
-                                  className="text-red-500 hover:text-red-700 hover:bg-red-50 h-8 w-8"
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className={cn(ghostIconBtn, "h-8 w-8")}
                                   onClick={() => handleDeleteCareer(career.id)}
                                 >
-                                  <Trash2 className="h-4 w-4" />
+                                  <Trash2 className="h-4 w-4" strokeWidth={1.5} />
                                 </Button>
                               )}
                             </div>
@@ -1066,7 +1196,7 @@ export default function TeacherDetailsView({ teacherId, onBack, initialMode }: T
                       ))}
                     </div>
                   ) : (
-                    <div className="text-center py-8 text-muted-foreground border-2 border-dashed rounded-lg bg-slate-50">
+                    <div className={emptyState}>
                       No career progression records found.
                     </div>
                   )}
@@ -1079,45 +1209,47 @@ export default function TeacherDetailsView({ teacherId, onBack, initialMode }: T
 
       {/* Full Screen Edit View */}
       {viewMode === 'edit' && (
-        <Card className="mt-8">
-          <CardHeader>
-            <CardTitle>Edit Teacher Profile</CardTitle>
-            <CardDescription>Update the professional and personal details of this teacher.</CardDescription>
+        <Card className={cn(quietCard, "mt-8")}>
+          <CardHeader className={cardHeader}>
+            <CardTitle className="text-base font-medium text-[color:var(--sa-text)]">Edit teacher profile</CardTitle>
+            <CardDescription className="text-sm text-[color:var(--sa-text-3)]">
+              Update the professional and personal details of this teacher.
+            </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="p-5">
             <form onSubmit={handleProfileUpdate} className="space-y-6">
-              <div className="grid grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div className="space-y-2">
-                  <Label htmlFor="firstName">First Name</Label>
+                  <Label htmlFor="firstName" className={fieldLabel}>First name</Label>
                   <Input id="firstName" name="firstName" value={profileForm.firstName} onChange={handleInputChange} required />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="lastName">Last Name</Label>
+                  <Label htmlFor="lastName" className={fieldLabel}>Last name</Label>
                   <Input id="lastName" name="lastName" value={profileForm.lastName} onChange={handleInputChange} required />
                 </div>
               </div>
-              
-              <div className="grid grid-cols-2 gap-6">
+
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div className="space-y-2">
-                  <Label htmlFor="email">Email</Label>
+                  <Label htmlFor="email" className={fieldLabel}>Email</Label>
                   <Input id="email" name="email" type="email" value={profileForm.email} onChange={handleInputChange} />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="username">Username</Label>
+                  <Label htmlFor="username" className={fieldLabel}>Username</Label>
                   <Input id="username" name="username" type="text" value={profileForm.username} onChange={handleInputChange} />
                 </div>
               </div>
-              
-              <div className="grid grid-cols-2 gap-6">
+
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div className="space-y-2">
-                  <Label htmlFor="phone_number">Phone Number</Label>
+                  <Label htmlFor="phone_number" className={fieldLabel}>Phone number</Label>
                   <Input id="phone_number" name="phone_number" value={profileForm.phone_number} onChange={handleInputChange} />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="gender">Gender</Label>
-                  <Select 
-                    name="gender" 
-                    value={profileForm.gender || ''} 
+                  <Label htmlFor="gender" className={fieldLabel}>Gender</Label>
+                  <Select
+                    name="gender"
+                    value={profileForm.gender || ''}
                     onValueChange={(val) => handleSelectChange('gender', val)}
                   >
                     <SelectTrigger id="gender">
@@ -1133,18 +1265,18 @@ export default function TeacherDetailsView({ teacherId, onBack, initialMode }: T
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="address">Address</Label>
+                <Label htmlFor="address" className={fieldLabel}>Address</Label>
                 <Textarea id="address" name="address" value={profileForm.address} onChange={handleInputChange} className="min-h-[100px]" />
               </div>
 
-              <div className="border-t border-slate-200 my-6 pt-6">
-                <h4 className="text-sm font-semibold text-slate-900 uppercase tracking-wider mb-4">Demographics & Disability</h4>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="border-t border-[color:var(--sa-hairline)] pt-6">
+                <h4 className="mb-4 text-sm font-medium text-[color:var(--sa-text)]">Demographics and disability</h4>
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   <div className="space-y-2">
-                    <Label htmlFor="marital_status">Marital Status</Label>
-                    <Select 
-                      name="marital_status" 
-                      value={profileForm.marital_status || ''} 
+                    <Label htmlFor="marital_status" className={fieldLabel}>Marital status</Label>
+                    <Select
+                      name="marital_status"
+                      value={profileForm.marital_status || ''}
                       onValueChange={(val) => handleSelectChange('marital_status', val)}
                     >
                       <SelectTrigger id="marital_status">
@@ -1159,9 +1291,9 @@ export default function TeacherDetailsView({ teacherId, onBack, initialMode }: T
                     </Select>
                   </div>
                   {profileForm.marital_status === 'Married' && (
-                    <div className="flex items-center justify-between border border-slate-200 rounded-lg p-3 h-10 mt-8">
-                      <Label htmlFor="living_with_spouse" className="cursor-pointer">Living with Spouse</Label>
-                      <Switch 
+                    <div className="mt-8 flex h-10 items-center justify-between rounded-md border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] px-3">
+                      <Label htmlFor="living_with_spouse" className={cn(fieldLabel, "cursor-pointer")}>Living with spouse</Label>
+                      <Switch
                         id="living_with_spouse"
                         checked={profileForm.living_with_spouse || false}
                         onCheckedChange={(checked) => setProfileForm((prev: any) => ({ ...prev, living_with_spouse: checked }))}
@@ -1169,10 +1301,10 @@ export default function TeacherDetailsView({ teacherId, onBack, initialMode }: T
                     </div>
                   )}
                   <div className="space-y-2">
-                    <Label htmlFor="disability_status">Disability Status</Label>
-                    <Select 
-                      name="disability_status" 
-                      value={profileForm.disability_status || ''} 
+                    <Label htmlFor="disability_status" className={fieldLabel}>Disability status</Label>
+                    <Select
+                      name="disability_status"
+                      value={profileForm.disability_status || ''}
                       onValueChange={(val) => handleSelectChange('disability_status', val)}
                     >
                       <SelectTrigger id="disability_status">
@@ -1189,10 +1321,10 @@ export default function TeacherDetailsView({ teacherId, onBack, initialMode }: T
                     </Select>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="location_type">Location Type</Label>
-                    <Select 
-                      name="location_type" 
-                      value={profileForm.location_type || ''} 
+                    <Label htmlFor="location_type" className={fieldLabel}>Location type</Label>
+                    <Select
+                      name="location_type"
+                      value={profileForm.location_type || ''}
                       onValueChange={(val) => handleSelectChange('location_type', val)}
                     >
                       <SelectTrigger id="location_type">
@@ -1207,14 +1339,14 @@ export default function TeacherDetailsView({ teacherId, onBack, initialMode }: T
                 </div>
               </div>
 
-              <div className="border-t border-slate-200 my-6 pt-6">
-                <h4 className="text-sm font-semibold text-slate-900 uppercase tracking-wider mb-4">Housing & Accommodation</h4>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="border-t border-[color:var(--sa-hairline)] pt-6">
+                <h4 className="mb-4 text-sm font-medium text-[color:var(--sa-text)]">Housing and accommodation</h4>
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   <div className="space-y-2">
-                    <Label htmlFor="housing_status">Housing Status</Label>
-                    <Select 
-                      name="housing_status" 
-                      value={profileForm.housing_status || ''} 
+                    <Label htmlFor="housing_status" className={fieldLabel}>Housing status</Label>
+                    <Select
+                      name="housing_status"
+                      value={profileForm.housing_status || ''}
                       onValueChange={(val) => handleSelectChange('housing_status', val)}
                     >
                       <SelectTrigger id="housing_status">
@@ -1229,10 +1361,10 @@ export default function TeacherDetailsView({ teacherId, onBack, initialMode }: T
                     </Select>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="accommodation_provided">Accommodation Provided by School</Label>
-                    <Select 
-                      name="accommodation_provided" 
-                      value={profileForm.accommodation_provided || ''} 
+                    <Label htmlFor="accommodation_provided" className={fieldLabel}>Accommodation provided by school</Label>
+                    <Select
+                      name="accommodation_provided"
+                      value={profileForm.accommodation_provided || ''}
                       onValueChange={(val) => handleSelectChange('accommodation_provided', val)}
                     >
                       <SelectTrigger id="accommodation_provided">
@@ -1248,14 +1380,14 @@ export default function TeacherDetailsView({ teacherId, onBack, initialMode }: T
                 </div>
               </div>
 
-              <div className="border-t border-slate-200 my-6 pt-6">
-                <h4 className="text-sm font-semibold text-slate-900 uppercase tracking-wider mb-4">Government Analytics & Education</h4>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="border-t border-[color:var(--sa-hairline)] pt-6">
+                <h4 className="mb-4 text-sm font-medium text-[color:var(--sa-text)]">Government analytics and education</h4>
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   <div className="space-y-2">
-                    <Label htmlFor="highest_qualification">Highest Qualification</Label>
-                    <Select 
-                      name="highest_qualification" 
-                      value={profileForm.highest_qualification || ''} 
+                    <Label htmlFor="highest_qualification" className={fieldLabel}>Highest qualification</Label>
+                    <Select
+                      name="highest_qualification"
+                      value={profileForm.highest_qualification || ''}
                       onValueChange={(val) => handleSelectChange('highest_qualification', val)}
                     >
                       <SelectTrigger id="highest_qualification">
@@ -1272,30 +1404,30 @@ export default function TeacherDetailsView({ teacherId, onBack, initialMode }: T
                     </Select>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="field_of_study">Field of Study</Label>
-                    <Input 
+                    <Label htmlFor="field_of_study" className={fieldLabel}>Field of study</Label>
+                    <Input
                       id="field_of_study"
-                      name="field_of_study" 
+                      name="field_of_study"
                       placeholder="e.g. Mathematics, Education"
                       value={profileForm.field_of_study || ''}
                       onChange={handleInputChange}
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="institution_name">Institution Name</Label>
-                    <Input 
+                    <Label htmlFor="institution_name" className={fieldLabel}>Institution name</Label>
+                    <Input
                       id="institution_name"
-                      name="institution_name" 
+                      name="institution_name"
                       placeholder="e.g. University of Zambia"
                       value={profileForm.institution_name || ''}
                       onChange={handleInputChange}
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="completion_year">Completion Year</Label>
-                    <Input 
+                    <Label htmlFor="completion_year" className={fieldLabel}>Completion year</Label>
+                    <Input
                       id="completion_year"
-                      name="completion_year" 
+                      name="completion_year"
                       type="number"
                       placeholder="e.g. 2018"
                       value={profileForm.completion_year || ''}
@@ -1303,18 +1435,18 @@ export default function TeacherDetailsView({ teacherId, onBack, initialMode }: T
                     />
                   </div>
                   <div className="space-y-2 md:col-span-2">
-                    <div className="flex items-center justify-between">
-                      <Label htmlFor="current_role">Current Role</Label>
+                    <div className="flex items-center justify-between gap-2">
+                      <Label htmlFor="current_role" className={fieldLabel}>Current role</Label>
                       {!hasPromotionAuth() && (
-                        <span className="text-[10px] font-semibold text-amber-600 dark:text-amber-450 flex items-center gap-1">
-                          <AlertTriangle className="h-3 w-3" /> Headteacher/Deputy only
+                        <span className="flex items-center gap-1 text-xs text-amber-600 dark:text-amber-400">
+                          <AlertTriangle className="h-4 w-4" strokeWidth={1.5} /> Headteacher or deputy only
                         </span>
                       )}
                     </div>
-                    <Input 
+                    <Input
                       id="current_role"
-                      name="current_role" 
-                      placeholder="e.g. Senior Teacher, Head of Science Department"
+                      name="current_role"
+                      placeholder="e.g. Senior teacher, head of science"
                       value={profileForm.current_role || ''}
                       onChange={handleInputChange}
                       disabled={!hasPromotionAuth()}
@@ -1323,9 +1455,9 @@ export default function TeacherDetailsView({ teacherId, onBack, initialMode }: T
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div className="space-y-2">
-                  <Label htmlFor="department">Department</Label>
+                  <Label htmlFor="department" className={fieldLabel}>Department</Label>
                   <div className="flex gap-2">
                     <Select name="department" value={profileForm.department} onValueChange={(val) => handleSelectChange('department', val)}>
                       <SelectTrigger className="flex-1">
@@ -1337,10 +1469,11 @@ export default function TeacherDetailsView({ teacherId, onBack, initialMode }: T
                         ))}
                       </SelectContent>
                     </Select>
-                    <Button 
-                      type="button" 
+                    <Button
+                      type="button"
                       variant="outline"
-                      title="Create New Department"
+                      title="Create new department"
+                      className={cn(outlineBtn, "h-10 w-10 shrink-0 px-0")}
                       onClick={async () => {
                         const name = window.prompt("Enter new department name:");
                         if (name && name.trim()) {
@@ -1364,12 +1497,12 @@ export default function TeacherDetailsView({ teacherId, onBack, initialMode }: T
                         }
                       }}
                     >
-                      <Plus className="h-4 w-4" />
+                      <Plus className="h-4 w-4" strokeWidth={1.5} />
                     </Button>
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="status">Status</Label>
+                  <Label htmlFor="status" className={fieldLabel}>Status</Label>
                   <Select name="status" value={profileForm.status} onValueChange={(val) => handleSelectChange('status', val)}>
                     <SelectTrigger>
                       <SelectValue placeholder="Select status" />
@@ -1384,43 +1517,44 @@ export default function TeacherDetailsView({ teacherId, onBack, initialMode }: T
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="subjects">Subjects</Label>
+                <Label htmlFor="subjects" className={fieldLabel}>Subjects</Label>
                 {availableSubjects.length > 0 ? (
                   <MultiSelect
                     options={availableSubjects}
                     selected={profileForm.subjects || []}
                     onChange={(selected) => setProfileForm((prev: any) => ({ ...prev, subjects: selected }))}
-                    placeholder="Select subjects..."
+                    placeholder="Select subjects"
                   />
                 ) : (
-                  <div className="h-10 w-full border rounded-md bg-slate-50 flex items-center px-3 text-sm text-muted-foreground animate-pulse">
+                  <div className="flex h-10 w-full items-center rounded-md border border-dashed border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] px-3 text-sm text-[color:var(--sa-text-3)]">
                     Loading allocation options...
                   </div>
                 )}
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="qualifications">Qualifications (comma separated)</Label>
-                <Textarea 
-                  id="qualifications" 
-                  name="qualifications" 
-                  value={profileForm.qualifications} 
-                  onChange={handleInputChange} 
+                <Label htmlFor="qualifications" className={fieldLabel}>Qualifications (comma separated)</Label>
+                <Textarea
+                  id="qualifications"
+                  name="qualifications"
+                  value={profileForm.qualifications}
+                  onChange={handleInputChange}
                   className="min-h-[100px]"
                   placeholder="e.g. B.Ed in Mathematics, M.A in Education"
                 />
               </div>
 
-              <div className="space-y-6 pt-4 border-t">
-                <div className="flex items-center justify-between">
+              <div className="space-y-4 border-t border-[color:var(--sa-hairline)] pt-6">
+                <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <h3 className="text-lg font-medium">Work History</h3>
-                    <p className="text-sm text-muted-foreground">Manage previous professional experience</p>
+                    <h3 className="text-base font-medium text-[color:var(--sa-text)]">Work history</h3>
+                    <p className="text-sm text-[color:var(--sa-text-3)]">Manage previous professional experience</p>
                   </div>
-                  <Button 
-                    type="button" 
-                    variant="outline" 
+                  <Button
+                    type="button"
+                    variant="outline"
                     size="sm"
+                    className="h-8 border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] text-xs font-medium text-[color:var(--sa-text)] shadow-none hover:bg-[color:var(--sa-raised)] sa-ease"
                     onClick={() => setProfileForm((prev: any) => ({
                       ...prev,
                       work_history: [
@@ -1429,35 +1563,35 @@ export default function TeacherDetailsView({ teacherId, onBack, initialMode }: T
                       ]
                     }))}
                   >
-                    <Plus className="h-4 w-4 mr-2" />
-                    Add Experience
+                    <Plus className="h-4 w-4" strokeWidth={1.5} />
+                    Add experience
                   </Button>
                 </div>
-                
+
                 <div className="space-y-4">
                   {(profileForm.work_history || []).map((work: any, index: number) => (
-                    <div key={work.id} className="p-6 border rounded-xl space-y-4 bg-slate-50/50">
-                      <div className="flex justify-between items-center">
-                        <Badge variant="outline" className="bg-white">Experience Entry #{index + 1}</Badge>
-                        <Button 
-                          type="button" 
-                          variant="ghost" 
-                          size="sm" 
-                          className="text-red-500 hover:text-red-700 hover:bg-red-50 h-8 w-8 p-0"
+                    <div key={work.id} className="space-y-4 rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] p-4">
+                      <div className="flex items-center justify-between gap-3">
+                        <span className={chip}>Experience entry #{index + 1}</span>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className={cn(ghostIconBtn, "hover:bg-[color:var(--sa-card)]")}
                           onClick={() => setProfileForm((prev: any) => ({
                             ...prev,
                             work_history: prev.work_history.filter((w: any) => w.id !== work.id)
                           }))}
                         >
-                          <Trash2 className="h-4 w-4" />
+                          <Trash2 className="h-4 w-4" strokeWidth={1.5} />
                         </Button>
                       </div>
-                      
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+                      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                         <div className="space-y-2">
-                          <Label className="text-sm font-medium">Position</Label>
-                          <Input 
-                            placeholder="e.g. Senior Teacher" 
+                          <Label className={fieldLabel}>Position</Label>
+                          <Input
+                            placeholder="e.g. Senior teacher"
                             value={work.position}
                             onChange={(e) => {
                               const newHistory = [...profileForm.work_history];
@@ -1467,9 +1601,9 @@ export default function TeacherDetailsView({ teacherId, onBack, initialMode }: T
                           />
                         </div>
                         <div className="space-y-2">
-                          <Label className="text-sm font-medium">Employer</Label>
-                          <Input 
-                            placeholder="e.g. Hillcrest School" 
+                          <Label className={fieldLabel}>Employer</Label>
+                          <Input
+                            placeholder="e.g. Hillcrest School"
                             value={work.employer}
                             onChange={(e) => {
                               const newHistory = [...profileForm.work_history];
@@ -1479,12 +1613,12 @@ export default function TeacherDetailsView({ teacherId, onBack, initialMode }: T
                           />
                         </div>
                       </div>
-                      
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+                      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                         <div className="space-y-2">
-                          <Label className="text-sm font-medium">Start Date</Label>
-                          <Input 
-                            placeholder="e.g. Jan 2020" 
+                          <Label className={fieldLabel}>Start date</Label>
+                          <Input
+                            placeholder="e.g. Jan 2020"
                             value={work.startDate}
                             onChange={(e) => {
                               const newHistory = [...profileForm.work_history];
@@ -1494,9 +1628,9 @@ export default function TeacherDetailsView({ teacherId, onBack, initialMode }: T
                           />
                         </div>
                         <div className="space-y-2">
-                          <Label className="text-sm font-medium">End Date</Label>
-                          <Input 
-                            placeholder="e.g. Present or Dec 2023" 
+                          <Label className={fieldLabel}>End date</Label>
+                          <Input
+                            placeholder="e.g. Present or Dec 2023"
                             value={work.endDate}
                             onChange={(e) => {
                               const newHistory = [...profileForm.work_history];
@@ -1508,9 +1642,9 @@ export default function TeacherDetailsView({ teacherId, onBack, initialMode }: T
                       </div>
 
                       <div className="space-y-2">
-                        <Label className="text-sm font-medium">Description / Key Responsibilities</Label>
-                        <Textarea 
-                          placeholder="Briefly describe your role and achievements..." 
+                        <Label className={fieldLabel}>Description or key responsibilities</Label>
+                        <Textarea
+                          placeholder="Briefly describe the role and achievements"
                           className="min-h-[100px]"
                           value={work.description}
                           onChange={(e) => {
@@ -1523,13 +1657,13 @@ export default function TeacherDetailsView({ teacherId, onBack, initialMode }: T
                     </div>
                   ))}
                   {(!profileForm.work_history || profileForm.work_history.length === 0) && (
-                    <div className="text-center py-10 border-2 border-dashed rounded-xl bg-slate-50">
-                      <Briefcase className="h-10 w-10 text-slate-300 mx-auto mb-3" />
-                      <p className="text-slate-500">No work history entries added yet.</p>
-                      <Button 
-                        type="button" 
-                        variant="link" 
-                        className="text-primary mt-2"
+                    <div className={emptyState}>
+                      <Briefcase className="mx-auto mb-3 h-4 w-4 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
+                      <p>No work history entries added yet.</p>
+                      <Button
+                        type="button"
+                        variant="link"
+                        className="mt-1 h-8 text-xs font-medium text-[color:var(--sa-accent-text)]"
                         onClick={() => setProfileForm((prev: any) => ({
                           ...prev,
                           work_history: [
@@ -1537,17 +1671,17 @@ export default function TeacherDetailsView({ teacherId, onBack, initialMode }: T
                           ]
                         }))}
                       >
-                        Click to add your first experience
+                        Click to add first experience
                       </Button>
                     </div>
                   )}
                 </div>
               </div>
 
-              <div className="flex justify-end gap-3 pt-6 border-t">
-                <Button type="button" variant="outline" onClick={() => setViewMode('view')}>Cancel</Button>
-                <SubmitButton loading={isFormSaving} loadingText="Saving..." size="lg" className="px-8">
-                  Save Changes
+              <div className="flex justify-end gap-3 border-t border-[color:var(--sa-hairline)] pt-6">
+                <Button type="button" variant="outline" onClick={() => setViewMode('view')} className={outlineBtn}>Cancel</Button>
+                <SubmitButton loading={isFormSaving} loadingText="Saving..." className={cn(primaryBtn, "px-4")}>
+                  Save changes
                 </SubmitButton>
               </div>
             </form>
@@ -1556,38 +1690,38 @@ export default function TeacherDetailsView({ teacherId, onBack, initialMode }: T
       )}
       {/* Log CPD Dialog */}
       <Dialog open={isAddCpdOpen} onOpenChange={setIsAddCpdOpen}>
-        <DialogContent className="sm:max-w-[500px]">
+        <DialogContent className={cn(quietDialog, "sm:max-w-[500px]")}>
           <DialogHeader>
-            <DialogTitle>Log CPD Training Record</DialogTitle>
+            <DialogTitle className={dialogTitle}>Log CPD training record</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleAddCpd} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="course_name">Course / Workshop Name</Label>
-              <Input 
-                id="course_name" 
-                value={cpdForm.course_name} 
+              <Label htmlFor="course_name" className={fieldLabel}>Course or workshop name</Label>
+              <Input
+                id="course_name"
+                value={cpdForm.course_name}
                 onChange={(e) => setCpdForm(prev => ({ ...prev, course_name: e.target.value }))}
-                placeholder="e.g. Modern Pedagogical Strategies"
-                required 
+                placeholder="e.g. Modern pedagogical strategies"
+                required
               />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="provider">Provider / Facilitator</Label>
-              <Input 
-                id="provider" 
-                value={cpdForm.provider} 
+              <Label htmlFor="provider" className={fieldLabel}>Provider or facilitator</Label>
+              <Input
+                id="provider"
+                value={cpdForm.provider}
                 onChange={(e) => setCpdForm(prev => ({ ...prev, provider: e.target.value }))}
                 placeholder="e.g. Ministry of Education"
-                required 
+                required
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="category">Category</Label>
-                <Select 
-                  value={cpdForm.category} 
+                <Label htmlFor="category" className={fieldLabel}>Category</Label>
+                <Select
+                  value={cpdForm.category}
                   onValueChange={(val) => setCpdForm(prev => ({ ...prev, category: val }))}
                 >
                   <SelectTrigger id="category">
@@ -1605,42 +1739,42 @@ export default function TeacherDetailsView({ teacherId, onBack, initialMode }: T
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="hours">Training Hours</Label>
-                <Input 
-                  id="hours" 
+                <Label htmlFor="hours" className={fieldLabel}>Training hours</Label>
+                <Input
+                  id="hours"
                   type="number"
-                  value={cpdForm.hours} 
+                  value={cpdForm.hours}
                   onChange={(e) => setCpdForm(prev => ({ ...prev, hours: e.target.value }))}
                   placeholder="e.g. 10"
-                  required 
+                  required
                 />
               </div>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="completion_date">Completion Date</Label>
-              <Input 
-                id="completion_date" 
+              <Label htmlFor="completion_date" className={fieldLabel}>Completion date</Label>
+              <Input
+                id="completion_date"
                 type="date"
-                value={cpdForm.completion_date} 
+                value={cpdForm.completion_date}
                 onChange={(e) => setCpdForm(prev => ({ ...prev, completion_date: e.target.value }))}
-                required 
+                required
               />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="certificate_url">Certificate Link (Optional)</Label>
-              <Input 
-                id="certificate_url" 
-                value={cpdForm.certificate_url} 
+              <Label htmlFor="certificate_url" className={fieldLabel}>Certificate link (optional)</Label>
+              <Input
+                id="certificate_url"
+                value={cpdForm.certificate_url}
                 onChange={(e) => setCpdForm(prev => ({ ...prev, certificate_url: e.target.value }))}
-                placeholder="e.g. https://example.com/certificate.pdf"
+                placeholder="https://example.com/certificate.pdf"
               />
             </div>
 
-            <DialogFooter className="pt-4">
-              <Button type="button" variant="outline" onClick={() => setIsAddCpdOpen(false)}>Cancel</Button>
-              <SubmitButton loading={isCpdSubmitting} loadingText="Saving...">Log Training</SubmitButton>
+            <DialogFooter className="gap-2 pt-2 sm:gap-0">
+              <Button type="button" variant="outline" className={outlineBtn} onClick={() => setIsAddCpdOpen(false)}>Cancel</Button>
+              <SubmitButton className={primaryBtn} loading={isCpdSubmitting} loadingText="Saving...">Log training</SubmitButton>
             </DialogFooter>
           </form>
         </DialogContent>
@@ -1648,39 +1782,39 @@ export default function TeacherDetailsView({ teacherId, onBack, initialMode }: T
 
       {/* Log Career progression Dialog */}
       <Dialog open={isAddCareerOpen} onOpenChange={setIsAddCareerOpen}>
-        <DialogContent className="sm:max-w-[500px]">
+        <DialogContent className={cn(quietDialog, "sm:max-w-[500px]")}>
           <DialogHeader>
-            <DialogTitle>Log Career Progression Event</DialogTitle>
+            <DialogTitle className={dialogTitle}>Log career progression event</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleAddCareer} className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="previous_role">Previous Role / Position</Label>
-                <Input 
-                  id="previous_role" 
-                  value={careerForm.previous_role} 
+                <Label htmlFor="previous_role" className={fieldLabel}>Previous role or position</Label>
+                <Input
+                  id="previous_role"
+                  value={careerForm.previous_role}
                   onChange={(e) => setCareerForm(prev => ({ ...prev, previous_role: e.target.value }))}
-                  placeholder="e.g. Junior Teacher"
+                  placeholder="e.g. Junior teacher"
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="new_role">New Role / Position</Label>
-                <Input 
-                  id="new_role" 
-                  value={careerForm.new_role} 
+                <Label htmlFor="new_role" className={fieldLabel}>New role or position</Label>
+                <Input
+                  id="new_role"
+                  value={careerForm.new_role}
                   onChange={(e) => setCareerForm(prev => ({ ...prev, new_role: e.target.value }))}
-                  placeholder="e.g. Senior Teacher"
-                  required 
+                  placeholder="e.g. Senior teacher"
+                  required
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="type">Event Type</Label>
-                <Select 
-                  value={careerForm.type} 
+                <Label htmlFor="type" className={fieldLabel}>Event type</Label>
+                <Select
+                  value={careerForm.type}
                   onValueChange={(val) => setCareerForm(prev => ({ ...prev, type: val }))}
                 >
                   <SelectTrigger id="type">
@@ -1697,31 +1831,31 @@ export default function TeacherDetailsView({ teacherId, onBack, initialMode }: T
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="change_date">Effective Date</Label>
-                <Input 
-                  id="change_date" 
+                <Label htmlFor="change_date" className={fieldLabel}>Effective date</Label>
+                <Input
+                  id="change_date"
                   type="date"
-                  value={careerForm.change_date} 
+                  value={careerForm.change_date}
                   onChange={(e) => setCareerForm(prev => ({ ...prev, change_date: e.target.value }))}
-                  required 
+                  required
                 />
               </div>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="notes">Notes / Observations</Label>
-              <Textarea 
-                id="notes" 
-                value={careerForm.notes} 
+              <Label htmlFor="notes" className={fieldLabel}>Notes or observations</Label>
+              <Textarea
+                id="notes"
+                value={careerForm.notes}
                 onChange={(e) => setCareerForm(prev => ({ ...prev, notes: e.target.value }))}
-                placeholder="Enter details about this career transition..."
+                placeholder="Enter details about this career transition"
                 className="min-h-[80px]"
               />
             </div>
 
-            <DialogFooter className="pt-4">
-              <Button type="button" variant="outline" onClick={() => setIsAddCareerOpen(false)}>Cancel</Button>
-              <SubmitButton loading={isCareerSubmitting} loadingText="Saving...">Log Career Event</SubmitButton>
+            <DialogFooter className="gap-2 pt-2 sm:gap-0">
+              <Button type="button" variant="outline" className={outlineBtn} onClick={() => setIsAddCareerOpen(false)}>Cancel</Button>
+              <SubmitButton className={primaryBtn} loading={isCareerSubmitting} loadingText="Saving...">Log career event</SubmitButton>
             </DialogFooter>
           </form>
         </DialogContent>

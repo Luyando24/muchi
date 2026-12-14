@@ -697,7 +697,7 @@ export const ReportCard = ({ data, term, examType, academicYear, className = "",
                             <TableHead className="w-[10%] text-xs font-bold text-slate-900 uppercase tracking-widest text-center">Test 3</TableHead>
                           )}
                           <TableHead className={`${hasAnyTestCols ? 'w-[15%]' : 'w-[20%]'} text-xs font-bold text-slate-900 uppercase tracking-widest text-center`}>
-                            {hasAnyTestCols ? 'Final %' : 'Score %'}
+                            {hasAnyTestCols ? 'Average %' : 'Score %'}
                           </TableHead>
                           <TableHead className={`${hasAnyTestCols ? 'w-[35%]' : 'w-[40%]'} text-xs font-bold text-slate-900 uppercase tracking-widest ${school?.show_teacher_on_report_card ? 'text-center' : 'text-right pr-0'}`}>Standard</TableHead>
                           {school?.show_teacher_on_report_card && (

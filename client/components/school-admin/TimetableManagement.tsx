@@ -69,6 +69,13 @@ interface Teacher {
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
 const TIMES = ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00'];
 
+const quietCard = "rounded-xl border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-none";
+const fieldLabel = "text-sm font-normal text-[color:var(--sa-text-2)]";
+const quietSelect = "h-9 border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] text-sm shadow-none";
+const accentButton = "h-9 bg-[color:var(--sa-accent)] font-medium text-white shadow-none sa-ease hover:bg-[color:var(--sa-accent)]/90";
+const quietDialog = "border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-[0_8px_24px_rgba(0,0,0,0.08)]";
+const quietTh = "h-10 text-xs font-medium text-[color:var(--sa-text-3)]";
+
 export default function TimetableManagement() {
   const [entries, setEntries] = useState<TimetableEntry[]>([]);
   const [classes, setClasses] = useState<Class[]>([]);
@@ -276,185 +283,201 @@ export default function TimetableManagement() {
   };
 
   return (
-    <div className="space-y-4">
-      <Card>
-        <CardHeader>
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-              <CardTitle>Timetable Management</CardTitle>
-              <CardDescription>Manage class schedules and teacher assignments.</CardDescription>
-            </div>
-            <div className="flex items-center gap-2">
-              <Select value={selectedYear} onValueChange={setSelectedYear}>
-                <SelectTrigger className="w-[120px]">
-                  <SelectValue placeholder="Year" />
-                </SelectTrigger>
-                <SelectContent>
-                  {[new Date().getFullYear() - 1, new Date().getFullYear(), new Date().getFullYear() + 1].map(year => (
-                    <SelectItem key={year} value={year.toString()}>{year}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Select value={selectedTerm} onValueChange={setSelectedTerm}>
-                <SelectTrigger className="w-[120px]">
-                  <SelectValue placeholder="Term" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Term 1">Term 1</SelectItem>
-                  <SelectItem value="Term 2">Term 2</SelectItem>
-                  <SelectItem value="Term 3">Term 3</SelectItem>
-                </SelectContent>
-              </Select>
-              <Select value={selectedClassId} onValueChange={setSelectedClassId}>
-                <SelectTrigger className="w-[200px]">
-                  <SelectValue placeholder="Select Class" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Classes (List View)</SelectItem>
-                  {classes.map(c => (
-                    <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+    <div className="space-y-6">
+      <div className="flex flex-col gap-4 border-b border-[color:var(--sa-hairline)] pb-4 xl:flex-row xl:items-center xl:justify-between">
+        <div>
+          <h2 className="sa-register-rule inline-block text-2xl font-medium text-[color:var(--sa-text)]">Timetable management</h2>
+          <p className="mt-2 text-sm text-[color:var(--sa-text-2)]">Manage class schedules and teacher assignments</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Select value={selectedYear} onValueChange={setSelectedYear}>
+            <SelectTrigger className={`w-[120px] ${quietSelect}`}>
+              <SelectValue placeholder="Year" />
+            </SelectTrigger>
+            <SelectContent>
+              {[new Date().getFullYear() - 1, new Date().getFullYear(), new Date().getFullYear() + 1].map(year => (
+                <SelectItem key={year} value={year.toString()}>{year}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={selectedTerm} onValueChange={setSelectedTerm}>
+            <SelectTrigger className={`w-[120px] ${quietSelect}`}>
+              <SelectValue placeholder="Term" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="Term 1">Term 1</SelectItem>
+              <SelectItem value="Term 2">Term 2</SelectItem>
+              <SelectItem value="Term 3">Term 3</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select value={selectedClassId} onValueChange={setSelectedClassId}>
+            <SelectTrigger className={`w-[200px] ${quietSelect}`}>
+              <SelectValue placeholder="Select class" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All classes (list view)</SelectItem>
+              {classes.map(c => (
+                <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
 
-              <Dialog open={isDialogOpen} onOpenChange={(open) => {
-                setIsDialogOpen(open);
-                if (!open) resetForm();
-              }}>
-                <DialogTrigger asChild>
-                  <Button onClick={resetForm}>
-                    <Plus className="h-4 w-4 mr-2" /> Add Entry
-                  </Button>
-                </DialogTrigger>
-                <DialogContent>
-                  <DialogHeader>
-                    <DialogTitle>{isEditing ? 'Edit' : 'Add'} Timetable Entry</DialogTitle>
-                  </DialogHeader>
-                  <form onSubmit={handleSubmit} className="space-y-4">
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <Label>Day</Label>
-                        <Select value={formData.day_of_week} onValueChange={v => setFormData({ ...formData, day_of_week: v })}>
-                          <SelectTrigger className="text-black dark:text-white">
-                            <SelectValue className="text-black dark:text-white" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {DAYS.map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      <div className="space-y-2">
-                        <Label>Time</Label>
-                        <Select value={formData.start_time} onValueChange={v => setFormData({ ...formData, start_time: v })}>
-                          <SelectTrigger className="text-black dark:text-white">
-                            <SelectValue className="text-black dark:text-white" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {TIMES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                    </div>
+          <Dialog open={isDialogOpen} onOpenChange={(open) => {
+            setIsDialogOpen(open);
+            if (!open) resetForm();
+          }}>
+            <DialogTrigger asChild>
+              <Button onClick={resetForm} className={accentButton}>
+                <Plus className="mr-2 h-4 w-4" strokeWidth={1.5} /> Add entry
+              </Button>
+            </DialogTrigger>
+            <DialogContent className={quietDialog}>
+              <DialogHeader>
+                <DialogTitle className="text-lg font-medium text-[color:var(--sa-text)]">{isEditing ? 'Edit' : 'Add'} timetable entry</DialogTitle>
+              </DialogHeader>
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label className={fieldLabel}>Day</Label>
+                    <Select value={formData.day_of_week} onValueChange={v => setFormData({ ...formData, day_of_week: v })}>
+                      <SelectTrigger className="border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] text-sm shadow-none">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {DAYS.map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label className={fieldLabel}>Time</Label>
+                    <Select value={formData.start_time} onValueChange={v => setFormData({ ...formData, start_time: v })}>
+                      <SelectTrigger className="border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] text-sm shadow-none">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {TIMES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
 
-                    <div className="space-y-2">
-                      <Label>Class</Label>
-                      <Select value={formData.class_id} onValueChange={v => setFormData({ ...formData, class_id: v })}>
-                        <SelectTrigger className="text-black dark:text-white">
-                          <SelectValue className="text-black dark:text-white" placeholder="Select Class" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {classes.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
-                        </SelectContent>
-                      </Select>
-                    </div>
+                <div className="space-y-2">
+                  <Label className={fieldLabel}>Class</Label>
+                  <Select value={formData.class_id} onValueChange={v => setFormData({ ...formData, class_id: v })}>
+                    <SelectTrigger className="border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] text-sm shadow-none">
+                      <SelectValue placeholder="Select class" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {classes.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
 
-                    <div className="space-y-2">
-                      <Label>Subject</Label>
-                      <Select value={formData.subject_id} onValueChange={v => setFormData({ ...formData, subject_id: v })}>
-                        <SelectTrigger className="text-black dark:text-white">
-                          <SelectValue className="text-black dark:text-white" placeholder="Select Subject" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {subjects.map(s => <SelectItem key={s.id} value={s.id}>{s.name} ({s.code})</SelectItem>)}
-                        </SelectContent>
-                      </Select>
-                    </div>
+                <div className="space-y-2">
+                  <Label className={fieldLabel}>Subject</Label>
+                  <Select value={formData.subject_id} onValueChange={v => setFormData({ ...formData, subject_id: v })}>
+                    <SelectTrigger className="border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] text-sm shadow-none">
+                      <SelectValue placeholder="Select subject" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {subjects.map(s => <SelectItem key={s.id} value={s.id}>{s.name} ({s.code})</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
 
-                    <div className="space-y-2">
-                      <Label>Teacher (Optional)</Label>
-                      <Select value={formData.teacher_id} onValueChange={v => setFormData({ ...formData, teacher_id: v })}>
-                        <SelectTrigger className="text-black dark:text-white">
-                          <SelectValue className="text-black dark:text-white" placeholder="Select Teacher" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="null">No Teacher Assigned</SelectItem>
-                          {teachers.map(t => <SelectItem key={t.id} value={t.id}>{t.fullName}</SelectItem>)}
-                        </SelectContent>
-                      </Select>
-                    </div>
+                <div className="space-y-2">
+                  <Label className={fieldLabel}>Teacher (optional)</Label>
+                  <Select value={formData.teacher_id} onValueChange={v => setFormData({ ...formData, teacher_id: v })}>
+                    <SelectTrigger className="border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] text-sm shadow-none">
+                      <SelectValue placeholder="Select teacher" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="null">No teacher assigned</SelectItem>
+                      {teachers.map(t => <SelectItem key={t.id} value={t.id}>{t.fullName}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
 
-                    <div className="space-y-2">
-                      <Label>Room (Optional)</Label>
-                      <Input
-                        placeholder="e.g. Room 101"
-                        value={formData.room}
-                        onChange={e => setFormData({ ...formData, room: e.target.value })}
-                      />
-                    </div>
+                <div className="space-y-2">
+                  <Label className={fieldLabel}>Room (optional)</Label>
+                  <Input
+                    placeholder="e.g. Room 101"
+                    value={formData.room}
+                    onChange={e => setFormData({ ...formData, room: e.target.value })}
+                    className="border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] text-sm shadow-none"
+                  />
+                </div>
 
-                    <DialogFooter>
-                      <SubmitButton loading={isFormSubmitting} loadingText="Saving...">Save</SubmitButton>
-                    </DialogFooter>
-                  </form>
-                </DialogContent>
-              </Dialog>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent>
+                <DialogFooter>
+                  <SubmitButton
+                    loading={isFormSubmitting}
+                    loadingText="Saving..."
+                    className={accentButton}
+                  >
+                    Save
+                  </SubmitButton>
+                </DialogFooter>
+              </form>
+            </DialogContent>
+          </Dialog>
+        </div>
+      </div>
+
+      <Card className={quietCard}>
+        <CardContent className="p-5">
           {isLoading ? (
             <div className="flex justify-center py-8">
-              <Loader2 className="h-8 w-8 animate-spin text-slate-400" />
+              <Loader2 className="h-5 w-5 animate-spin text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
             </div>
           ) : selectedClassId === 'all' ? (
             // List View
             <Table>
               <TableHeader>
-                <TableRow>
-                  <TableHead>Day & Time</TableHead>
-                  <TableHead>Class</TableHead>
-                  <TableHead>Subject</TableHead>
-                  <TableHead>Teacher</TableHead>
-                  <TableHead>Room</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                <TableRow className="border-b border-[color:var(--sa-hairline)] hover:bg-transparent">
+                  <TableHead className={quietTh}>Day and time</TableHead>
+                  <TableHead className={quietTh}>Class</TableHead>
+                  <TableHead className={quietTh}>Subject</TableHead>
+                  <TableHead className={quietTh}>Teacher</TableHead>
+                  <TableHead className={quietTh}>Room</TableHead>
+                  <TableHead className={`${quietTh} text-right`}>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {entries.map((entry) => (
-                  <TableRow key={entry.id}>
-                    <TableCell>
-                      <div className="font-medium">{entry.day_of_week}</div>
-                      <div className="text-sm text-slate-500">{entry.start_time.substring(0, 5)} - {entry.end_time.substring(0, 5)}</div>
+                  <TableRow key={entry.id} className="border-b border-[color:var(--sa-hairline)] sa-ease hover:bg-[color:var(--sa-raised)]/60">
+                    <TableCell className="py-3">
+                      <div className="text-sm font-medium text-[color:var(--sa-text)]">{entry.day_of_week}</div>
+                      <div className="text-xs tabular-nums text-[color:var(--sa-text-3)]">{entry.start_time.substring(0, 5)} - {entry.end_time.substring(0, 5)}</div>
                     </TableCell>
-                    <TableCell>{entry.class?.name}</TableCell>
-                    <TableCell>{entry.subject?.name}</TableCell>
-                    <TableCell>{entry.teacher?.full_name || 'Unassigned'}</TableCell>
-                    <TableCell>{entry.room || '-'}</TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-2">
-                        <Button variant="ghost" size="sm" onClick={() => openEditDialog(entry)}>
-                          <Edit className="h-4 w-4" />
+                    <TableCell className="py-3 text-sm text-[color:var(--sa-text-2)]">{entry.class?.name}</TableCell>
+                    <TableCell className="py-3 text-sm text-[color:var(--sa-text-2)]">{entry.subject?.name}</TableCell>
+                    <TableCell className="py-3 text-sm text-[color:var(--sa-text-2)]">{entry.teacher?.full_name || 'Unassigned'}</TableCell>
+                    <TableCell className="py-3 text-sm text-[color:var(--sa-text-2)]">{entry.room || '-'}</TableCell>
+                    <TableCell className="py-3 text-right">
+                      <div className="flex justify-end gap-1">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-8 w-8 p-0 text-[color:var(--sa-text-3)] sa-ease hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-text)]"
+                          onClick={() => openEditDialog(entry)}
+                        >
+                          <Edit className="h-4 w-4" strokeWidth={1.5} />
                         </Button>
-                        <Button variant="ghost" size="sm" className="text-red-500" onClick={() => setDeleteTargetId(entry.id)}>
-                          <Trash2 className="h-4 w-4" />
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-8 w-8 p-0 text-[color:var(--sa-text-3)] sa-ease hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-negative)]"
+                          onClick={() => setDeleteTargetId(entry.id)}
+                        >
+                          <Trash2 className="h-4 w-4" strokeWidth={1.5} />
                         </Button>
                       </div>
                     </TableCell>
                   </TableRow>
                 ))}
                 {entries.length === 0 && (
-                  <TableRow>
-                    <TableCell colSpan={6} className="text-center py-8 text-slate-500">
+                  <TableRow className="border-b border-[color:var(--sa-hairline)] hover:bg-transparent">
+                    <TableCell colSpan={6} className="py-8 text-center text-sm text-[color:var(--sa-text-3)]">
                       No timetable entries found.
                     </TableCell>
                   </TableRow>
@@ -466,19 +489,19 @@ export default function TimetableManagement() {
             <div className="overflow-x-auto">
               <Table>
                 <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-24">Time</TableHead>
+                  <TableRow className="border-b border-[color:var(--sa-hairline)] hover:bg-transparent">
+                    <TableHead className={`${quietTh} w-24`}>Time</TableHead>
                     {DAYS.map(day => (
-                      <TableHead key={day} className="min-w-[150px]">{day}</TableHead>
+                      <TableHead key={day} className={`${quietTh} min-w-[150px]`}>{day}</TableHead>
                     ))}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {TIMES.map(time => (
-                    <TableRow key={time}>
-                      <TableCell className="font-medium">
-                        <div className="flex items-center gap-2">
-                          <Clock className="h-4 w-4 text-slate-500" />
+                    <TableRow key={time} className="border-b border-[color:var(--sa-hairline)] hover:bg-transparent">
+                      <TableCell className="py-3 text-sm font-medium">
+                        <div className="flex items-center gap-2 tabular-nums text-[color:var(--sa-text)]">
+                          <Clock className="h-4 w-4 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
                           {time}
                         </div>
                       </TableCell>
@@ -487,23 +510,23 @@ export default function TimetableManagement() {
                         return (
                           <TableCell key={`${day}-${time}`} className="p-2">
                             {entry ? (
-                              <div className="bg-slate-100 dark:bg-slate-800 p-2 rounded-md border border-slate-200 dark:border-slate-700 group relative hover:shadow-sm transition-shadow">
-                                <div className="font-semibold text-sm">{entry.subject?.name}</div>
-                                <div className="text-xs text-slate-500">{entry.teacher?.full_name}</div>
-                                {entry.room && <div className="text-xs text-slate-400 mt-1">{entry.room}</div>}
+                              <div className="group relative rounded-md border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] p-2">
+                                <div className="text-sm font-medium text-[color:var(--sa-text)]">{entry.subject?.name}</div>
+                                <div className="text-xs text-[color:var(--sa-text-2)]">{entry.teacher?.full_name}</div>
+                                {entry.room && <div className="mt-1 text-xs text-[color:var(--sa-text-3)]">{entry.room}</div>}
 
-                                <div className="absolute top-1 right-1 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1 bg-white dark:bg-slate-900 rounded shadow-sm p-0.5">
-                                  <button onClick={() => openEditDialog(entry)} className="p-1 hover:text-blue-600">
-                                    <Edit className="h-3 w-3" />
+                                <div className="absolute right-1 top-1 flex gap-0.5 rounded-md border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] p-0.5 opacity-0 sa-ease group-hover:opacity-100">
+                                  <button onClick={() => openEditDialog(entry)} className="p-1 text-[color:var(--sa-text-3)] sa-ease hover:text-[color:var(--sa-text)]">
+                                    <Edit className="h-4 w-4" strokeWidth={1.5} />
                                   </button>
-                                  <button onClick={() => setDeleteTargetId(entry.id)} className="p-1 hover:text-red-600">
-                                    <Trash2 className="h-3 w-3" />
+                                  <button onClick={() => setDeleteTargetId(entry.id)} className="p-1 text-[color:var(--sa-text-3)] sa-ease hover:text-[color:var(--sa-negative)]">
+                                    <Trash2 className="h-4 w-4" strokeWidth={1.5} />
                                   </button>
                                 </div>
                               </div>
                             ) : (
                               <div
-                                className="h-full min-h-[60px] rounded-md border border-dashed border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-900 transition-colors flex items-center justify-center cursor-pointer opacity-0 hover:opacity-100"
+                                className="flex h-full min-h-[60px] cursor-pointer items-center justify-center rounded-md border border-dashed border-[color:var(--sa-hairline)] opacity-0 sa-ease hover:bg-[color:var(--sa-raised)] hover:opacity-100"
                                 onClick={() => {
                                   resetForm();
                                   setFormData(prev => ({
@@ -515,7 +538,7 @@ export default function TimetableManagement() {
                                   setIsDialogOpen(true);
                                 }}
                               >
-                                <Plus className="h-4 w-4 text-slate-400" />
+                                <Plus className="h-4 w-4 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
                               </div>
                             )}
                           </TableCell>
@@ -532,9 +555,9 @@ export default function TimetableManagement() {
       <ConfirmDialog
         open={!!deleteTargetId}
         onOpenChange={(open) => !open && setDeleteTargetId(null)}
-        title="Delete Timetable Entry?"
+        title="Delete timetable entry?"
         description="Are you sure you want to delete this timetable entry? This action cannot be undone."
-        confirmLabel="Delete Entry"
+        confirmLabel="Delete entry"
         variant="danger"
         loading={isDeleting}
         onConfirm={handleDelete}

@@ -26,7 +26,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/components/ui/use-toast';
@@ -54,9 +53,10 @@ import {
   Tooltip,
   CartesianGrid,
   BarChart,
-  Bar,
-  Cell
+  Bar
 } from 'recharts';
+import { useTheme } from 'next-themes';
+import { cn } from '@/lib/utils';
 
 const ResponsiveContainerAny = ResponsiveContainer as any;
 const AreaChartAny = AreaChart as any;
@@ -67,7 +67,6 @@ const TooltipAny = Tooltip as any;
 const CartesianGridAny = CartesianGrid as any;
 const BarChartAny = BarChart as any;
 const BarAny = Bar as any;
-const CellAny = Cell as any;
 
 
 interface Product {
@@ -108,8 +107,57 @@ interface Profile {
   email: string;
 }
 
+const quietCard = "rounded-xl border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-none";
+const quietDialog = "border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-[0_8px_24px_rgba(0,0,0,0.08)]";
+const fieldLabel = "text-sm font-normal text-[color:var(--sa-text-2)]";
+const caption = "text-xs text-[color:var(--sa-text-3)]";
+const inputIcon = "pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[color:var(--sa-text-3)]";
+const requiredStar = <span className="text-[color:var(--sa-negative)]">*</span>;
+const primaryBtn = "h-9 bg-[color:var(--sa-accent)] font-medium text-white shadow-none hover:bg-[color:var(--sa-accent)]/90 sa-ease";
+const outlineBtn = "h-9 border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] font-medium text-[color:var(--sa-text)] shadow-none hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-text)] sa-ease";
+const smallPrimaryBtn = "h-8 text-xs bg-[color:var(--sa-accent)] font-medium text-white shadow-none hover:bg-[color:var(--sa-accent)]/90 sa-ease";
+const smallOutlineBtn = "h-8 text-xs border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] font-medium text-[color:var(--sa-text)] shadow-none hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-text)] sa-ease";
+const tabsListClass = "mb-6 h-10 w-fit max-w-full items-center justify-start overflow-x-auto rounded-lg bg-[color:var(--sa-raised)] p-1";
+const tabsTriggerClass = "sa-ease rounded-md text-sm font-medium text-[color:var(--sa-text-2)] data-[state=active]:bg-[color:var(--sa-card)] data-[state=active]:text-[color:var(--sa-text)] data-[state=active]:shadow-none";
+const th = "h-9 px-4 text-xs font-medium text-[color:var(--sa-text-3)]";
+const td = "px-4 py-2.5 text-sm";
+const statusText = "inline-flex items-center gap-1.5 text-xs font-medium text-[color:var(--sa-text-2)]";
+const quietChip = "inline-flex items-center rounded-md border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] px-2 py-0.5 text-xs text-[color:var(--sa-text-2)]";
+
 export default function TuckshopManagement() {
   const { toast } = useToast();
+  const { resolvedTheme } = useTheme();
+  const isDark = resolvedTheme === 'dark';
+  const chartTheme = isDark
+    ? {
+        accent: '#3b82f6',
+        neutral: '#7a8296',
+        grid: 'rgba(238, 240, 245, 0.08)',
+        card: '#11141c',
+        raised: '#1a1e28',
+        text: '#eef0f5',
+        text2: '#a3a9b8',
+        text3: '#7a8296',
+      }
+    : {
+        accent: '#1d4ed8',
+        neutral: '#94a3b8',
+        grid: 'rgba(17, 24, 39, 0.08)',
+        card: '#ffffff',
+        raised: '#eceff4',
+        text: '#111827',
+        text2: '#4b5565',
+        text3: '#6b7487',
+      };
+  const chartTooltipStyle = {
+    backgroundColor: chartTheme.card,
+    borderRadius: '8px',
+    border: `1px solid ${chartTheme.grid}`,
+    boxShadow: '0 8px 24px rgba(0, 0, 0, 0.08)',
+    fontSize: 12,
+    color: chartTheme.text,
+  };
+  const axisTick = { fill: chartTheme.text3, fontSize: 12 };
   
   // Dashboard & State
   const [activeTab, setActiveTab] = useState('overview');
@@ -289,7 +337,7 @@ export default function TuckshopManagement() {
     e.preventDefault();
     if (!productForm.name || !productForm.cost_price || !productForm.selling_price) {
       toast({
-        title: 'Validation Error',
+        title: 'Validation error',
         description: 'Please complete all required fields.',
         variant: 'destructive'
       });
@@ -318,12 +366,12 @@ export default function TuckshopManagement() {
 
       if (result.offline) {
         toast({
-          title: 'Offline Mode',
+          title: 'Offline mode',
           description: `${productForm.name} save queued and will sync when online.`
         });
       } else {
         toast({
-          title: 'Product Saved',
+          title: 'Product saved',
           description: `${productForm.name} saved successfully.`
         });
       }
@@ -335,7 +383,7 @@ export default function TuckshopManagement() {
       }
     } catch (err: any) {
       toast({
-        title: 'Error Saving Product',
+        title: 'Error saving product',
         description: err.message,
         variant: 'destructive'
       });
@@ -358,12 +406,12 @@ export default function TuckshopManagement() {
 
       if (result.offline) {
         toast({
-          title: 'Offline Mode',
+          title: 'Offline mode',
           description: `${name} deletion queued and will sync when online.`
         });
       } else {
         toast({
-          title: 'Product Deleted',
+          title: 'Product deleted',
           description: `${name} has been removed from inventory.`
         });
       }
@@ -374,7 +422,7 @@ export default function TuckshopManagement() {
       }
     } catch (err: any) {
       toast({
-        title: 'Delete Failed',
+        title: 'Delete failed',
         description: err.message,
         variant: 'destructive'
       });
@@ -387,7 +435,7 @@ export default function TuckshopManagement() {
   const handleAddToCart = (product: Product) => {
     if (product.stock_quantity <= 0) {
       toast({
-        title: 'Out of Stock',
+        title: 'Out of stock',
         description: `${product.name} is currently out of stock.`,
         variant: 'destructive'
       });
@@ -399,7 +447,7 @@ export default function TuckshopManagement() {
       const currentQty = cart[existingIndex].quantity;
       if (currentQty >= product.stock_quantity) {
         toast({
-          title: 'Stock Limit Reached',
+          title: 'Stock limit reached',
           description: `Cannot add more than ${product.stock_quantity} units of ${product.name}.`,
           variant: 'destructive'
         });
@@ -429,7 +477,7 @@ export default function TuckshopManagement() {
     } else {
       if (newQty > product.stock_quantity) {
         toast({
-          title: 'Stock Limit Reached',
+          title: 'Stock limit reached',
           description: `Cannot add more than ${product.stock_quantity} units.`,
           variant: 'destructive'
         });
@@ -455,7 +503,7 @@ export default function TuckshopManagement() {
 
     if ((buyerType === 'student' || buyerType === 'staff') && !buyerId) {
       toast({
-        title: 'Buyer Profile Required',
+        title: 'Buyer profile required',
         description: 'Please select a student or staff member profile.',
         variant: 'destructive'
       });
@@ -464,7 +512,7 @@ export default function TuckshopManagement() {
 
     if ((buyerType === 'civilian' || buyerType === 'other') && !buyerName.trim()) {
       toast({
-        title: 'Buyer Name Required',
+        title: 'Buyer name required',
         description: 'Please type the name of the civilian/other buyer.',
         variant: 'destructive'
       });
@@ -493,12 +541,12 @@ export default function TuckshopManagement() {
 
       if (result.offline) {
         toast({
-          title: 'Offline Mode',
+          title: 'Offline mode',
           description: 'Checkout transaction queued and will sync when online.'
         });
       } else {
         toast({
-          title: 'Checkout Successful',
+          title: 'Checkout successful',
           description: 'Transaction recorded and stock updated.'
         });
       }
@@ -515,7 +563,7 @@ export default function TuckshopManagement() {
       }
     } catch (err: any) {
       toast({
-        title: 'Checkout Failed',
+        title: 'Checkout failed',
         description: err.message,
         variant: 'destructive'
       });
@@ -531,7 +579,7 @@ export default function TuckshopManagement() {
     e.preventDefault();
     if (!staffForm.user_id) {
       toast({
-        title: 'Profile Required',
+        title: 'Profile required',
         description: 'Please select a profile to assign.',
         variant: 'destructive'
       });
@@ -554,12 +602,12 @@ export default function TuckshopManagement() {
 
       if (result.offline) {
         toast({
-          title: 'Offline Mode',
+          title: 'Offline mode',
           description: 'Staff operator assignment queued and will sync when online.'
         });
       } else {
         toast({
-          title: 'Staff Assigned',
+          title: 'Staff assigned',
           description: 'Operator assigned successfully.'
         });
       }
@@ -569,7 +617,7 @@ export default function TuckshopManagement() {
       if (schoolId) await fetchStaff(schoolId);
     } catch (err: any) {
       toast({
-        title: 'Assignment Failed',
+        title: 'Assignment failed',
         description: err.message,
         variant: 'destructive'
       });
@@ -595,12 +643,12 @@ export default function TuckshopManagement() {
 
       if (result.offline) {
         toast({
-          title: 'Offline Mode',
+          title: 'Offline mode',
           description: `Staff status update queued and will sync when online.`
         });
       } else {
         toast({
-          title: 'Status Updated',
+          title: 'Status updated',
           description: `Staff operator is now ${nextStatus}.`
         });
       }
@@ -608,7 +656,7 @@ export default function TuckshopManagement() {
       if (schoolId) await fetchStaff(schoolId);
     } catch (err: any) {
       toast({
-        title: 'Update Failed',
+        title: 'Update failed',
         description: err.message,
         variant: 'destructive'
       });
@@ -629,12 +677,12 @@ export default function TuckshopManagement() {
 
       if (result.offline) {
         toast({
-          title: 'Offline Mode',
+          title: 'Offline mode',
           description: 'Staff operator removal queued and will sync when online.'
         });
       } else {
         toast({
-          title: 'Staff Removed',
+          title: 'Staff removed',
           description: 'Operator assignment deleted successfully.'
         });
       }
@@ -642,7 +690,7 @@ export default function TuckshopManagement() {
       if (schoolId) await fetchStaff(schoolId);
     } catch (err: any) {
       toast({
-        title: 'Delete Failed',
+        title: 'Delete failed',
         description: err.message,
         variant: 'destructive'
       });
@@ -671,9 +719,9 @@ export default function TuckshopManagement() {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center p-12 min-h-[400px]">
-        <Loader2 className="h-8 w-8 animate-spin text-blue-600 mb-4" />
-        <p className="text-sm text-slate-500 font-medium">Loading tuckshop details...</p>
+      <div className="flex flex-col items-center justify-center gap-3 p-12 min-h-[400px]">
+        <Loader2 className="h-5 w-5 animate-spin text-[color:var(--sa-accent-text)]" strokeWidth={1.5} />
+        <p className="text-sm text-[color:var(--sa-text-3)]">Loading tuckshop details</p>
       </div>
     );
   }
@@ -681,145 +729,151 @@ export default function TuckshopManagement() {
   return (
     <div className="space-y-6">
       {/* HEADER SECTION */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-100 dark:border-slate-700/60 shadow-sm transition-all duration-300">
-        <div className="flex items-center gap-3">
-          <div className="p-3 bg-gradient-to-tr from-blue-600 to-indigo-600 text-white rounded-2xl shadow-md">
-            <Store className="h-6 w-6" />
-          </div>
-          <div>
-            <h2 className="text-xl font-black text-slate-900 dark:text-white uppercase tracking-tight">Tuckshop Management</h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">Track student store inventory, sales, cashier assignments and metrics.</p>
-          </div>
+      <div className="flex flex-col gap-4 border-b border-[color:var(--sa-hairline)] pb-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="sa-register-rule inline-block text-2xl font-medium text-[color:var(--sa-text)]">Tuckshop management</h2>
+          <p className="mt-2 text-sm text-[color:var(--sa-text-2)]">Track student store inventory, sales, cashier assignments and metrics.</p>
         </div>
       </div>
 
       {/* TABS SELECTOR */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="bg-slate-100/80 dark:bg-slate-800 p-1 rounded-xl">
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="pos">POS Register</TabsTrigger>
-          <TabsTrigger value="inventory">Inventory</TabsTrigger>
-          <TabsTrigger value="staff">Staff & Cashiers</TabsTrigger>
-          <TabsTrigger value="sales-log">Sales Log</TabsTrigger>
+        <TabsList className={tabsListClass}>
+          <TabsTrigger value="overview" className={tabsTriggerClass}>Overview</TabsTrigger>
+          <TabsTrigger value="pos" className={tabsTriggerClass}>POS register</TabsTrigger>
+          <TabsTrigger value="inventory" className={tabsTriggerClass}>Inventory</TabsTrigger>
+          <TabsTrigger value="staff" className={tabsTriggerClass}>Staff and cashiers</TabsTrigger>
+          <TabsTrigger value="sales-log" className={tabsTriggerClass}>Sales log</TabsTrigger>
         </TabsList>
 
         {/* ---------------------------------------------------- */}
         {/* OVERVIEW TAB */}
         {/* ---------------------------------------------------- */}
-        <TabsContent value="overview" className="space-y-6 mt-4">
+        <TabsContent value="overview" className="mt-0 space-y-6">
           {analytics.lowStockCount > 0 && (
-            <div className="flex items-center gap-3 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/50 p-4 rounded-xl text-amber-800 dark:text-amber-300">
-              <AlertTriangle className="h-5 w-5 shrink-0 text-amber-600 dark:text-amber-500" />
-              <div className="text-xs">
-                <span className="font-bold">Inventory Low-Stock Warning! </span>
-                There are currently {analytics.lowStockCount} items at or below their reorder levels. Check the Inventory tab to restock.
-              </div>
+            <div className="flex items-start gap-2.5 rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] p-3">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" strokeWidth={1.5} />
+              <p className="text-xs text-[color:var(--sa-text-2)]">
+                <span className="font-medium text-[color:var(--sa-text)]">Inventory low-stock warning. </span>
+                {analytics.lowStockCount} items are at or below their reorder levels. Check the inventory tab to restock.
+              </p>
             </div>
           )}
 
           {/* METRIC CARDS */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <Card className="border-slate-100 dark:border-slate-800/80 shadow-sm hover:scale-[1.01] transition-transform duration-200">
-              <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-                <CardTitle className="text-xs font-bold uppercase tracking-wider text-slate-400">Total Revenue</CardTitle>
-                <Coins className="h-4 w-4 text-blue-600" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-black text-slate-900 dark:text-white">ZMW {analytics.totalRevenue.toFixed(2)}</div>
-                <p className="text-[10px] text-slate-500 mt-1">Sum of all completed store purchases.</p>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
+            <Card className={quietCard}>
+              <CardContent className="p-5">
+                <p className="flex items-center gap-1.5 text-xs font-medium text-[color:var(--sa-text-3)]">
+                  <Coins className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  Total revenue
+                </p>
+                <p className="mt-2 text-2xl font-medium leading-none tabular-nums text-[color:var(--sa-text)]">ZMW {analytics.totalRevenue.toFixed(2)}</p>
+                <p className="mt-3 text-xs text-[color:var(--sa-text-3)]">Sum of all completed store purchases.</p>
               </CardContent>
             </Card>
 
-            <Card className="border-slate-100 dark:border-slate-800/80 shadow-sm hover:scale-[1.01] transition-transform duration-200">
-              <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-                <CardTitle className="text-xs font-bold uppercase tracking-wider text-slate-400">Store Orders</CardTitle>
-                <ShoppingCart className="h-4 w-4 text-emerald-600" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-black text-slate-900 dark:text-white">{analytics.totalSalesCount}</div>
-                <p className="text-[10px] text-slate-500 mt-1">Number of transactions logged in POS.</p>
+            <Card className={quietCard}>
+              <CardContent className="p-5">
+                <p className="flex items-center gap-1.5 text-xs font-medium text-[color:var(--sa-text-3)]">
+                  <ShoppingCart className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  Store orders
+                </p>
+                <p className="mt-2 text-2xl font-medium leading-none tabular-nums text-[color:var(--sa-text)]">{analytics.totalSalesCount}</p>
+                <p className="mt-3 text-xs text-[color:var(--sa-text-3)]">Number of transactions logged in POS.</p>
               </CardContent>
             </Card>
 
-            <Card className="border-slate-100 dark:border-slate-800/80 shadow-sm hover:scale-[1.01] transition-transform duration-200">
-              <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-                <CardTitle className="text-xs font-bold uppercase tracking-wider text-slate-400">Gross Profit Margin</CardTitle>
-                <TrendingUp className="h-4 w-4 text-violet-600" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-black text-slate-900 dark:text-white">ZMW {analytics.grossProfit.toFixed(2)}</div>
-                <p className="text-[10px] text-slate-500 mt-1">Estimated difference: Selling vs Cost Price.</p>
+            <Card className={quietCard}>
+              <CardContent className="p-5">
+                <p className="flex items-center gap-1.5 text-xs font-medium text-[color:var(--sa-text-3)]">
+                  <TrendingUp className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  Gross profit margin
+                </p>
+                <p className="mt-2 text-2xl font-medium leading-none tabular-nums text-[color:var(--sa-text)]">ZMW {analytics.grossProfit.toFixed(2)}</p>
+                <p className="mt-3 text-xs text-[color:var(--sa-text-3)]">Estimated difference: selling vs cost price.</p>
               </CardContent>
             </Card>
 
-            <Card className="border-slate-100 dark:border-slate-800/80 shadow-sm hover:scale-[1.01] transition-transform duration-200">
-              <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-                <CardTitle className="text-xs font-bold uppercase tracking-wider text-slate-400">Restock Indicators</CardTitle>
-                <Package className="h-4 w-4 text-amber-600" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-black text-slate-900 dark:text-white">{analytics.lowStockCount}</div>
-                <p className="text-[10px] text-slate-500 mt-1">Products running low in stock.</p>
+            <Card className={quietCard}>
+              <CardContent className="p-5">
+                <p className="flex items-center gap-1.5 text-xs font-medium text-[color:var(--sa-text-3)]">
+                  <Package className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  Restock indicators
+                </p>
+                <p className="mt-2 text-2xl font-medium leading-none tabular-nums text-[color:var(--sa-text)]">{analytics.lowStockCount}</p>
+                <p className="mt-3 text-xs text-[color:var(--sa-text-3)]">Products running low in stock.</p>
               </CardContent>
             </Card>
           </div>
 
           {/* CHARTS CONTAINER */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
             {/* Sales Chart */}
-            <Card className="lg:col-span-2 border-slate-100 dark:border-slate-800/80 shadow-sm">
-              <CardHeader>
-                <CardTitle className="text-sm font-black uppercase tracking-wider text-slate-600 dark:text-slate-300">Daily Revenue Timeline</CardTitle>
-                <CardDescription className="text-xs">Tuckshop cashflow trends over the last 7 days.</CardDescription>
+            <Card className={cn(quietCard, "lg:col-span-2")}>
+              <CardHeader className="border-b border-[color:var(--sa-hairline)] pb-4">
+                <CardTitle className="text-base font-medium text-[color:var(--sa-text)]">Daily revenue timeline</CardTitle>
+                <CardDescription className={caption}>Tuckshop cashflow trends over the last 7 days.</CardDescription>
               </CardHeader>
-              <CardContent className="h-72">
+              <CardContent className="h-72 pt-5">
                 {analytics.salesTimeline.length > 0 ? (
                   <ResponsiveContainerAny width="100%" height="100%">
-                    <AreaChartAny data={analytics.salesTimeline}>
-                      <defs>
-                        <linearGradient id="colorSales" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor="#2563eb" stopOpacity={0.2}/>
-                          <stop offset="95%" stopColor="#2563eb" stopOpacity={0}/>
-                        </linearGradient>
-                      </defs>
-                      <CartesianGridAny strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                      <XAxisAny dataKey="date" stroke="#94a3b8" fontSize={10} tickLine={false} />
-                      <YAxisAny stroke="#94a3b8" fontSize={10} tickLine={false} axisLine={false} />
-                      <TooltipAny contentStyle={{ fontSize: '11px', borderRadius: '8px' }} formatter={(v) => [`ZMW ${v}`, 'Revenue']} />
-                      <AreaAny type="monotone" dataKey="amount" stroke="#2563eb" strokeWidth={2} fillOpacity={1} fill="url(#colorSales)" />
+                    <AreaChartAny data={analytics.salesTimeline} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
+                      <CartesianGridAny strokeDasharray="3 3" vertical={false} stroke={chartTheme.grid} />
+                      <XAxisAny dataKey="date" axisLine={false} tickLine={false} tick={axisTick} />
+                      <YAxisAny axisLine={false} tickLine={false} tick={axisTick} />
+                      <TooltipAny
+                        contentStyle={chartTooltipStyle}
+                        labelStyle={{ color: chartTheme.text2 }}
+                        itemStyle={{ color: chartTheme.text }}
+                        cursor={{ stroke: chartTheme.grid }}
+                        formatter={(v) => [`ZMW ${v}`, 'Revenue']}
+                      />
+                      <AreaAny
+                        type="monotone"
+                        dataKey="amount"
+                        stroke={chartTheme.accent}
+                        strokeWidth={2}
+                        fill={chartTheme.accent}
+                        fillOpacity={0.12}
+                        dot={false}
+                      />
                     </AreaChartAny>
                   </ResponsiveContainerAny>
                 ) : (
-                  <div className="flex items-center justify-center h-full text-xs text-slate-400 italic">No sales logs recorded this week.</div>
+                  <div className="flex h-full items-center justify-center text-sm text-[color:var(--sa-text-3)]">No sales logs recorded this week</div>
                 )}
               </CardContent>
             </Card>
 
             {/* Top Products */}
-            <Card className="border-slate-100 dark:border-slate-800/80 shadow-sm">
-              <CardHeader>
-                <CardTitle className="text-sm font-black uppercase tracking-wider text-slate-600 dark:text-slate-300">Top Selling Products</CardTitle>
-                <CardDescription className="text-xs">Fastest moving items by units sold.</CardDescription>
+            <Card className={quietCard}>
+              <CardHeader className="border-b border-[color:var(--sa-hairline)] pb-4">
+                <CardTitle className="text-base font-medium text-[color:var(--sa-text)]">Top selling products</CardTitle>
+                <CardDescription className={caption}>Fastest moving items by units sold.</CardDescription>
               </CardHeader>
-              <CardContent className="h-72 flex flex-col justify-between">
+              <CardContent className="flex h-72 flex-col pt-5">
                 {analytics.topProducts.length > 0 ? (
-                  <ResponsiveContainerAny width="100%" height="80%">
-                    <BarChartAny data={analytics.topProducts} layout="vertical">
-                      <CartesianGridAny strokeDasharray="3 3" horizontal={false} vertical={false} />
-                      <XAxisAny type="number" hide />
-                      <YAxisAny dataKey="name" type="category" stroke="#64748b" fontSize={10} tickLine={false} width={80} />
-                      <TooltipAny contentStyle={{ fontSize: '10px' }} />
-                      <BarAny dataKey="quantity" fill="#8b5cf6" radius={[0, 4, 4, 0]}>
-                        {analytics.topProducts.map((entry, index) => (
-                          <CellAny key={`cell-${index}`} fill={['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899'][index % 5]} />
-                        ))}
-                      </BarAny>
-                    </BarChartAny>
-                  </ResponsiveContainerAny>
+                  <div className="min-h-0 flex-1">
+                    <ResponsiveContainerAny width="100%" height="100%">
+                      <BarChartAny data={analytics.topProducts} layout="vertical" margin={{ top: 4, right: 12, left: -8, bottom: 0 }}>
+                        <CartesianGridAny strokeDasharray="3 3" horizontal={false} vertical={false} stroke={chartTheme.grid} />
+                        <XAxisAny type="number" hide />
+                        <YAxisAny dataKey="name" type="category" axisLine={false} tickLine={false} tick={axisTick} width={84} />
+                        <TooltipAny
+                          contentStyle={chartTooltipStyle}
+                          labelStyle={{ color: chartTheme.text2 }}
+                          itemStyle={{ color: chartTheme.text }}
+                          cursor={{ fill: chartTheme.raised }}
+                        />
+                        <BarAny dataKey="quantity" fill={chartTheme.accent} radius={[0, 4, 4, 0]} />
+                      </BarChartAny>
+                    </ResponsiveContainerAny>
+                  </div>
                 ) : (
-                  <div className="flex items-center justify-center h-full text-xs text-slate-400 italic">No products sold yet.</div>
+                  <div className="flex h-full items-center justify-center text-sm text-[color:var(--sa-text-3)]">No products sold yet</div>
                 )}
-                <div className="text-[10px] text-slate-400 text-center italic mt-2">Charts refresh live on checkout!</div>
+                <p className={cn(caption, "mt-2 text-center")}>Refreshes after each checkout</p>
               </CardContent>
             </Card>
           </div>
@@ -828,15 +882,15 @@ export default function TuckshopManagement() {
         {/* ---------------------------------------------------- */}
         {/* POS REGISTER TAB */}
         {/* ---------------------------------------------------- */}
-        <TabsContent value="pos" className="mt-4">
-          <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
+        <TabsContent value="pos" className="mt-0">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
             {/* Products grid */}
-            <div className="lg:col-span-3 space-y-4">
-              <div className="flex flex-col sm:flex-row gap-3">
+            <div className="space-y-4 lg:col-span-3">
+              <div className="flex flex-col gap-3 sm:flex-row">
                 <div className="relative flex-1">
-                  <Search className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
+                  <Search className={inputIcon} strokeWidth={1.5} />
                   <Input
-                    placeholder="Search products by Name/SKU..."
+                    placeholder="Search products by name or SKU"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="pl-9"
@@ -855,59 +909,64 @@ export default function TuckshopManagement() {
               </div>
 
               {/* Grid rendering */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {filteredProducts.map(product => (
                   <button
                     key={product.id}
                     onClick={() => handleAddToCart(product)}
-                    className={`flex flex-col justify-between p-3.5 border rounded-xl bg-white dark:bg-slate-800 text-left transition-all hover:shadow-md hover:border-blue-500 relative group overflow-hidden ${
-                      product.stock_quantity <= 0 ? 'opacity-60 cursor-not-allowed border-slate-200' : 'border-slate-100 dark:border-slate-700/50'
-                    }`}
+                    className={cn(
+                      "group flex flex-col justify-between rounded-xl border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] p-3.5 text-left sa-ease hover:border-[color:var(--sa-accent)]",
+                      product.stock_quantity <= 0 && 'cursor-not-allowed opacity-60'
+                    )}
                     disabled={product.stock_quantity <= 0}
                   >
                     <div>
-                      <div className="flex justify-between items-start gap-1">
-                        <span className="text-xs font-semibold text-slate-400 dark:text-slate-500">{product.category || 'General'}</span>
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="text-xs text-[color:var(--sa-text-3)]">{product.category || 'General'}</span>
                         {product.stock_quantity <= product.reorder_level && product.stock_quantity > 0 && (
-                          <Badge variant="outline" className="border-amber-300 text-amber-700 bg-amber-50 dark:border-amber-800 text-[8px] py-0 px-1">Low</Badge>
+                          <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-amber-600 dark:text-amber-400">
+                            <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                            Low
+                          </span>
                         )}
                         {product.stock_quantity <= 0 && (
-                          <Badge variant="destructive" className="text-[8px] py-0 px-1">OOS</Badge>
+                          <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-[color:var(--sa-negative)]">
+                            <span className="h-1.5 w-1.5 rounded-full bg-[color:var(--sa-negative)]" />
+                            Out
+                          </span>
                         )}
                       </div>
-                      <h4 className="text-sm font-black text-slate-800 dark:text-slate-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 mt-1 line-clamp-1">{product.name}</h4>
-                      {product.sku && <p className="text-[9px] font-mono text-slate-400 mt-0.5">{product.sku}</p>}
+                      <h4 className="mt-1 line-clamp-1 text-sm font-medium text-[color:var(--sa-text)] sa-ease group-hover:text-[color:var(--sa-accent-text)]">{product.name}</h4>
+                      {product.sku && <p className="mt-0.5 font-mono text-xs text-[color:var(--sa-text-3)]">{product.sku}</p>}
                     </div>
 
-                    <div className="flex items-center justify-between mt-4">
-                      <span className="text-sm font-extrabold text-blue-600 dark:text-blue-400">ZMW {product.selling_price.toFixed(2)}</span>
-                      <span className="text-[10px] text-slate-400 font-medium">Qty: {product.stock_quantity}</span>
+                    <div className="mt-4 flex items-center justify-between gap-2">
+                      <span className="text-sm font-medium tabular-nums text-[color:var(--sa-accent-text)]">ZMW {product.selling_price.toFixed(2)}</span>
+                      <span className="text-xs tabular-nums text-[color:var(--sa-text-3)]">Qty: {product.stock_quantity}</span>
                     </div>
-
-                    <div className="absolute top-0 right-0 h-1 w-full bg-blue-600 scale-x-0 group-hover:scale-x-100 transition-transform origin-left"></div>
                   </button>
                 ))}
 
                 {filteredProducts.length === 0 && (
-                  <div className="col-span-full bg-slate-50 dark:bg-slate-800/30 p-12 text-center text-slate-400 border border-slate-100 rounded-2xl italic text-xs">No products match filters. Add items in inventory first.</div>
+                  <div className="col-span-full rounded-xl border border-dashed border-[color:var(--sa-hairline)] p-12 text-center text-sm text-[color:var(--sa-text-3)]">No products match filters. Add items in inventory first.</div>
                 )}
               </div>
             </div>
 
             {/* Cart & Customer Sidebar */}
-            <div className="lg:col-span-2 space-y-6">
-              <Card className="border-slate-200 dark:border-slate-800 shadow-lg sticky top-6">
-                <CardHeader className="pb-3 border-b border-slate-100 dark:border-slate-800/60">
-                  <CardTitle className="text-sm font-black uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-2">
-                    <ShoppingCart className="h-4 w-4 text-blue-600" />
-                    Register Cart
+            <div className="space-y-6 lg:col-span-2">
+              <Card className={cn(quietCard, "sticky top-6")}>
+                <CardHeader className="border-b border-[color:var(--sa-hairline)] pb-3">
+                  <CardTitle className="flex items-center gap-2 text-base font-medium text-[color:var(--sa-text)]">
+                    <ShoppingCart className="h-4 w-4 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
+                    Register cart
                   </CardTitle>
                 </CardHeader>
 
-                <CardContent className="pt-4 space-y-5">
+                <CardContent className="space-y-5 pt-5">
                   {/* Buyer Select info */}
-                  <div className="space-y-3 p-3 bg-slate-50 dark:bg-slate-900/30 rounded-xl border border-slate-100 dark:border-slate-800/60">
-                    <div className="flex gap-2">
+                  <div className="space-y-3 rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] p-3">
+                    <div className="flex gap-1.5">
                       {['civilian', 'student', 'staff'].map((type) => (
                         <button
                           key={type}
@@ -916,11 +975,12 @@ export default function TuckshopManagement() {
                             setBuyerId('');
                             setBuyerName('');
                           }}
-                          className={`flex-1 text-[10px] font-bold uppercase py-1.5 px-1 rounded-md border transition-all ${
+                          className={cn(
+                            "flex-1 rounded-md border px-2 py-1.5 text-xs font-medium capitalize sa-ease",
                             buyerType === type
-                              ? 'bg-blue-600 text-white border-blue-600'
-                              : 'bg-white dark:bg-slate-800 text-slate-600 border-slate-200 hover:bg-slate-100'
-                          }`}
+                              ? 'border-[color:var(--sa-accent)] bg-[color:var(--sa-accent)] text-white'
+                              : 'border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] text-[color:var(--sa-text-2)] hover:text-[color:var(--sa-text)]'
+                          )}
                         >
                           {type}
                         </button>
@@ -929,28 +989,29 @@ export default function TuckshopManagement() {
 
                     {buyerType === 'civilian' ? (
                       <div className="space-y-1.5">
-                        <Label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Buyer Name</Label>
+                        <Label className={fieldLabel}>Buyer name</Label>
                         <Input
-                          placeholder="e.g. Guest Customer / Civilian"
+                          placeholder="e.g. Guest customer"
                           value={buyerName}
                           onChange={(e) => setBuyerName(e.target.value)}
+                          className="h-9 text-sm"
                         />
                       </div>
                     ) : (
                       <div className="space-y-1.5">
-                        <Label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Search Profile</Label>
+                        <Label className={fieldLabel}>Search profile</Label>
                         <div className="relative">
-                          <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
+                          <Search className={inputIcon} strokeWidth={1.5} />
                           <Input
                             placeholder={`Search ${buyerType}...`}
                             value={profileSearch}
                             onChange={(e) => setProfileSearch(e.target.value)}
-                            className="pl-8 text-xs h-8"
+                            className="h-9 pl-9 text-sm"
                           />
                         </div>
 
                         {profileSearch.trim().length > 0 && (
-                          <div className="max-h-36 overflow-y-auto border rounded-lg bg-white dark:bg-slate-950 mt-1 divide-y divide-slate-100 text-xs">
+                          <div className="mt-1 max-h-36 divide-y divide-[color:var(--sa-hairline)] overflow-y-auto rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] text-xs">
                             {filteredProfiles
                               .filter(p => p.role === (buyerType === 'student' ? 'student' : 'teacher'))
                               .map(p => (
@@ -961,23 +1022,23 @@ export default function TuckshopManagement() {
                                     setBuyerName(p.full_name);
                                     setProfileSearch('');
                                   }}
-                                  className="w-full text-left p-2 hover:bg-slate-50 dark:hover:bg-slate-900 transition-colors flex justify-between items-center"
+                                  className="flex w-full items-center justify-between gap-2 px-2.5 py-2 text-left sa-ease hover:bg-[color:var(--sa-raised)]"
                                 >
-                                  <span className="font-semibold">{p.full_name}</span>
-                                  <span className="text-[9px] text-slate-400 font-mono">{p.email || 'No email'}</span>
+                                  <span className="font-medium text-[color:var(--sa-text)]">{p.full_name}</span>
+                                  <span className="font-mono text-xs text-[color:var(--sa-text-3)]">{p.email || 'No email'}</span>
                                 </button>
                               ))}
                           </div>
                         )}
 
                         {buyerId && (
-                          <div className="flex justify-between items-center bg-blue-50 dark:bg-blue-900/20 p-2.5 rounded-lg text-xs mt-2 border border-blue-100 dark:border-blue-900/40">
-                            <div>
-                              <p className="font-bold text-blue-900 dark:text-blue-300">{buyerName}</p>
-                              <p className="text-[10px] text-blue-600 capitalize">{selectedProfileDetails?.role}</p>
+                          <div className="mt-2 flex items-center justify-between gap-2 rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] p-2.5 text-xs">
+                            <div className="min-w-0">
+                              <p className="truncate font-medium text-[color:var(--sa-text)]">{buyerName}</p>
+                              <p className="text-xs capitalize text-[color:var(--sa-text-3)]">{selectedProfileDetails?.role}</p>
                             </div>
-                            <Button size="icon" variant="ghost" className="h-6 w-6 hover:bg-red-50 text-slate-400 hover:text-red-600" onClick={() => { setBuyerId(''); setBuyerName(''); }}>
-                              <X className="h-3.5 w-3.5" />
+                            <Button size="icon" variant="ghost" className="h-6 w-6 text-[color:var(--sa-text-3)] shadow-none hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-negative)] sa-ease" onClick={() => { setBuyerId(''); setBuyerName(''); }}>
+                              <X className="h-3.5 w-3.5" strokeWidth={1.5} />
                             </Button>
                           </div>
                         )}
@@ -986,59 +1047,59 @@ export default function TuckshopManagement() {
                   </div>
 
                   {/* Cart Item rows */}
-                  <div className="space-y-2.5 max-h-60 overflow-y-auto pr-1">
+                  <div className="max-h-60 space-y-2 overflow-y-auto pr-1">
                     {cart.map(item => (
-                      <div key={item.product_id} className="flex justify-between items-center bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-2 rounded-xl text-xs hover:border-slate-300 transition-all">
-                        <div className="flex-1 min-w-0 pr-2">
-                          <p className="font-black text-slate-800 dark:text-slate-200 truncate">{item.name}</p>
-                          <p className="text-[10px] text-slate-400 font-medium">ZMW {item.unit_price.toFixed(2)} each</p>
+                      <div key={item.product_id} className="flex items-center justify-between gap-2 rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] p-2 text-xs">
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-medium text-[color:var(--sa-text)]">{item.name}</p>
+                          <p className="text-xs tabular-nums text-[color:var(--sa-text-3)]">ZMW {item.unit_price.toFixed(2)} each</p>
                         </div>
                         
-                        <div className="flex items-center gap-1.5 shrink-0">
+                        <div className="flex shrink-0 items-center gap-1.5">
                           <button
                             onClick={() => handleUpdateQuantity(item.product_id, -1)}
-                            className="w-6 h-6 rounded-md border flex items-center justify-center font-bold text-slate-500 hover:bg-slate-100"
+                            className="flex h-6 w-6 items-center justify-center rounded-md border border-[color:var(--sa-hairline)] text-[color:var(--sa-text-2)] sa-ease hover:bg-[color:var(--sa-raised)]"
                           >
                             -
                           </button>
-                          <span className="w-6 text-center font-bold text-slate-800 dark:text-slate-100">{item.quantity}</span>
+                          <span className="w-6 text-center font-medium tabular-nums text-[color:var(--sa-text)]">{item.quantity}</span>
                           <button
                             onClick={() => handleUpdateQuantity(item.product_id, 1)}
-                            className="w-6 h-6 rounded-md border flex items-center justify-center font-bold text-slate-500 hover:bg-slate-100"
+                            className="flex h-6 w-6 items-center justify-center rounded-md border border-[color:var(--sa-hairline)] text-[color:var(--sa-text-2)] sa-ease hover:bg-[color:var(--sa-raised)]"
                           >
                             +
                           </button>
                           <button
                             onClick={() => handleRemoveFromCart(item.product_id)}
-                            className="w-6 h-6 text-red-500 hover:text-red-700 ml-1.5"
+                            className="ml-1.5 h-6 w-6 text-[color:var(--sa-text-3)] sa-ease hover:text-[color:var(--sa-negative)]"
                           >
-                            <Trash2 className="h-3.5 w-3.5 mx-auto" />
+                            <Trash2 className="mx-auto h-3.5 w-3.5" strokeWidth={1.5} />
                           </button>
                         </div>
                       </div>
                     ))}
 
                     {cart.length === 0 && (
-                      <div className="flex flex-col items-center justify-center p-8 border border-dashed rounded-xl text-slate-400 gap-2">
-                        <ShoppingCart className="h-6 w-6 stroke-[1.5]" />
-                        <span className="text-xs">Your sales cart is empty.</span>
+                      <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-[color:var(--sa-hairline)] p-8 text-[color:var(--sa-text-3)]">
+                        <ShoppingCart className="h-4 w-4" strokeWidth={1.5} />
+                        <span className="text-xs">Your sales cart is empty</span>
                       </div>
                     )}
                   </div>
 
                   {/* Payment method selection */}
                   {cart.length > 0 && (
-                    <div className="space-y-1.5 border-t pt-4">
-                      <Label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Payment Mode</Label>
+                    <div className="space-y-1.5 border-t border-[color:var(--sa-hairline)] pt-4">
+                      <Label className={fieldLabel}>Payment mode</Label>
                       <Select value={paymentMethod} onValueChange={(v: any) => setPaymentMethod(v)}>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select Payment Type" />
+                        <SelectTrigger className="h-9">
+                          <SelectValue placeholder="Select payment type" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="Cash">💵 Cash</SelectItem>
-                          <SelectItem value="Mobile Money">📱 Mobile Money</SelectItem>
-                          <SelectItem value="School Wallet">💳 School Wallet</SelectItem>
-                          <SelectItem value="Other">🔄 Other Mode</SelectItem>
+                          <SelectItem value="Cash">Cash</SelectItem>
+                          <SelectItem value="Mobile Money">Mobile money</SelectItem>
+                          <SelectItem value="School Wallet">School wallet</SelectItem>
+                          <SelectItem value="Other">Other</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
@@ -1046,19 +1107,19 @@ export default function TuckshopManagement() {
 
                   {/* Total calculation & checkout button */}
                   {cart.length > 0 && (
-                    <div className="space-y-4 border-t pt-4">
-                      <div className="flex justify-between items-center font-black">
-                        <span className="text-xs text-slate-500 dark:text-slate-400">GRAND TOTAL</span>
-                        <span className="text-lg text-blue-600 dark:text-blue-400">ZMW {totalCartCost.toFixed(2)}</span>
+                    <div className="space-y-4 border-t border-[color:var(--sa-hairline)] pt-4">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-sm text-[color:var(--sa-text-2)]">Grand total</span>
+                        <span className="text-base font-medium tabular-nums text-[color:var(--sa-accent-text)]">ZMW {totalCartCost.toFixed(2)}</span>
                       </div>
 
                       <Button
-                        className="w-full bg-blue-600 hover:bg-blue-700 font-bold tracking-wide"
+                        className={cn(primaryBtn, "w-full")}
                         onClick={handleCheckout}
                         disabled={isActionLoading}
                       >
-                        {isActionLoading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <CreditCard className="h-4 w-4 mr-2" />}
-                        COMPLETE REGISTRATION
+                        {isActionLoading ? <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} /> : <CreditCard className="h-4 w-4" strokeWidth={1.5} />}
+                        Complete sale
                       </Button>
                     </div>
                   )}
@@ -1071,13 +1132,13 @@ export default function TuckshopManagement() {
         {/* ---------------------------------------------------- */}
         {/* INVENTORY MANAGEMENT TAB */}
         {/* ---------------------------------------------------- */}
-        <TabsContent value="inventory" className="mt-4 space-y-4">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-            <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
+        <TabsContent value="inventory" className="mt-0 space-y-4">
+          <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
+            <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
               <div className="relative w-full sm:w-[250px]">
-                <Search className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
+                <Search className={inputIcon} strokeWidth={1.5} />
                 <Input
-                  placeholder="Search products/SKU..."
+                  placeholder="Search products or SKU"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="pl-9"
@@ -1095,24 +1156,24 @@ export default function TuckshopManagement() {
               </Select>
             </div>
 
-            <Button onClick={handleOpenAddProduct} className="bg-blue-600 hover:bg-blue-700 w-full sm:w-auto">
-              <Plus className="h-4 w-4 mr-2" />
-              Add Product
+            <Button onClick={handleOpenAddProduct} className={cn(primaryBtn, "w-full sm:w-auto")}>
+              <Plus className="h-4 w-4" strokeWidth={1.5} />
+              Add product
             </Button>
           </div>
 
-          <Card className="border-slate-100 dark:border-slate-800 shadow-sm overflow-hidden">
+          <Card className={cn(quietCard, "overflow-hidden")}>
             <Table>
               <TableHeader>
-                <TableRow>
-                  <TableHead className="font-bold">Product Name</TableHead>
-                  <TableHead className="font-bold">SKU</TableHead>
-                  <TableHead className="font-bold">Category</TableHead>
-                  <TableHead className="font-bold text-right">Cost Price</TableHead>
-                  <TableHead className="font-bold text-right">Selling Price</TableHead>
-                  <TableHead className="font-bold text-center">Stock</TableHead>
-                  <TableHead className="font-bold text-center">Status</TableHead>
-                  <TableHead className="font-bold text-center">Actions</TableHead>
+                <TableRow className="border-[color:var(--sa-hairline)] hover:bg-transparent">
+                  <TableHead className={th}>Product name</TableHead>
+                  <TableHead className={th}>SKU</TableHead>
+                  <TableHead className={th}>Category</TableHead>
+                  <TableHead className={cn(th, "text-right")}>Cost price</TableHead>
+                  <TableHead className={cn(th, "text-right")}>Selling price</TableHead>
+                  <TableHead className={cn(th, "text-right")}>Stock</TableHead>
+                  <TableHead className={th}>Status</TableHead>
+                  <TableHead className={cn(th, "text-right")}>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -1120,34 +1181,43 @@ export default function TuckshopManagement() {
                   const isLow = product.stock_quantity <= product.reorder_level;
                   const isOOS = product.stock_quantity <= 0;
                   return (
-                    <TableRow key={product.id}>
-                      <TableCell className="font-black text-slate-800 dark:text-slate-200">
+                    <TableRow key={product.id} className="border-[color:var(--sa-hairline)] sa-ease hover:bg-[color:var(--sa-raised)]">
+                      <TableCell className={cn(td, "font-medium text-[color:var(--sa-text)]")}>
                         {product.name}
-                        {product.description && <p className="text-[10px] text-slate-400 font-normal mt-0.5 line-clamp-1">{product.description}</p>}
+                        {product.description && <p className="mt-0.5 line-clamp-1 text-xs font-normal text-[color:var(--sa-text-3)]">{product.description}</p>}
                       </TableCell>
-                      <TableCell className="font-mono text-xs text-slate-500">{product.sku || '-'}</TableCell>
-                      <TableCell>
-                        <Badge variant="secondary" className="text-[10px] font-semibold">{product.category || 'General'}</Badge>
+                      <TableCell className={cn(td, "font-mono text-xs text-[color:var(--sa-text-3)]")}>{product.sku || '-'}</TableCell>
+                      <TableCell className={td}>
+                        <span className={quietChip}>{product.category || 'General'}</span>
                       </TableCell>
-                      <TableCell className="text-right font-medium">ZMW {product.cost_price.toFixed(2)}</TableCell>
-                      <TableCell className="text-right font-extrabold text-blue-600">ZMW {product.selling_price.toFixed(2)}</TableCell>
-                      <TableCell className="text-center font-bold">{product.stock_quantity}</TableCell>
-                      <TableCell className="text-center">
+                      <TableCell className={cn(td, "text-right tabular-nums text-[color:var(--sa-text-2)]")}>ZMW {product.cost_price.toFixed(2)}</TableCell>
+                      <TableCell className={cn(td, "text-right font-medium tabular-nums text-[color:var(--sa-text)]")}>ZMW {product.selling_price.toFixed(2)}</TableCell>
+                      <TableCell className={cn(td, "text-right tabular-nums text-[color:var(--sa-text)]")}>{product.stock_quantity}</TableCell>
+                      <TableCell className={td}>
                         {isOOS ? (
-                          <Badge variant="destructive">Out Of Stock</Badge>
+                          <span className={statusText}>
+                            <span className="h-1.5 w-1.5 rounded-full bg-[color:var(--sa-negative)]" />
+                            Out of stock
+                          </span>
                         ) : isLow ? (
-                          <Badge variant="outline" className="border-amber-300 text-amber-700 bg-amber-50">Low Stock</Badge>
+                          <span className={statusText}>
+                            <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                            Low stock
+                          </span>
                         ) : (
-                          <Badge variant="outline" className="border-emerald-300 text-emerald-700 bg-emerald-50">In Stock</Badge>
+                          <span className={statusText}>
+                            <span className="h-1.5 w-1.5 rounded-full bg-[color:var(--sa-positive)]" />
+                            In stock
+                          </span>
                         )}
                       </TableCell>
-                      <TableCell className="text-center">
-                        <div className="flex items-center justify-center gap-1.5">
-                          <Button size="icon" variant="ghost" className="h-8 w-8 hover:bg-slate-100 text-slate-500 hover:text-slate-800" onClick={() => handleOpenEditProduct(product)}>
-                            <Edit className="h-3.5 w-3.5" />
+                      <TableCell className={cn(td, "text-right")}>
+                        <div className="flex items-center justify-end gap-1">
+                          <Button size="icon" variant="ghost" className="h-8 w-8 text-[color:var(--sa-text-3)] shadow-none hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-text)] sa-ease" onClick={() => handleOpenEditProduct(product)}>
+                            <Edit className="h-4 w-4" strokeWidth={1.5} />
                           </Button>
-                          <Button size="icon" variant="ghost" className="h-8 w-8 hover:bg-red-50 text-slate-400 hover:text-red-600" onClick={() => handleDeleteProduct(product.id, product.name)}>
-                            <Trash2 className="h-3.5 w-3.5" />
+                          <Button size="icon" variant="ghost" className="h-8 w-8 text-[color:var(--sa-text-3)] shadow-none hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-negative)] sa-ease" onClick={() => handleDeleteProduct(product.id, product.name)}>
+                            <Trash2 className="h-4 w-4" strokeWidth={1.5} />
                           </Button>
                         </div>
                       </TableCell>
@@ -1157,7 +1227,7 @@ export default function TuckshopManagement() {
 
                 {filteredProducts.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={8} className="p-8 text-center text-slate-400 italic">No products found matching active filters.</TableCell>
+                    <TableCell colSpan={8} className="py-8 text-center text-sm text-[color:var(--sa-text-3)]">No products found matching active filters</TableCell>
                   </TableRow>
                 )}
               </TableBody>
@@ -1168,51 +1238,51 @@ export default function TuckshopManagement() {
         {/* ---------------------------------------------------- */}
         {/* STAFF ASSIGNMENTS TAB */}
         {/* ---------------------------------------------------- */}
-        <TabsContent value="staff" className="mt-4 space-y-4">
-          <div className="flex justify-between items-center">
-            <h3 className="text-sm font-black text-slate-700 dark:text-slate-300 uppercase tracking-wider">Tuckshop Staff Assignments</h3>
-            <Button onClick={() => setIsStaffModalOpen(true)} className="bg-blue-600 hover:bg-blue-700">
-              <UserPlus className="h-4 w-4 mr-2" />
-              Assign Cashier
+        <TabsContent value="staff" className="mt-0 space-y-4">
+          <div className="flex items-center justify-between gap-4">
+            <h3 className="text-sm font-medium text-[color:var(--sa-text-2)]">Tuckshop staff assignments</h3>
+            <Button onClick={() => setIsStaffModalOpen(true)} className={primaryBtn}>
+              <UserPlus className="h-4 w-4" strokeWidth={1.5} />
+              Assign cashier
             </Button>
           </div>
 
-          <Card className="border-slate-100 dark:border-slate-800 shadow-sm overflow-hidden">
+          <Card className={cn(quietCard, "overflow-hidden")}>
             <Table>
               <TableHeader>
-                <TableRow>
-                  <TableHead className="font-bold">Operator Name</TableHead>
-                  <TableHead className="font-bold">Base Role</TableHead>
-                  <TableHead className="font-bold">Tuckshop Role</TableHead>
-                  <TableHead className="font-bold text-center">Status</TableHead>
-                  <TableHead className="font-bold text-center">Actions</TableHead>
+                <TableRow className="border-[color:var(--sa-hairline)] hover:bg-transparent">
+                  <TableHead className={th}>Operator name</TableHead>
+                  <TableHead className={th}>Base role</TableHead>
+                  <TableHead className={th}>Tuckshop role</TableHead>
+                  <TableHead className={th}>Status</TableHead>
+                  <TableHead className={cn(th, "text-right")}>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {staff.map(member => (
-                  <TableRow key={member.id}>
-                    <TableCell className="font-bold text-slate-800 dark:text-slate-200">
+                  <TableRow key={member.id} className="border-[color:var(--sa-hairline)] sa-ease hover:bg-[color:var(--sa-raised)]">
+                    <TableCell className={cn(td, "font-medium text-[color:var(--sa-text)]")}>
                       {member.profile?.full_name}
-                      {member.profile?.email && <p className="text-[10px] text-slate-400 font-mono font-normal mt-0.5">{member.profile.email}</p>}
+                      {member.profile?.email && <p className="mt-0.5 font-mono text-xs font-normal text-[color:var(--sa-text-3)]">{member.profile.email}</p>}
                     </TableCell>
-                    <TableCell className="capitalize text-xs text-slate-500">{member.profile?.role}</TableCell>
-                    <TableCell>
-                      <Badge variant="outline" className="border-indigo-300 text-indigo-700 bg-indigo-50 font-bold text-[10px]">
-                        {member.role}
-                      </Badge>
+                    <TableCell className={cn(td, "text-xs capitalize text-[color:var(--sa-text-3)]")}>{member.profile?.role}</TableCell>
+                    <TableCell className={td}>
+                      <span className={quietChip}>{member.role}</span>
                     </TableCell>
-                    <TableCell className="text-center">
-                      <button onClick={() => handleUpdateStaffStatus(member.id, member.status)}>
-                        {member.status === 'Active' ? (
-                          <Badge className="bg-green-600 hover:bg-green-700 cursor-pointer">Active</Badge>
-                        ) : (
-                          <Badge className="bg-slate-400 hover:bg-slate-500 cursor-pointer">Inactive</Badge>
-                        )}
+                    <TableCell className={td}>
+                      <button onClick={() => handleUpdateStaffStatus(member.id, member.status)} className="sa-ease">
+                        <span className={statusText}>
+                          <span className={cn(
+                            "h-1.5 w-1.5 rounded-full",
+                            member.status === 'Active' ? "bg-[color:var(--sa-positive)]" : "bg-[color:var(--sa-text-3)]"
+                          )} />
+                          {member.status}
+                        </span>
                       </button>
                     </TableCell>
-                    <TableCell className="text-center">
-                      <Button size="icon" variant="ghost" className="h-8 w-8 hover:bg-red-50 text-slate-400 hover:text-red-600" onClick={() => handleDeleteStaff(member.id)}>
-                        <Trash2 className="h-3.5 w-3.5 animate-none" />
+                    <TableCell className={cn(td, "text-right")}>
+                      <Button size="icon" variant="ghost" className="h-8 w-8 text-[color:var(--sa-text-3)] shadow-none hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-negative)] sa-ease" onClick={() => handleDeleteStaff(member.id)}>
+                        <Trash2 className="h-4 w-4" strokeWidth={1.5} />
                       </Button>
                     </TableCell>
                   </TableRow>
@@ -1220,7 +1290,7 @@ export default function TuckshopManagement() {
 
                 {staff.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={5} className="p-8 text-center text-slate-400 italic">No operators or staff assignments configured. Admins hold access by default.</TableCell>
+                    <TableCell colSpan={5} className="py-8 text-center text-sm text-[color:var(--sa-text-3)]">No operators or staff assignments configured. Admins hold access by default.</TableCell>
                   </TableRow>
                 )}
               </TableBody>
@@ -1231,17 +1301,17 @@ export default function TuckshopManagement() {
         {/* ---------------------------------------------------- */}
         {/* SALES LOG TAB */}
         {/* ---------------------------------------------------- */}
-        <TabsContent value="sales-log" className="mt-4">
-          <Card className="border-slate-100 dark:border-slate-800 shadow-sm overflow-hidden">
+        <TabsContent value="sales-log" className="mt-0">
+          <Card className={cn(quietCard, "overflow-hidden")}>
             <Table>
               <TableHeader>
-                <TableRow>
-                  <TableHead className="font-bold">Transaction Date</TableHead>
-                  <TableHead className="font-bold">Buyer Details</TableHead>
-                  <TableHead className="font-bold">Payment Method</TableHead>
-                  <TableHead className="font-bold">Cashier</TableHead>
-                  <TableHead className="font-bold">Items Purchased</TableHead>
-                  <TableHead className="font-bold text-right">Total Amount</TableHead>
+                <TableRow className="border-[color:var(--sa-hairline)] hover:bg-transparent">
+                  <TableHead className={th}>Transaction date</TableHead>
+                  <TableHead className={th}>Buyer details</TableHead>
+                  <TableHead className={th}>Payment method</TableHead>
+                  <TableHead className={th}>Cashier</TableHead>
+                  <TableHead className={th}>Items purchased</TableHead>
+                  <TableHead className={cn(th, "text-right")}>Total amount</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -1258,24 +1328,24 @@ export default function TuckshopManagement() {
                   }
 
                   return (
-                    <TableRow key={sale.id}>
-                      <TableCell className="text-xs text-slate-500 font-mono">{dateStr}</TableCell>
-                      <TableCell className="font-bold text-slate-800 dark:text-slate-100">{buyerDetailsStr}</TableCell>
-                      <TableCell>
-                        <Badge variant="outline" className="text-[10px] font-semibold border-slate-300">{sale.payment_method}</Badge>
+                    <TableRow key={sale.id} className="border-[color:var(--sa-hairline)] sa-ease hover:bg-[color:var(--sa-raised)]">
+                      <TableCell className={cn(td, "font-mono text-xs tabular-nums text-[color:var(--sa-text-3)]")}>{dateStr}</TableCell>
+                      <TableCell className={cn(td, "font-medium text-[color:var(--sa-text)]")}>{buyerDetailsStr}</TableCell>
+                      <TableCell className={td}>
+                        <span className={quietChip}>{sale.payment_method}</span>
                       </TableCell>
-                      <TableCell className="text-xs text-slate-600">{cashier}</TableCell>
-                      <TableCell className="text-xs text-slate-500 max-w-[200px] truncate">
+                      <TableCell className={cn(td, "text-xs text-[color:var(--sa-text-2)]")}>{cashier}</TableCell>
+                      <TableCell className={cn(td, "max-w-[200px] truncate text-xs text-[color:var(--sa-text-3)]")}>
                         {sale.items?.map((item: any) => `${item.product?.name || 'Item'} (x${item.quantity})`).join(', ') || '-'}
                       </TableCell>
-                      <TableCell className="text-right font-black text-blue-600 text-sm">ZMW {Number(sale.total_amount).toFixed(2)}</TableCell>
+                      <TableCell className={cn(td, "text-right font-medium tabular-nums text-[color:var(--sa-text)]")}>ZMW {Number(sale.total_amount).toFixed(2)}</TableCell>
                     </TableRow>
                   );
                 })}
 
                 {sales.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={6} className="p-8 text-center text-slate-400 italic">No sales transactions logged in history.</TableCell>
+                    <TableCell colSpan={6} className="py-8 text-center text-sm text-[color:var(--sa-text-3)]">No sales transactions logged in history</TableCell>
                   </TableRow>
                 )}
               </TableBody>
@@ -1288,26 +1358,26 @@ export default function TuckshopManagement() {
       {/* PRODUCT DIALOG MODAL */}
       {/* ---------------------------------------------------- */}
       <Dialog open={isProductModalOpen} onOpenChange={setIsProductModalOpen}>
-        <DialogContent className="sm:max-w-[450px]">
+        <DialogContent className={cn("sm:max-w-[450px]", quietDialog)}>
           <form onSubmit={handleSaveProduct}>
             <DialogHeader>
-              <DialogTitle className="font-black tracking-tight">{editingProduct ? 'Edit Product' : 'Add New Product'}</DialogTitle>
-              <DialogDescription className="text-xs">Fill in product specs, vendor metrics, and stock thresholds.</DialogDescription>
+              <DialogTitle className="text-lg font-medium text-[color:var(--sa-text)]">{editingProduct ? 'Edit product' : 'Add new product'}</DialogTitle>
+              <DialogDescription className="text-sm text-[color:var(--sa-text-2)]">Fill in product specs, vendor metrics and stock thresholds.</DialogDescription>
             </DialogHeader>
-            <div className="grid gap-4 py-4 text-xs">
+            <div className="grid gap-4 py-4">
               <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="prod_name" className="text-right font-bold uppercase tracking-wider text-slate-400">Name *</Label>
+                <Label htmlFor="prod_name" className={cn(fieldLabel, "text-right")}>Name {requiredStar}</Label>
                 <Input
                   id="prod_name"
                   className="col-span-3"
                   value={productForm.name}
                   onChange={(e) => setProductForm({ ...productForm, name: e.target.value })}
-                  placeholder="e.g. Exercise Book"
+                  placeholder="e.g. Exercise book"
                   required
                 />
               </div>
               <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="prod_sku" className="text-right font-bold uppercase tracking-wider text-slate-400">SKU / Code</Label>
+                <Label htmlFor="prod_sku" className={cn(fieldLabel, "text-right")}>SKU / code</Label>
                 <Input
                   id="prod_sku"
                   className="col-span-3 font-mono"
@@ -1317,25 +1387,25 @@ export default function TuckshopManagement() {
                 />
               </div>
               <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="prod_category" className="text-right font-bold uppercase tracking-wider text-slate-400">Category</Label>
+                <Label htmlFor="prod_category" className={cn(fieldLabel, "text-right")}>Category</Label>
                 <Select
                   value={productForm.category}
                   onValueChange={(val) => setProductForm({ ...productForm, category: val })}
                 >
                   <SelectTrigger className="col-span-3">
-                    <SelectValue placeholder="Select Category" />
+                    <SelectValue placeholder="Select category" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="Snacks">🍎 Snacks & Drinks</SelectItem>
-                    <SelectItem value="Stationery">✏️ Stationery & Books</SelectItem>
-                    <SelectItem value="Uniforms">👕 Uniforms & Badges</SelectItem>
-                    <SelectItem value="Toiletries">🧼 Toiletries</SelectItem>
-                    <SelectItem value="General">📦 General Items</SelectItem>
+                    <SelectItem value="Snacks">Snacks and drinks</SelectItem>
+                    <SelectItem value="Stationery">Stationery and books</SelectItem>
+                    <SelectItem value="Uniforms">Uniforms and badges</SelectItem>
+                    <SelectItem value="Toiletries">Toiletries</SelectItem>
+                    <SelectItem value="General">General items</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="prod_desc" className="text-right font-bold uppercase tracking-wider text-slate-400">Description</Label>
+                <Label htmlFor="prod_desc" className={cn(fieldLabel, "text-right")}>Description</Label>
                 <Input
                   id="prod_desc"
                   className="col-span-3"
@@ -1345,7 +1415,7 @@ export default function TuckshopManagement() {
                 />
               </div>
               <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="prod_cost" className="text-right font-bold uppercase tracking-wider text-slate-400">Cost Price *</Label>
+                <Label htmlFor="prod_cost" className={cn(fieldLabel, "text-right")}>Cost price {requiredStar}</Label>
                 <Input
                   id="prod_cost"
                   type="number"
@@ -1358,12 +1428,12 @@ export default function TuckshopManagement() {
                 />
               </div>
               <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="prod_selling" className="text-right font-bold uppercase tracking-wider text-slate-400">Selling Price *</Label>
+                <Label htmlFor="prod_selling" className={cn(fieldLabel, "text-right")}>Selling price {requiredStar}</Label>
                 <Input
                   id="prod_selling"
                   type="number"
                   step="0.01"
-                  className="col-span-3 font-extrabold text-blue-600"
+                  className="col-span-3"
                   value={productForm.selling_price}
                   onChange={(e) => setProductForm({ ...productForm, selling_price: e.target.value })}
                   placeholder="Store retail price in ZMW"
@@ -1371,7 +1441,7 @@ export default function TuckshopManagement() {
                 />
               </div>
               <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="prod_stock" className="text-right font-bold uppercase tracking-wider text-slate-400">Stock Qty *</Label>
+                <Label htmlFor="prod_stock" className={cn(fieldLabel, "text-right")}>Stock qty {requiredStar}</Label>
                 <Input
                   id="prod_stock"
                   type="number"
@@ -1383,7 +1453,7 @@ export default function TuckshopManagement() {
                 />
               </div>
               <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="prod_reorder" className="text-right font-bold uppercase tracking-wider text-slate-400">Reorder Alert</Label>
+                <Label htmlFor="prod_reorder" className={cn(fieldLabel, "text-right")}>Reorder alert</Label>
                 <Input
                   id="prod_reorder"
                   type="number"
@@ -1395,10 +1465,10 @@ export default function TuckshopManagement() {
               </div>
             </div>
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setIsProductModalOpen(false)}>Cancel</Button>
-              <Button type="submit" className="bg-blue-600 hover:bg-blue-700" disabled={isActionLoading}>
-                {isActionLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Save Product
+              <Button type="button" variant="outline" className={outlineBtn} onClick={() => setIsProductModalOpen(false)}>Cancel</Button>
+              <Button type="submit" className={primaryBtn} disabled={isActionLoading}>
+                {isActionLoading && <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />}
+                Save product
               </Button>
             </DialogFooter>
           </form>
@@ -1409,27 +1479,27 @@ export default function TuckshopManagement() {
       {/* STAFF DIALOG MODAL */}
       {/* ---------------------------------------------------- */}
       <Dialog open={isStaffModalOpen} onOpenChange={setIsStaffModalOpen}>
-        <DialogContent className="sm:max-w-[400px]">
+        <DialogContent className={cn("sm:max-w-[400px]", quietDialog)}>
           <form onSubmit={handleAssignStaff}>
             <DialogHeader>
-              <DialogTitle className="font-black tracking-tight">Assign Tuckshop Cashier</DialogTitle>
-              <DialogDescription className="text-xs">Grant a teacher or student permissions to login and log store sales.</DialogDescription>
+              <DialogTitle className="text-lg font-medium text-[color:var(--sa-text)]">Assign tuckshop cashier</DialogTitle>
+              <DialogDescription className="text-sm text-[color:var(--sa-text-2)]">Grant a teacher or student permissions to log in and record store sales.</DialogDescription>
             </DialogHeader>
-            <div className="grid gap-4 py-4 text-xs">
+            <div className="grid gap-4 py-4">
               <div className="space-y-1.5">
-                <Label htmlFor="staff_profile" className="font-bold uppercase tracking-wider text-slate-400">Search Profile</Label>
+                <Label htmlFor="staff_profile" className={fieldLabel}>Search profile</Label>
                 <div className="relative">
-                  <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
+                  <Search className={inputIcon} strokeWidth={1.5} />
                   <Input
-                    placeholder="Search name or email..."
+                    placeholder="Search name or email"
                     value={profileSearch}
                     onChange={(e) => setProfileSearch(e.target.value)}
-                    className="pl-8 text-xs"
+                    className="h-9 pl-9 text-sm"
                   />
                 </div>
 
                 {profileSearch.trim().length > 0 && (
-                  <div className="max-h-36 overflow-y-auto border rounded-lg bg-white dark:bg-slate-950 mt-1 divide-y divide-slate-100">
+                  <div className="mt-1 max-h-36 divide-y divide-[color:var(--sa-hairline)] overflow-y-auto rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)]">
                     {profiles
                       .filter(p => p.full_name.toLowerCase().includes(profileSearch.toLowerCase()) || (p.email && p.email.toLowerCase().includes(profileSearch.toLowerCase())))
                       .map(p => (
@@ -1440,10 +1510,10 @@ export default function TuckshopManagement() {
                             setStaffForm({ ...staffForm, user_id: p.id });
                             setProfileSearch(p.full_name);
                           }}
-                          className="w-full text-left p-2 hover:bg-slate-50 dark:hover:bg-slate-900 transition-colors flex justify-between items-center text-xs"
+                          className="flex w-full items-center justify-between gap-2 px-2.5 py-2 text-left text-xs sa-ease hover:bg-[color:var(--sa-raised)]"
                         >
-                          <span className="font-semibold">{p.full_name}</span>
-                          <span className="text-[10px] text-slate-400 capitalize">{p.role}</span>
+                          <span className="font-medium text-[color:var(--sa-text)]">{p.full_name}</span>
+                          <span className="text-xs capitalize text-[color:var(--sa-text-3)]">{p.role}</span>
                         </button>
                       ))}
                   </div>
@@ -1451,43 +1521,43 @@ export default function TuckshopManagement() {
               </div>
 
               <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="staff_role" className="text-right font-bold uppercase tracking-wider text-slate-400">Role</Label>
+                <Label htmlFor="staff_role" className={cn(fieldLabel, "text-right")}>Role</Label>
                 <Select
                   value={staffForm.role}
                   onValueChange={(val: any) => setStaffForm({ ...staffForm, role: val })}
                 >
                   <SelectTrigger className="col-span-3">
-                    <SelectValue placeholder="Select Role" />
+                    <SelectValue placeholder="Select role" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="Seller">Seller / Cashier</SelectItem>
-                    <SelectItem value="Manager">Manager / Auditor</SelectItem>
+                    <SelectItem value="Seller">Seller / cashier</SelectItem>
+                    <SelectItem value="Manager">Manager / auditor</SelectItem>
                     <SelectItem value="Assistant">Assistant</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
 
               <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="staff_status" className="text-right font-bold uppercase tracking-wider text-slate-400">Status</Label>
+                <Label htmlFor="staff_status" className={cn(fieldLabel, "text-right")}>Status</Label>
                 <Select
                   value={staffForm.status}
                   onValueChange={(val: any) => setStaffForm({ ...staffForm, status: val })}
                 >
                   <SelectTrigger className="col-span-3">
-                    <SelectValue placeholder="Select Status" />
+                    <SelectValue placeholder="Select status" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="Active">🟢 Active</SelectItem>
-                    <SelectItem value="Inactive">🔴 Inactive</SelectItem>
+                    <SelectItem value="Active">Active</SelectItem>
+                    <SelectItem value="Inactive">Inactive</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
             </div>
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setIsStaffModalOpen(false)}>Cancel</Button>
-              <Button type="submit" className="bg-blue-600 hover:bg-blue-700" disabled={isActionLoading}>
-                {isActionLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Confirm Assignment
+              <Button type="button" variant="outline" className={outlineBtn} onClick={() => setIsStaffModalOpen(false)}>Cancel</Button>
+              <Button type="submit" className={primaryBtn} disabled={isActionLoading}>
+                {isActionLoading && <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />}
+                Confirm assignment
               </Button>
             </DialogFooter>
           </form>

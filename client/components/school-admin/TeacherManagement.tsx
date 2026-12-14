@@ -22,7 +22,6 @@ import { SubmitButton } from '@/components/ui/submit-button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
   DropdownMenu,
@@ -55,6 +54,18 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { syncFetch } from '@/lib/syncService';
 import { PaginationControls } from '@/components/ui/pagination-controls';
 import type { PaginatedResponse } from '@shared/api';
+import { cn } from '@/lib/utils';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
+
+const quietCard = "rounded-xl border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-none";
+const quietDialog = "border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-[0_8px_24px_rgba(0,0,0,0.08)]";
+const outlineBtn = "h-9 border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] text-sm font-medium shadow-none hover:bg-[color:var(--sa-raised)] sa-ease";
+const primaryBtn = "h-9 bg-[color:var(--sa-accent)] font-medium text-white shadow-none hover:bg-[color:var(--sa-accent)]/90 sa-ease";
+const fieldLabel = "text-sm font-normal text-[color:var(--sa-text-2)]";
+const tableHead = "h-10 px-4 text-xs font-medium text-[color:var(--sa-text-3)]";
+const tableCell = "px-4 py-3";
+const chip = "inline-flex items-center rounded-md border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] px-2 py-0.5 text-xs text-[color:var(--sa-text-2)]";
 
 interface Teacher {
   id: string;
@@ -97,6 +108,7 @@ export default function TeacherManagement({ initialViewId, onClearViewId }: { in
   const [isBulkDeleteConfirmOpen, setIsBulkDeleteConfirmOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isFormSubmitting, setIsFormSubmitting] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
   
   const [isBulkCompleteOpen, setIsBulkCompleteOpen] = useState(false);
   const [bulkFields, setBulkFields] = useState({
@@ -520,46 +532,99 @@ export default function TeacherManagement({ initialViewId, onClearViewId }: { in
     );
   }
 
+  const handleExportPDF = async () => {
+    setIsExporting(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) return;
+
+      const result = await syncFetch('/api/school/teachers?page=1&limit=100000', {
+        headers: { 'Authorization': `Bearer ${session.access_token}` },
+        cacheKey: 'school-teachers-export-all'
+      });
+
+      const allTeachers: Teacher[] = result?.data || (Array.isArray(result) ? result : []);
+      if (allTeachers.length === 0) {
+        toast({ title: "No data", description: "There are no teachers to export.", variant: "destructive" });
+        return;
+      }
+
+      const doc = new jsPDF();
+      doc.setFontSize(18);
+      doc.setTextColor(17, 24, 39);
+      doc.text('Teaching staff list', 14, 22);
+      doc.setFontSize(10);
+      doc.setTextColor(107, 116, 135);
+      doc.text(`Generated ${new Date().toLocaleDateString()} | Total teachers: ${allTeachers.length}`, 14, 29);
+
+      autoTable(doc, {
+        startY: 35,
+        head: [['Staff number', 'Full name', 'Email', 'Department', 'Subjects', 'Status', 'Join date']],
+        body: allTeachers.map((teacher) => [
+          teacher.staffNumber || 'N/A',
+          teacher.fullName || '',
+          teacher.email || '',
+          teacher.department || '',
+          (teacher.subjects || []).join(', ') || 'None',
+          teacher.status || '',
+          teacher.joinDate ? new Date(teacher.joinDate).toLocaleDateString() : ''
+        ]),
+        styles: { fontSize: 9, cellPadding: 2.5 },
+        headStyles: { fillColor: [29, 78, 216], fontSize: 10 },
+        alternateRowStyles: { fillColor: [249, 250, 251] }
+      });
+
+      const date = new Date().toISOString().split('T')[0];
+      doc.save(`Teaching_Staff_${date}.pdf`);
+      toast({ title: "Export successful", description: `Exported ${allTeachers.length} teachers to PDF.` });
+    } catch (error: any) {
+      toast({ title: "Export failed", description: error.message, variant: "destructive" });
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
+    <div className="space-y-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Teacher Management</h2>
-          <p className="text-slate-600 dark:text-slate-400">Manage teaching staff, assignments, and performance.</p>
+          <h2 className="sa-register-rule inline-block text-2xl font-medium text-[color:var(--sa-text)]">Teacher management</h2>
+          <p className="mt-2 text-sm text-[color:var(--sa-text-2)]">Manage teaching staff, assignments and performance.</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {selectedTeachers.length > 0 && (
             <>
-              <Button 
-                variant="outline" 
-                className="border-amber-300 text-amber-700 hover:bg-amber-50 dark:border-amber-700 dark:text-amber-300"
+              <Button
+                variant="outline"
+                className={outlineBtn}
                 onClick={() => setIsBulkCompleteOpen(true)}
               >
-                <ShieldCheck className="h-4 w-4 mr-2 text-amber-500" />
-                Bulk Complete ({selectedTeachers.length})
+                <ShieldCheck className="mr-2 h-4 w-4 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
+                Bulk complete ({selectedTeachers.length})
               </Button>
-              <Button 
-                variant="destructive" 
+              <Button
+                variant="outline"
                 onClick={() => setIsBulkDeleteConfirmOpen(true)}
                 disabled={isDeleting}
+                className="h-9 border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] text-sm font-medium text-[color:var(--sa-negative)] shadow-none hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-negative)] sa-ease"
               >
-                <Trash2 className="h-4 w-4 mr-2" />
+                <Trash2 className="mr-2 h-4 w-4" strokeWidth={1.5} />
                 Delete ({selectedTeachers.length})
               </Button>
             </>
           )}
-          <Button variant="outline">
-            <Download className="h-4 w-4 mr-2" />
-            Export List
+          <Button variant="outline" onClick={handleExportPDF} disabled={isExporting} className={outlineBtn}>
+            {isExporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" strokeWidth={1.5} /> : <Download className="mr-2 h-4 w-4" strokeWidth={1.5} />}
+            Export list
           </Button>
           <Dialog open={isImportOpen} onOpenChange={setIsImportOpen}>
             <DialogTrigger asChild>
-              <Button variant="outline">
-                <FileSpreadsheet className="mr-2 h-4 w-4" />
+              <Button variant="outline" className={outlineBtn}>
+                <FileSpreadsheet className="mr-2 h-4 w-4" strokeWidth={1.5} />
                 Import Excel
               </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[800px]">
+            <DialogContent className={cn(quietDialog, "sm:max-w-[800px]")}>
               <BulkTeacherImport onImportSuccess={() => {
                 setIsImportOpen(false);
                 fetchTeachers();
@@ -569,43 +634,43 @@ export default function TeacherManagement({ initialViewId, onClearViewId }: { in
 
           <Dialog open={isRegisterOpen} onOpenChange={setIsRegisterOpen}>
             <DialogTrigger asChild>
-              <Button onClick={resetForm}>
-                <UserPlus className="h-4 w-4 mr-2" />
-                Add Teacher
+              <Button onClick={resetForm} className={primaryBtn}>
+                <UserPlus className="mr-2 h-4 w-4" strokeWidth={1.5} />
+                Add teacher
               </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[500px]">
+            <DialogContent className={cn(quietDialog, "sm:max-w-[500px]")}>
               <DialogHeader>
-                <DialogTitle>Register New Teacher</DialogTitle>
-                <DialogDescription>
+                <DialogTitle className="text-lg font-medium text-[color:var(--sa-text)]">Register new teacher</DialogTitle>
+                <DialogDescription className="text-sm text-[color:var(--sa-text-2)]">
                   Create a new teacher account. They will receive login credentials via email.
                 </DialogDescription>
               </DialogHeader>
               <form onSubmit={handleRegister} className="space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="firstName">First Name</Label>
+                    <Label htmlFor="firstName" className={fieldLabel}>First name</Label>
                     <Input id="firstName" name="firstName" value={formData.firstName} onChange={handleInputChange} required />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="lastName">Last Name</Label>
+                    <Label htmlFor="lastName" className={fieldLabel}>Last name</Label>
                     <Input id="lastName" name="lastName" value={formData.lastName} onChange={handleInputChange} required />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="email">Email Address</Label>
+                    <Label htmlFor="email" className={fieldLabel}>Email address</Label>
                     <Input id="email" name="email" type="email" value={formData.email} onChange={handleInputChange} />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="username">Username</Label>
+                    <Label htmlFor="username" className={fieldLabel}>Username</Label>
                     <Input id="username" name="username" type="text" value={formData.username} onChange={handleInputChange} />
                   </div>
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="password">Temporary Password</Label>
+                  <Label htmlFor="password" className={fieldLabel}>Temporary password</Label>
                   <div className="relative">
                     <Input
                       id="password"
@@ -620,13 +685,13 @@ export default function TeacherManagement({ initialViewId, onClearViewId }: { in
                       type="button"
                       variant="ghost"
                       size="sm"
-                      className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+                      className="absolute right-0 top-0 h-full px-3 py-2 text-[color:var(--sa-text-3)] hover:bg-transparent hover:text-[color:var(--sa-text)] sa-ease"
                       onClick={() => setShowPassword(!showPassword)}
                     >
                       {showPassword ? (
-                        <EyeOff className="h-4 w-4 text-slate-500" />
+                        <EyeOff className="h-4 w-4" strokeWidth={1.5} />
                       ) : (
-                        <Eye className="h-4 w-4 text-slate-500" />
+                        <Eye className="h-4 w-4" strokeWidth={1.5} />
                       )}
                     </Button>
                   </div>
@@ -634,10 +699,10 @@ export default function TeacherManagement({ initialViewId, onClearViewId }: { in
 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="department">Department</Label>
+                    <Label htmlFor="department" className={fieldLabel}>Department</Label>
                     <Select onValueChange={(val) => handleSelectChange('department', val)} defaultValue={formData.department}>
                       <SelectTrigger>
-                        <SelectValue placeholder="Select Dept" />
+                        <SelectValue placeholder="Select department" />
                       </SelectTrigger>
                       <SelectContent>
                         {departments.map((d: any) => (
@@ -647,7 +712,7 @@ export default function TeacherManagement({ initialViewId, onClearViewId }: { in
                     </Select>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="status">Status</Label>
+                    <Label htmlFor="status" className={fieldLabel}>Status</Label>
                     <Select onValueChange={(val) => handleSelectChange('status', val)} defaultValue={formData.status}>
                       <SelectTrigger>
                         <SelectValue placeholder="Status" />
@@ -663,10 +728,10 @@ export default function TeacherManagement({ initialViewId, onClearViewId }: { in
 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="gender">Gender</Label>
+                    <Label htmlFor="gender" className={fieldLabel}>Gender</Label>
                     <Select onValueChange={(val) => handleSelectChange('gender', val)} defaultValue={formData.gender}>
                       <SelectTrigger>
-                        <SelectValue placeholder="Select Gender" />
+                        <SelectValue placeholder="Select gender" />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="Male">Male</SelectItem>
@@ -676,23 +741,23 @@ export default function TeacherManagement({ initialViewId, onClearViewId }: { in
                     </Select>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="joinDate">Join Date</Label>
+                    <Label htmlFor="joinDate" className={fieldLabel}>Join date</Label>
                     <Input id="joinDate" name="joinDate" type="date" value={formData.joinDate} onChange={handleInputChange} required />
                   </div>
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="subjects">Subjects</Label>
+                  <Label htmlFor="subjects" className={fieldLabel}>Subjects</Label>
                   <MultiSelect
                     options={availableSubjects}
                     selected={formData.subjects}
                     onChange={(selected) => setFormData(prev => ({ ...prev, subjects: selected }))}
-                    placeholder="Select subjects..."
+                    placeholder="Select subjects"
                   />
                 </div>
 
                 <DialogFooter>
-                  <SubmitButton loading={isFormSubmitting} loadingText="Registering...">Register Teacher</SubmitButton>
+                  <SubmitButton loading={isFormSubmitting} loadingText="Registering..." className={primaryBtn}>Register teacher</SubmitButton>
                 </DialogFooter>
               </form>
             </DialogContent>
@@ -700,25 +765,25 @@ export default function TeacherManagement({ initialViewId, onClearViewId }: { in
         </div>
       </div>
 
-      <Card>
-        <CardHeader>
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-              <CardTitle>Teaching Staff</CardTitle>
-              <CardDescription>Total teachers: {teachers.length}</CardDescription>
+      <Card className={quietCard}>
+        <CardHeader className="border-b border-[color:var(--sa-hairline)] pb-4">
+          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+            <div className="space-y-1">
+              <CardTitle className="text-base font-medium text-[color:var(--sa-text)]">Teaching staff</CardTitle>
+              <CardDescription className="text-sm text-[color:var(--sa-text-3)]">Total teachers: {totalTeachers}</CardDescription>
             </div>
             <div className="flex items-center gap-2">
               <div className="relative">
-                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-500" />
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
                 <Input
-                  placeholder="Search teachers..."
-                  className="pl-9 w-[200px] md:w-[300px]"
+                  placeholder="Search teachers"
+                  className="h-9 w-[200px] pl-9 md:w-[300px]"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
               </div>
-              <Button variant="outline" size="icon">
-                <Filter className="h-4 w-4" />
+              <Button variant="outline" size="icon" className="h-9 w-9 border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-none hover:bg-[color:var(--sa-raised)] sa-ease">
+                <Filter className="h-4 w-4 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
               </Button>
             </div>
           </div>
@@ -727,38 +792,39 @@ export default function TeacherManagement({ initialViewId, onClearViewId }: { in
               setActiveFilter(val as 'all' | 'incomplete');
               setCurrentPage(1);
             }} className="w-full">
-              <TabsList className="bg-slate-100 dark:bg-slate-800">
-                <TabsTrigger value="all" className="gap-2">
-                  All Staff
+              <TabsList className="h-10 rounded-lg bg-[color:var(--sa-raised)] p-1">
+                <TabsTrigger value="all" className="sa-ease gap-2 rounded-md text-sm font-medium text-[color:var(--sa-text-2)] data-[state=active]:bg-[color:var(--sa-card)] data-[state=active]:text-[color:var(--sa-text)] data-[state=active]:shadow-none">
+                  All staff
                   {allCount !== null && (
-                    <Badge variant="secondary" className="ml-1 bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold px-1.5 py-0 h-5 text-[10px] min-w-5 flex items-center justify-center rounded-full">
+                    <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] px-1.5 text-xs font-normal tabular-nums text-[color:var(--sa-text-3)]">
                       {allCount}
-                    </Badge>
+                    </span>
                   )}
                 </TabsTrigger>
-                <TabsTrigger value="incomplete" className="gap-2">
-                  Incomplete Profiles
+                <TabsTrigger value="incomplete" className="sa-ease gap-2 rounded-md text-sm font-medium text-[color:var(--sa-text-2)] data-[state=active]:bg-[color:var(--sa-card)] data-[state=active]:text-[color:var(--sa-text)] data-[state=active]:shadow-none">
+                  Incomplete profiles
                   {incompleteCount !== null && (
-                    <Badge variant="secondary" className="ml-1 bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 font-bold px-1.5 py-0 h-5 text-[10px] min-w-5 flex items-center justify-center rounded-full border border-amber-200/50 dark:border-amber-800/30 animate-pulse">
+                    <span className="inline-flex h-5 min-w-5 items-center justify-center gap-1 rounded-full border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] px-1.5 text-xs font-normal tabular-nums text-amber-600 dark:text-amber-400">
+                      <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
                       {incompleteCount}
-                    </Badge>
+                    </span>
                   )}
                 </TabsTrigger>
               </TabsList>
             </Tabs>
           </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="pt-5">
           {isLoading ? (
             <div className="flex justify-center p-8">
-              <Loader2 className="h-8 w-8 animate-spin text-blue-500" />
+              <Loader2 className="h-5 w-5 animate-spin text-[color:var(--sa-accent-text)]" strokeWidth={1.5} />
             </div>
           ) : (
             <>
             <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-[50px]">
+              <TableHeader className="border-b border-[color:var(--sa-hairline)] [&_tr]:border-0">
+                <TableRow className="hover:bg-transparent">
+                  <TableHead className="h-10 w-[50px] px-4">
                     <Checkbox 
                       checked={selectedTeachers.length === teachers.length && teachers.length > 0}
                       onCheckedChange={(checked) => {
@@ -767,27 +833,27 @@ export default function TeacherManagement({ initialViewId, onClearViewId }: { in
                       }}
                     />
                   </TableHead>
-                  <TableHead>Staff Number</TableHead>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Department</TableHead>
-                  <TableHead>Subjects</TableHead>
-                  <TableHead>Completeness</TableHead>
-                  <TableHead>Join Date</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead className={tableHead}>Staff number</TableHead>
+                  <TableHead className={tableHead}>Name</TableHead>
+                  <TableHead className={tableHead}>Department</TableHead>
+                  <TableHead className={tableHead}>Subjects</TableHead>
+                  <TableHead className={tableHead}>Completeness</TableHead>
+                  <TableHead className={tableHead}>Join date</TableHead>
+                  <TableHead className={tableHead}>Status</TableHead>
+                  <TableHead className={cn(tableHead, "text-right")}>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {teachers.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={8} className="text-center py-8 text-slate-500">
+                    <TableCell colSpan={9} className="py-10 text-center text-sm text-[color:var(--sa-text-3)]">
                       No teachers found
                     </TableCell>
                   </TableRow>
                 ) : (
                   teachers.map((teacher) => (
-                    <TableRow key={teacher.id} className={selectedTeachers.includes(teacher.id) ? "bg-slate-50 dark:bg-slate-800/50" : ""}>
-                      <TableCell>
+                    <TableRow key={teacher.id} className={cn("border-b border-[color:var(--sa-hairline)] hover:bg-[color:var(--sa-raised)]/60", selectedTeachers.includes(teacher.id) && "bg-[color:var(--sa-raised)]")}>
+                      <TableCell className={tableCell}>
                         <Checkbox 
                           checked={selectedTeachers.includes(teacher.id)}
                           onCheckedChange={(checked) => {
@@ -796,94 +862,105 @@ export default function TeacherManagement({ initialViewId, onClearViewId }: { in
                           }}
                         />
                       </TableCell>
-                      <TableCell className="font-medium text-slate-700 dark:text-slate-300">
+                      <TableCell className={cn(tableCell, "font-medium tabular-nums text-[color:var(--sa-text-2)]")}>
                         {teacher.staffNumber || 'N/A'}
                       </TableCell>
-                      <TableCell>
+                      <TableCell className={tableCell}>
                         <div className="flex items-center gap-2">
                           <Avatar className="h-8 w-8">
-                            <AvatarFallback className="bg-blue-100 text-blue-700">
+                            <AvatarFallback className="bg-[color:var(--sa-raised)] text-xs font-medium text-[color:var(--sa-text-2)]">
                               {teacher.firstName[0]}{teacher.lastName[0]}
                             </AvatarFallback>
                           </Avatar>
-                          <div>
-                            <div className="font-medium">{teacher.fullName}</div>
-                            <div className="text-xs text-slate-500">{teacher.email}</div>
+                          <div className="min-w-0">
+                            <div className="text-sm font-medium text-[color:var(--sa-text)]">{teacher.fullName}</div>
+                            <div className="text-xs text-[color:var(--sa-text-3)]">{teacher.email}</div>
                           </div>
                         </div>
                       </TableCell>
-                      <TableCell>{teacher.department}</TableCell>
-                      <TableCell>
+                      <TableCell className={cn(tableCell, "text-[color:var(--sa-text-2)]")}>{teacher.department}</TableCell>
+                      <TableCell className={tableCell}>
                         <div className="flex flex-wrap gap-1">
                           {teacher.subjects && teacher.subjects.length > 0 ? (
                             teacher.subjects.slice(0, 3).map((subject, i) => (
-                              <Badge key={i} variant="secondary" className="text-xs">
+                              <span key={i} className={chip}>
                                 {subject}
-                              </Badge>
+                              </span>
                             ))
                           ) : (
-                            <span className="text-xs text-slate-400">None</span>
+                            <span className="text-xs text-[color:var(--sa-text-3)]">None</span>
                           )}
                           {teacher.subjects && teacher.subjects.length > 3 && (
-                            <Badge variant="outline" className="text-xs">+{teacher.subjects.length - 3}</Badge>
+                            <span className="inline-flex items-center rounded-md border border-[color:var(--sa-hairline)] px-2 py-0.5 text-xs text-[color:var(--sa-text-3)]">+{teacher.subjects.length - 3}</span>
                           )}
                         </div>
                       </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-xs font-semibold">{teacher.completeness || 0}%</span>
-                          <div className="w-16 bg-slate-200 dark:bg-slate-700 h-1.5 rounded-full overflow-hidden">
+                      <TableCell className={tableCell}>
+                        <div className="flex items-center gap-2">
+                          <span className="w-9 text-xs font-medium tabular-nums text-[color:var(--sa-text-2)]">{teacher.completeness || 0}%</span>
+                          <div className="h-1 w-16 overflow-hidden rounded-full bg-[color:var(--sa-raised)]">
                             <div 
-                              className={`h-full rounded-full ${
+                              className={cn(
+                                "h-full rounded-full",
                                 (teacher.completeness || 0) === 100 
-                                  ? 'bg-emerald-500' 
+                                  ? 'bg-[color:var(--sa-positive)]' 
                                   : (teacher.completeness || 0) > 50 
-                                    ? 'bg-blue-500' 
+                                    ? 'bg-[color:var(--sa-accent)]' 
                                     : 'bg-amber-500'
-                              }`} 
+                              )}
                               style={{ width: `${teacher.completeness || 0}%` }}
                             />
                           </div>
                         </div>
                       </TableCell>
-                      <TableCell>{teacher.joinDate ? new Date(teacher.joinDate).toLocaleDateString() : 'N/A'}</TableCell>
-                      <TableCell>
-                        <Badge variant={teacher.status === 'Active' ? 'default' : 'secondary'}>
+                      <TableCell className={cn(tableCell, "whitespace-nowrap tabular-nums text-[color:var(--sa-text-2)]")}>{teacher.joinDate ? new Date(teacher.joinDate).toLocaleDateString() : 'N/A'}</TableCell>
+                      <TableCell className={tableCell}>
+                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[color:var(--sa-text-2)]">
+                          <span 
+                            className={cn(
+                              "h-1.5 w-1.5 rounded-full",
+                              teacher.status === 'Active'
+                                ? "bg-[color:var(--sa-positive)]"
+                                : teacher.status === 'Suspended'
+                                  ? "bg-[color:var(--sa-negative)]"
+                                  : "bg-amber-500"
+                            )}
+                          />
                           {teacher.status}
-                        </Badge>
+                        </span>
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell className={cn(tableCell, "text-right")}>
                         <div className="flex items-center justify-end gap-1">
                           <Button 
                             variant="ghost" 
                             size="sm"
-                            className="text-blue-600 hover:text-blue-700 hover:bg-blue-50 dark:hover:bg-blue-900/20 font-bold text-xs uppercase tracking-wider h-8"
+                            className="h-8 px-2 text-xs font-medium text-[color:var(--sa-accent-text)] hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-accent-text)] sa-ease"
                             onClick={() => {
                               setViewTeacherId(teacher.id);
                               setTeacherViewMode('view');
                             }}
                           >
-                            <Eye className="h-4 w-4 mr-1.5 text-blue-600" />
+                            <Eye className="mr-1.5 h-4 w-4" strokeWidth={1.5} />
                             View profile
                           </Button>
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon" className="h-8 w-8">
-                                <MoreVertical className="h-4 w-4" />
+                              <Button variant="ghost" size="icon" className="h-8 w-8 text-[color:var(--sa-text-3)] hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-text)] sa-ease">
+                                <MoreVertical className="h-4 w-4" strokeWidth={1.5} />
                               </Button>
                             </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuItem onClick={() => handleEditClick(teacher)}>
-                                <Edit className="h-4 w-4 mr-2" />
-                                Edit Details
+                            <DropdownMenuContent align="end" className="border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-[0_8px_24px_rgba(0,0,0,0.08)]">
+                              <DropdownMenuItem className="sa-ease focus:bg-[color:var(--sa-raised)] focus:text-[color:var(--sa-text)]" onClick={() => handleEditClick(teacher)}>
+                                <Edit className="mr-2 h-4 w-4 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
+                                Edit details
                               </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => setPromoteTargetId(teacher.id)}>
-                                <ShieldCheck className="h-4 w-4 mr-2 text-blue-600" />
-                                Promote to Admin
+                              <DropdownMenuItem className="sa-ease focus:bg-[color:var(--sa-raised)] focus:text-[color:var(--sa-text)]" onClick={() => setPromoteTargetId(teacher.id)}>
+                                <ShieldCheck className="mr-2 h-4 w-4 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
+                                Promote to admin
                               </DropdownMenuItem>
-                              <DropdownMenuItem className="text-red-600" onClick={() => setDeleteTargetId(teacher.id)}>
-                                <Trash2 className="h-4 w-4 mr-2" />
-                                Delete Account
+                              <DropdownMenuItem className="sa-ease text-[color:var(--sa-negative)] focus:bg-[color:var(--sa-raised)] focus:text-[color:var(--sa-negative)]" onClick={() => setDeleteTargetId(teacher.id)}>
+                                <Trash2 className="mr-2 h-4 w-4" strokeWidth={1.5} />
+                                Delete account
                               </DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
@@ -916,9 +993,9 @@ export default function TeacherManagement({ initialViewId, onClearViewId }: { in
       <ConfirmDialog
         open={!!promoteTargetId}
         onOpenChange={(open) => !open && setPromoteTargetId(null)}
-        title="Promote to School Admin?"
+        title="Promote to school admin?"
         description="This will grant this teacher full administrative privileges. They will be able to manage all aspects of the school portal."
-        confirmLabel="Confirm Promotion"
+        confirmLabel="Confirm promotion"
         variant="info"
         loading={isLoading}
         onConfirm={handlePromote}
@@ -926,9 +1003,9 @@ export default function TeacherManagement({ initialViewId, onClearViewId }: { in
       <ConfirmDialog
         open={!!deleteTargetId}
         onOpenChange={(open) => !open && setDeleteTargetId(null)}
-        title="Delete Teacher Account?"
+        title="Delete teacher account?"
         description="Are you sure you want to delete this teacher? This action cannot be undone and will remove all their associated data."
-        confirmLabel="Delete Teacher"
+        confirmLabel="Delete teacher"
         variant="danger"
         loading={isDeleting}
         onConfirm={handleDelete}
@@ -936,25 +1013,25 @@ export default function TeacherManagement({ initialViewId, onClearViewId }: { in
       <ConfirmDialog
         open={isBulkDeleteConfirmOpen}
         onOpenChange={(open) => !open && setIsBulkDeleteConfirmOpen(false)}
-        title={`Delete ${selectedTeachers.length} Teacher Accounts?`}
+        title={`Delete ${selectedTeachers.length} teacher accounts?`}
         description={`Are you sure you want to delete the selected teachers? This action cannot be undone and will remove all their associated data.`}
-        confirmLabel="Delete Teachers"
+        confirmLabel="Delete teachers"
         variant="danger"
         loading={isDeleting}
         onConfirm={handleBulkDeleteTeachers}
       />
       <Dialog open={isBulkCompleteOpen} onOpenChange={setIsBulkCompleteOpen}>
-        <DialogContent className="sm:max-w-[600px] max-h-[85vh] overflow-y-auto">
+        <DialogContent className={cn(quietDialog, "max-h-[85vh] overflow-y-auto sm:max-w-[600px]")}>
           <DialogHeader>
-            <DialogTitle>Bulk Complete Profiles ({selectedTeachers.length} selected)</DialogTitle>
-            <DialogDescription>
+            <DialogTitle className="text-lg font-medium text-[color:var(--sa-text)]">Bulk complete profiles ({selectedTeachers.length} selected)</DialogTitle>
+            <DialogDescription className="text-sm text-[color:var(--sa-text-2)]">
               Set values for the selected teachers. Fields left blank will not be updated.
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleBulkCompleteSubmit} className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="bulk-gender">Gender</Label>
+                <Label htmlFor="bulk-gender" className={fieldLabel}>Gender</Label>
                 <Select 
                   onValueChange={(val) => setBulkFields(prev => ({ ...prev, gender: val }))}
                   value={bulkFields.gender}
@@ -971,7 +1048,7 @@ export default function TeacherManagement({ initialViewId, onClearViewId }: { in
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="bulk-marital">Marital Status</Label>
+                <Label htmlFor="bulk-marital" className={fieldLabel}>Marital status</Label>
                 <Select 
                   onValueChange={(val) => setBulkFields(prev => ({ ...prev, marital_status: val }))}
                   value={bulkFields.marital_status}
@@ -989,9 +1066,9 @@ export default function TeacherManagement({ initialViewId, onClearViewId }: { in
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="bulk-housing">Housing Status</Label>
+                <Label htmlFor="bulk-housing" className={fieldLabel}>Housing status</Label>
                 <Select 
                   onValueChange={(val) => setBulkFields(prev => ({ ...prev, housing_status: val }))}
                   value={bulkFields.housing_status}
@@ -1010,7 +1087,7 @@ export default function TeacherManagement({ initialViewId, onClearViewId }: { in
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="bulk-location">Location Type</Label>
+                <Label htmlFor="bulk-location" className={fieldLabel}>Location type</Label>
                 <Select 
                   onValueChange={(val) => setBulkFields(prev => ({ ...prev, location_type: val }))}
                   value={bulkFields.location_type}
@@ -1026,9 +1103,9 @@ export default function TeacherManagement({ initialViewId, onClearViewId }: { in
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="bulk-highest-qualification">Highest Qualification</Label>
+                <Label htmlFor="bulk-highest-qualification" className={fieldLabel}>Highest qualification</Label>
                 <Select 
                   onValueChange={(val) => setBulkFields(prev => ({ ...prev, highest_qualification: val }))}
                   value={bulkFields.highest_qualification}
@@ -1048,7 +1125,7 @@ export default function TeacherManagement({ initialViewId, onClearViewId }: { in
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="bulk-completion-year">Completion Year</Label>
+                <Label htmlFor="bulk-completion-year" className={fieldLabel}>Completion year</Label>
                 <Input 
                   id="bulk-completion-year"
                   type="number" 
@@ -1060,7 +1137,7 @@ export default function TeacherManagement({ initialViewId, onClearViewId }: { in
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="bulk-institution">Institution Name</Label>
+              <Label htmlFor="bulk-institution" className={fieldLabel}>Institution name</Label>
               <Input 
                 id="bulk-institution"
                 placeholder="e.g. University of Zambia"
@@ -1069,9 +1146,9 @@ export default function TeacherManagement({ initialViewId, onClearViewId }: { in
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="bulk-field-study">Field of Study</Label>
+                <Label htmlFor="bulk-field-study" className={fieldLabel}>Field of study</Label>
                 <Input 
                   id="bulk-field-study"
                   placeholder="e.g. Mathematics Education"
@@ -1081,7 +1158,7 @@ export default function TeacherManagement({ initialViewId, onClearViewId }: { in
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="bulk-role">Current Role</Label>
+                <Label htmlFor="bulk-role" className={fieldLabel}>Current role</Label>
                 <Input 
                   id="bulk-role"
                   placeholder="e.g. Senior Teacher"
@@ -1091,16 +1168,17 @@ export default function TeacherManagement({ initialViewId, onClearViewId }: { in
               </div>
             </div>
 
-            <DialogFooter className="pt-4">
+            <DialogFooter className="gap-2 pt-4">
               <Button 
                 type="button" 
                 variant="outline" 
+                className={outlineBtn}
                 onClick={() => setIsBulkCompleteOpen(false)}
               >
                 Cancel
               </Button>
-              <SubmitButton loading={isBulkSubmitting} loadingText="Updating...">
-                Apply Changes
+              <SubmitButton loading={isBulkSubmitting} loadingText="Updating..." className={primaryBtn}>
+                Apply changes
               </SubmitButton>
             </DialogFooter>
           </form>

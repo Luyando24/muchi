@@ -3,7 +3,6 @@ import ReactDOM from 'react-dom';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { FileText, Loader2, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { useToast } from "@/components/ui/use-toast";
@@ -75,68 +74,65 @@ export function GradeAnomalies() {
   };
 
   const reportContent = (
-    <Card className="shadow-sm border-slate-200">
-      <CardHeader className="print:block print:pb-4 pb-6 border-b border-slate-100 bg-slate-50/50">
-        <div className="flex justify-between items-center">
+    <Card className="rounded-xl border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-none">
+      <CardHeader className="border-b border-[color:var(--sa-hairline)] pb-5 print:block print:pb-4">
+        <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-red-100 rounded-lg print:hidden">
-              <AlertTriangle className="h-5 w-5 text-red-600" />
-            </div>
+            <AlertTriangle className="h-4 w-4 text-[color:var(--sa-negative)] print:hidden" strokeWidth={1.5} />
             <div>
-              <CardTitle className="text-lg">Anomalous Grades Report</CardTitle>
-              <CardDescription>
+              <CardTitle className="text-base font-medium text-[color:var(--sa-text)]">Anomalous grades report</CardTitle>
+              <CardDescription className="text-sm text-[color:var(--sa-text-3)]">
                 Scores exceeding the valid section threshold
               </CardDescription>
             </div>
           </div>
           {anomalies.length > 0 && (
-            <Badge variant="destructive" className="print:hidden">
-              {anomalies.length} Issue{anomalies.length !== 1 ? 's' : ''} Detected
-            </Badge>
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[color:var(--sa-text-2)] print:hidden">
+              <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+              {anomalies.length} issue{anomalies.length !== 1 ? 's' : ''} detected
+            </span>
           )}
         </div>
       </CardHeader>
       <CardContent className="p-0">
         {loading ? (
-          <div className="flex flex-col items-center justify-center h-64 text-slate-400">
-            <Loader2 className="h-8 w-8 animate-spin mb-4" />
-            <p>Scanning database for anomalies...</p>
+          <div className="flex h-64 flex-col items-center justify-center gap-3 text-[color:var(--sa-text-3)]">
+            <Loader2 className="h-5 w-5 animate-spin text-[color:var(--sa-accent-text)]" strokeWidth={1.5} />
+            <p className="text-sm">Scanning database for anomalies...</p>
           </div>
         ) : anomalies.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-64 text-slate-500 bg-slate-50/30">
-            <div className="p-4 bg-green-100 rounded-full mb-4">
-              <AlertTriangle className="h-8 w-8 text-green-600" />
-            </div>
-            <h3 className="text-lg font-bold text-slate-900 mb-1">No Anomalies Detected</h3>
-            <p>All recorded grades are within the valid range.</p>
+          <div className="flex h-64 flex-col items-center justify-center gap-2 text-[color:var(--sa-text-3)]">
+            <CheckCircle2 className="h-5 w-5 text-[color:var(--sa-positive)]" strokeWidth={1.5} />
+            <h3 className="text-sm font-medium text-[color:var(--sa-text)]">No anomalies detected</h3>
+            <p className="text-sm text-[color:var(--sa-text-3)]">All recorded grades are within the valid range.</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <Table>
-              <TableHeader className="bg-slate-50">
-                <TableRow>
-                    <TableHead className="font-semibold">Student</TableHead>
-                    <TableHead className="font-semibold">Class</TableHead>
-                    <TableHead className="font-semibold">Subject</TableHead>
-                    <TableHead className="font-semibold">Teacher</TableHead>
-                    <TableHead className="font-semibold">Period</TableHead>
-                    <TableHead className="font-semibold text-right text-red-600">Recorded Score</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {anomalies.map((anomaly) => (
-                    <TableRow key={anomaly.id} className="hover:bg-slate-50/50">
-                      <TableCell className="font-medium text-slate-900">{anomaly.studentName}</TableCell>
-                      <TableCell className="text-slate-600">{anomaly.className || '-'}</TableCell>
-                      <TableCell>{anomaly.subject}</TableCell>
-                      <TableCell className="text-slate-600">{anomaly.teacherName || '-'}</TableCell>
-                    <TableCell className="text-slate-600">
+              <TableHeader className="bg-[color:var(--sa-card)] [&_tr]:border-b [&_tr]:border-[color:var(--sa-hairline)]">
+                <TableRow className="border-b border-[color:var(--sa-hairline)] hover:bg-transparent">
+                  <TableHead className="text-xs font-medium text-[color:var(--sa-text-3)]">Student</TableHead>
+                  <TableHead className="text-xs font-medium text-[color:var(--sa-text-3)]">Class</TableHead>
+                  <TableHead className="text-xs font-medium text-[color:var(--sa-text-3)]">Subject</TableHead>
+                  <TableHead className="text-xs font-medium text-[color:var(--sa-text-3)]">Teacher</TableHead>
+                  <TableHead className="text-xs font-medium text-[color:var(--sa-text-3)]">Period</TableHead>
+                  <TableHead className="text-right text-xs font-medium text-[color:var(--sa-text-3)]">Recorded score</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {anomalies.map((anomaly) => (
+                  <TableRow key={anomaly.id} className="border-b border-[color:var(--sa-hairline)] hover:bg-[color:var(--sa-raised)]/60 sa-ease">
+                    <TableCell className="py-3 text-sm font-medium text-[color:var(--sa-text)]">{anomaly.studentName}</TableCell>
+                    <TableCell className="py-3 text-sm text-[color:var(--sa-text-2)]">{anomaly.className || '-'}</TableCell>
+                    <TableCell className="py-3 text-sm text-[color:var(--sa-text-2)]">{anomaly.subject}</TableCell>
+                    <TableCell className="py-3 text-sm text-[color:var(--sa-text-2)]">{anomaly.teacherName || '-'}</TableCell>
+                    <TableCell className="py-3 text-sm tabular-nums text-[color:var(--sa-text-2)]">
                       {anomaly.term} - {anomaly.examType} ({anomaly.academicYear})
                     </TableCell>
-                    <TableCell className="text-right">
-                      <Badge variant="destructive" className="font-mono text-sm px-2 py-0.5">
+                    <TableCell className="py-3 text-right">
+                      <span className="inline-flex items-center rounded-md border border-[color:var(--sa-negative)]/30 bg-[color:var(--sa-negative)]/5 px-2 py-0.5 text-sm font-medium tabular-nums text-[color:var(--sa-negative)]">
                         {anomaly.percentage}%
-                      </Badge>
+                      </span>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -149,55 +145,52 @@ export function GradeAnomalies() {
   );
 
   const cleanClassesContent = (
-    <Card className="shadow-sm border-slate-200">
-      <CardHeader className="print:block print:pb-4 pb-6 border-b border-slate-100 bg-slate-50/50">
-        <div className="flex justify-between items-center">
+    <Card className="rounded-xl border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-none">
+      <CardHeader className="border-b border-[color:var(--sa-hairline)] pb-5 print:block print:pb-4">
+        <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-green-100 rounded-lg print:hidden">
-              <CheckCircle2 className="h-5 w-5 text-green-600" />
-            </div>
+            <CheckCircle2 className="h-4 w-4 text-[color:var(--sa-positive)] print:hidden" strokeWidth={1.5} />
             <div>
-              <CardTitle className="text-lg">Clean Classes</CardTitle>
-              <CardDescription>
+              <CardTitle className="text-base font-medium text-[color:var(--sa-text)]">Clean classes</CardTitle>
+              <CardDescription className="text-sm text-[color:var(--sa-text-3)]">
                 Classes with no grade anomalies detected
               </CardDescription>
             </div>
           </div>
           {cleanClasses.length > 0 && (
-            <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200 print:hidden">
-              {cleanClasses.length} Class{cleanClasses.length !== 1 ? 'es' : ''} Clean
-            </Badge>
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[color:var(--sa-text-2)] print:hidden">
+              <span className="h-1.5 w-1.5 rounded-full bg-[color:var(--sa-positive)]" />
+              {cleanClasses.length} class{cleanClasses.length !== 1 ? 'es' : ''} clean
+            </span>
           )}
         </div>
       </CardHeader>
       <CardContent className="p-0">
         {loading ? (
-          <div className="flex flex-col items-center justify-center h-64 text-slate-400">
-            <Loader2 className="h-8 w-8 animate-spin mb-4" />
-            <p>Scanning database for clean classes...</p>
+          <div className="flex h-64 flex-col items-center justify-center gap-3 text-[color:var(--sa-text-3)]">
+            <Loader2 className="h-5 w-5 animate-spin text-[color:var(--sa-accent-text)]" strokeWidth={1.5} />
+            <p className="text-sm">Scanning database for clean classes...</p>
           </div>
         ) : cleanClasses.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-64 text-slate-500 bg-slate-50/30">
-            <div className="p-4 bg-yellow-100 rounded-full mb-4">
-              <AlertTriangle className="h-8 w-8 text-yellow-600" />
-            </div>
-            <h3 className="text-lg font-bold text-slate-900 mb-1">No Clean Classes Found</h3>
-            <p>All classes currently have at least one grade anomaly.</p>
+          <div className="flex h-64 flex-col items-center justify-center gap-2 text-[color:var(--sa-text-3)]">
+            <AlertTriangle className="h-5 w-5 text-amber-600 dark:text-amber-400" strokeWidth={1.5} />
+            <h3 className="text-sm font-medium text-[color:var(--sa-text)]">No clean classes found</h3>
+            <p className="text-sm text-[color:var(--sa-text-3)]">All classes currently have at least one grade anomaly.</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <Table>
-              <TableHeader className="bg-slate-50">
-                <TableRow>
-                  <TableHead className="font-semibold">Class Name</TableHead>
-                  <TableHead className="font-semibold text-right">Academic Year</TableHead>
+              <TableHeader className="bg-[color:var(--sa-card)] [&_tr]:border-b [&_tr]:border-[color:var(--sa-hairline)]">
+                <TableRow className="border-b border-[color:var(--sa-hairline)] hover:bg-transparent">
+                  <TableHead className="text-xs font-medium text-[color:var(--sa-text-3)]">Class name</TableHead>
+                  <TableHead className="text-right text-xs font-medium text-[color:var(--sa-text-3)]">Academic year</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {cleanClasses.map((cleanClass) => (
-                  <TableRow key={cleanClass.id} className="hover:bg-slate-50/50">
-                    <TableCell className="font-medium text-slate-900">{cleanClass.name}</TableCell>
-                    <TableCell className="text-right text-slate-600">{cleanClass.academic_year || '-'}</TableCell>
+                  <TableRow key={cleanClass.id} className="border-b border-[color:var(--sa-hairline)] hover:bg-[color:var(--sa-raised)]/60 sa-ease">
+                    <TableCell className="py-3 text-sm font-medium text-[color:var(--sa-text)]">{cleanClass.name}</TableCell>
+                    <TableCell className="py-3 text-right text-sm tabular-nums text-[color:var(--sa-text-2)]">{cleanClass.academic_year || '-'}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -211,26 +204,26 @@ export function GradeAnomalies() {
   return (
     <>
       <div className="space-y-6 print:hidden">
-        <div className="flex justify-between items-end">
+        <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h2 className="text-3xl font-bold tracking-tight text-slate-900">Data Audit</h2>
-            <p className="text-slate-500 mt-1">Review and manage anomalous grades across the school.</p>
+            <h2 className="sa-register-rule inline-block text-2xl font-medium text-[color:var(--sa-text)]">Data audit</h2>
+            <p className="mt-2 text-sm text-[color:var(--sa-text-2)]">Review and manage anomalous grades across the school.</p>
           </div>
-          <Button onClick={handlePrint} className="gap-2" disabled={loading}>
-            <FileText className="h-4 w-4" />
+          <Button onClick={handlePrint} disabled={loading} className="h-9 gap-2 bg-[color:var(--sa-accent)] text-sm font-medium text-white shadow-none hover:bg-[color:var(--sa-accent)]/90 sa-ease">
+            <FileText className="h-4 w-4" strokeWidth={1.5} />
             Export PDF
           </Button>
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="mb-4">
-            <TabsTrigger value="anomalies" className="flex gap-2">
-              <AlertTriangle className="h-4 w-4" />
+          <TabsList className="mb-6 h-10 rounded-lg bg-[color:var(--sa-raised)] p-1">
+            <TabsTrigger value="anomalies" className="sa-ease flex gap-2 rounded-md text-sm font-medium text-[color:var(--sa-text-2)] data-[state=active]:bg-[color:var(--sa-card)] data-[state=active]:text-[color:var(--sa-text)] data-[state=active]:shadow-none">
+              <AlertTriangle className="h-4 w-4" strokeWidth={1.5} />
               Anomalies ({anomalies.length})
             </TabsTrigger>
-            <TabsTrigger value="clean" className="flex gap-2">
-              <CheckCircle2 className="h-4 w-4" />
-              Clean Classes ({cleanClasses.length})
+            <TabsTrigger value="clean" className="sa-ease flex gap-2 rounded-md text-sm font-medium text-[color:var(--sa-text-2)] data-[state=active]:bg-[color:var(--sa-card)] data-[state=active]:text-[color:var(--sa-text)] data-[state=active]:shadow-none">
+              <CheckCircle2 className="h-4 w-4" strokeWidth={1.5} />
+              Clean classes ({cleanClasses.length})
             </TabsTrigger>
           </TabsList>
           <TabsContent value="anomalies" className="mt-0">
@@ -244,10 +237,10 @@ export function GradeAnomalies() {
 
       {typeof document !== 'undefined' && ReactDOM.createPortal(
         <div className="print-portal">
-          <div className="p-8 max-w-full">
+          <div className="max-w-full p-8">
             <div className="mb-6">
-              <h2 className="text-2xl font-bold tracking-tight text-slate-900">Data Audit</h2>
-              <p className="text-slate-500 mt-1">
+              <h2 className="text-2xl font-medium text-[color:var(--sa-text)]">Data audit</h2>
+              <p className="mt-1 text-sm text-[color:var(--sa-text-2)]">
                 {activeTab === 'anomalies' 
                   ? 'Anomalous grades across the school.'
                   : 'Classes with no grade anomalies detected.'}
@@ -264,6 +257,18 @@ export function GradeAnomalies() {
               tfoot { display: table-footer-group; }
               .shadow-sm { box-shadow: none !important; }
               .border-slate-200 { border-color: #e2e8f0 !important; }
+              .print-portal {
+                --sa-card: #ffffff;
+                --sa-raised: #f8fafc;
+                --sa-text: #111827;
+                --sa-text-2: #4b5565;
+                --sa-text-3: #6b7487;
+                --sa-hairline: #e2e8f0;
+                --sa-accent: #1d4ed8;
+                --sa-accent-text: #1d4ed8;
+                --sa-negative: #dc2626;
+                --sa-positive: #16a34a;
+              }
             }
           `}} />
         </div>,

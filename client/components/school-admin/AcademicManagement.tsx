@@ -45,6 +45,25 @@ import BulkAcademicImport from './BulkAcademicImport';
 import { Combobox } from "@/components/ui/combobox";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
+const quietCard = "rounded-xl border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-none";
+const quietDialog = "border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-[0_8px_24px_rgba(0,0,0,0.08)]";
+const fieldLabel = "text-sm font-normal text-[color:var(--sa-text-2)]";
+const cardTitle = "text-base font-medium text-[color:var(--sa-text)]";
+const cardDescription = "text-sm text-[color:var(--sa-text-3)]";
+const dialogTitle = "text-lg font-medium text-[color:var(--sa-text)]";
+const dialogDescription = "text-sm text-[color:var(--sa-text-2)]";
+const tableHeadClass = "h-9 text-xs font-medium text-[color:var(--sa-text-3)]";
+const tableRowClass = "border-[color:var(--sa-hairline)] hover:bg-[color:var(--sa-raised)]/60";
+const tabTriggerClass = "sa-ease flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium text-[color:var(--sa-text-2)] data-[state=active]:bg-[color:var(--sa-card)] data-[state=active]:text-[color:var(--sa-text)] data-[state=active]:shadow-none";
+const primaryButtonClass = "h-9 bg-[color:var(--sa-accent)] font-medium text-white shadow-none hover:bg-[color:var(--sa-accent)]/90 sa-ease";
+const outlineButtonClass = "h-9 border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] text-sm font-medium text-[color:var(--sa-text)] shadow-none hover:bg-[color:var(--sa-raised)] sa-ease";
+const smallOutlineButtonClass = "h-8 border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] text-xs font-medium text-[color:var(--sa-text)] shadow-none hover:bg-[color:var(--sa-raised)] sa-ease";
+const dangerSmallButtonClass = "h-8 border-[color:var(--sa-hairline)] text-xs font-medium text-[color:var(--sa-negative)] shadow-none hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-negative)] sa-ease";
+const ghostIconButtonClass = "h-8 w-8 px-0 text-[color:var(--sa-text-3)] hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-text)] sa-ease";
+const dangerIconButtonClass = "h-8 w-8 px-0 text-[color:var(--sa-negative)] hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-negative)] sa-ease";
+const chipClass = "inline-flex items-center gap-1.5 rounded-md border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] px-2.5 py-1 text-xs text-[color:var(--sa-text-2)]";
+const quietEmptyState = "rounded-lg border border-dashed border-[color:var(--sa-hairline)] py-12 text-center text-sm text-[color:var(--sa-text-3)]";
+
 interface Teacher {
   id: string;
   fullName: string;
@@ -177,7 +196,7 @@ export default function AcademicManagement() {
   const [subjectForm, setSubjectForm] = useState({ id: '', name: '', department: '', headTeacherId: '', code: '' });
   const [classForm, setClassForm] = useState({ id: '', name: '', level: '', room: '', capacity: 40, classTeacherId: '' });
   const [deptForm, setDeptForm] = useState({ id: '', name: '', head_of_department_id: '' });
-  const [scaleForm, setScaleForm] = useState({ id: '', grade: '', min_percentage: 0, max_percentage: 100, description: '', section: 'secondary' });
+  const [scaleForm, setScaleForm] = useState({ id: '', grade: '', min_percentage: 0, max_percentage: 100, description: '', section: 'standard' });
   const [weightForm, setWeightForm] = useState({ id: '', assessment_type: '', weight_percentage: 0 });
 
   // Grade Calculation State
@@ -307,7 +326,7 @@ export default function AcademicManagement() {
       if (result.offline) {
         toast({ title: "Offline Mode", description: "Promotion changes queued for sync." });
       } else {
-        toast({ title: "Success", description: result.message || "Promotions processed successfully!" });
+        toast({ title: "Success", description: result.message || "Promotions processed successfully" });
       }
       setIsPromotionsConfirmOpen(false);
       setPromotionsStudents([]); // Clear list
@@ -826,7 +845,7 @@ export default function AcademicManagement() {
         min_percentage: Math.round(Number(scaleForm.min_percentage)),
         max_percentage: Math.round(Number(scaleForm.max_percentage)),
         description: scaleForm.description,
-        section: scaleForm.section || activeGradingTab || 'secondary',
+        section: scaleForm.section || activeGradingTab || 'standard',
       };
 
       if (!payload.grade) {
@@ -852,7 +871,7 @@ export default function AcademicManagement() {
       }
       setIsAddScaleOpen(false);
       setIsEditScaleOpen(false);
-      setScaleForm({ id: '', grade: '', min_percentage: 0, max_percentage: 100, description: '', section: 'secondary' });
+      setScaleForm({ id: '', grade: '', min_percentage: 0, max_percentage: 100, description: '', section: 'standard' });
       fetchData();
     } catch (error: any) {
       toast({ title: "Error", description: error.message, variant: "destructive" });
@@ -1177,7 +1196,7 @@ export default function AcademicManagement() {
       head: [['Subject', 'Teacher', 'Status']],
       body: submittedData,
       theme: 'grid',
-      headStyles: { fillColor: [59, 130, 246] }, // Blue-600
+      headStyles: { fillColor: [29, 78, 216] },
       styles: { fontSize: 9 },
       alternateRowStyles: { fillColor: [248, 250, 252] }, // Slate-50
     });
@@ -1195,7 +1214,7 @@ export default function AcademicManagement() {
       head: [['Subject', 'Teacher', 'Status']],
       body: pendingData,
       theme: 'grid',
-      headStyles: { fillColor: [239, 68, 68] }, // Red-500
+      headStyles: { fillColor: [220, 38, 38] }, // Red-600
       styles: { fontSize: 9 },
       alternateRowStyles: { fillColor: [254, 242, 242] }, // Red-50
     });
@@ -1226,121 +1245,122 @@ export default function AcademicManagement() {
   };
 
   if (isLoading) {
-    return <div className="flex justify-center p-8"><Loader2 className="h-8 w-8 animate-spin" /></div>;
+    return <div className="flex justify-center p-8"><Loader2 className="h-5 w-5 animate-spin text-[color:var(--sa-accent-text)]" strokeWidth={1.5} /></div>;
   }
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Academics & Results</h2>
-          <p className="text-slate-600 dark:text-slate-400">Manage classes, subjects, and curriculum.</p>
+          <h2 className="sa-register-rule inline-block text-2xl font-medium text-[color:var(--sa-text)]">Academics & results</h2>
+          <p className="mt-2 text-sm text-[color:var(--sa-text-2)]">Manage classes, subjects and the curriculum</p>
         </div>
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="w-full justify-start h-auto p-1 bg-slate-100/50 dark:bg-slate-800/50">
-          <TabsTrigger value="classes" className="flex items-center gap-2 px-4 py-2">
-            <Layers className="h-4 w-4" /> Classes
+        <TabsList className="h-auto w-full flex-wrap justify-start gap-1 rounded-lg bg-[color:var(--sa-raised)] p-1">
+          <TabsTrigger value="classes" className={tabTriggerClass}>
+            <Layers className="h-4 w-4" strokeWidth={1.5} /> Classes
           </TabsTrigger>
-          <TabsTrigger value="departments" className="flex items-center gap-2 px-4 py-2">
-            <Building className="h-4 w-4" /> Departments
+          <TabsTrigger value="departments" className={tabTriggerClass}>
+            <Building className="h-4 w-4" strokeWidth={1.5} /> Departments
           </TabsTrigger>
-          <TabsTrigger value="subjects" className="flex items-center gap-2 px-4 py-2">
-            <BookOpen className="h-4 w-4" /> Subjects
+          <TabsTrigger value="subjects" className={tabTriggerClass}>
+            <BookOpen className="h-4 w-4" strokeWidth={1.5} /> Subjects
           </TabsTrigger>
-          <TabsTrigger value="allocations" className="flex items-center gap-2 px-4 py-2">
-            <Layers className="h-4 w-4" /> Subject Allocation
+          <TabsTrigger value="allocations" className={tabTriggerClass}>
+            <Layers className="h-4 w-4" strokeWidth={1.5} /> Subject allocation
           </TabsTrigger>
-          <TabsTrigger value="timetable" className="flex items-center gap-2 px-4 py-2">
-            <Calendar className="h-4 w-4" /> Timetable
+          <TabsTrigger value="timetable" className={tabTriggerClass}>
+            <Calendar className="h-4 w-4" strokeWidth={1.5} /> Timetable
           </TabsTrigger>
-          <TabsTrigger value="grading-scales" className="flex items-center gap-2 px-4 py-2">
-            <Layers className="h-4 w-4" /> Scales
+          <TabsTrigger value="grading-scales" className={tabTriggerClass}>
+            <Layers className="h-4 w-4" strokeWidth={1.5} /> Scales
           </TabsTrigger>
-          <TabsTrigger value="grading-weights" className="flex items-center gap-2 px-4 py-2">
-            <Layers className="h-4 w-4" /> Weights
+          <TabsTrigger value="grading-weights" className={tabTriggerClass}>
+            <Layers className="h-4 w-4" strokeWidth={1.5} /> Weights
           </TabsTrigger>
-          <TabsTrigger value="promotions" className="flex items-center gap-2 px-4 py-2">
-            <GraduationCap className="h-4 w-4" /> Promotions
+          <TabsTrigger value="promotions" className={tabTriggerClass}>
+            <GraduationCap className="h-4 w-4" strokeWidth={1.5} /> Promotions
           </TabsTrigger>
 
-          <div className="ml-auto flex items-center gap-2 px-1 border-l border-slate-200 dark:border-slate-700 ml-4">
+          <div className="ml-auto flex items-center gap-2 border-l border-[color:var(--sa-hairline)] pl-2">
             <TabsTrigger
               value="grade-calculation"
-              className="flex items-center gap-2 px-4 py-2 data-[state=active]:bg-blue-600 data-[state=active]:text-white transition-all duration-200"
+              className={cn(tabTriggerClass, "text-[color:var(--sa-accent-text)] data-[state=active]:text-[color:var(--sa-accent-text)]")}
             >
-              <ClipboardList className="h-4 w-4" /> Check Readiness
+              <ClipboardList className="h-4 w-4" strokeWidth={1.5} /> Check readiness
             </TabsTrigger>
             <TabsTrigger
               value="printer"
-              className="flex items-center gap-2 px-4 py-2 data-[state=active]:bg-indigo-600 data-[state=active]:text-white transition-all duration-200"
+              className={cn(tabTriggerClass, "text-[color:var(--sa-accent-text)] data-[state=active]:text-[color:var(--sa-accent-text)]")}
             >
-              <Printer className="h-4 w-4" /> Print Results
+              <Printer className="h-4 w-4" strokeWidth={1.5} /> Print results
             </TabsTrigger>
           </div>
         </TabsList>
 
         {/* CLASSES TAB */}
-        <TabsContent value="classes" className="space-y-4 mt-4">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
+        <TabsContent value="classes" className="mt-6 space-y-6">
+          <Card className={quietCard}>
+            <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-4 border-b border-[color:var(--sa-hairline)] pb-4">
               <div>
-                <CardTitle>Active Classes</CardTitle>
-                <CardDescription>Manage class sections and teacher assignments</CardDescription>
+                <CardTitle className={cardTitle}>Active classes</CardTitle>
+                <CardDescription className={cardDescription}>Manage class sections and teacher assignments</CardDescription>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {selectedClasses.length > 0 && (
                   <Button 
-                    variant="destructive" 
+                    variant="outline" 
                     size="sm" 
                     disabled={isActionLoading}
+                    className={dangerSmallButtonClass}
                     onClick={() => setConfirmState({ 
                       type: 'bulk-class', 
-                      title: 'Bulk Delete Classes', 
+                      title: 'Bulk delete classes', 
                       message: `Are you sure you want to delete ${selectedClasses.length} selected classes? This will remove all their associations.` 
                     })}
                   >
-                    <Trash2 className="h-4 w-4 mr-2" /> Delete ({selectedClasses.length})
+                    <Trash2 className="mr-2 h-4 w-4" strokeWidth={1.5} /> Delete ({selectedClasses.length})
                   </Button>
                 )}
-                <Button variant="outline" size="sm" onClick={() => setIsImportOpen('classes')}>
-                  <FileSpreadsheet className="h-4 w-4 mr-2" /> Import Classes
+                <Button variant="outline" size="sm" className={smallOutlineButtonClass} onClick={() => setIsImportOpen('classes')}>
+                  <FileSpreadsheet className="mr-2 h-4 w-4" strokeWidth={1.5} /> Import classes
                 </Button>
                 <Dialog open={isAddClassOpen} onOpenChange={setIsAddClassOpen}>
                 <DialogTrigger asChild>
-                  <Button onClick={() => setClassForm({ id: '', name: '', level: '', room: '', capacity: 40, classTeacherId: '' })}>
-                    <Plus className="h-4 w-4 mr-2" /> Add Class
+                  <Button className={primaryButtonClass} onClick={() => setClassForm({ id: '', name: '', level: '', room: '', capacity: 40, classTeacherId: '' })}>
+                    <Plus className="mr-2 h-4 w-4" strokeWidth={1.5} /> Add class
                   </Button>
                 </DialogTrigger>
-                <DialogContent>
+                <DialogContent className={quietDialog}>
                   <DialogHeader>
-                    <DialogTitle>Add New Class</DialogTitle>
-                    <DialogDescription>Create a new class section.</DialogDescription>
+                    <DialogTitle className={dialogTitle}>Add new class</DialogTitle>
+                    <DialogDescription className={dialogDescription}>Create a new class section</DialogDescription>
                   </DialogHeader>
                   <form onSubmit={(e) => handleClassSubmit(e, false)} className="space-y-4">
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-2">
-                        <Label>Class Name</Label>
+                        <Label className={fieldLabel}>Class name</Label>
                         <Input required placeholder="e.g. Grade 10A" value={classForm.name} onChange={e => setClassForm({ ...classForm, name: e.target.value })} onBlur={e => setClassForm({ ...classForm, name: standardizeClassName(e.target.value) })} />
                       </div>
                       <div className="space-y-2">
-                        <Label>Level</Label>
+                        <Label className={fieldLabel}>Level</Label>
                         <Input required placeholder="e.g. 10" value={classForm.level} onChange={e => setClassForm({ ...classForm, level: e.target.value })} />
                       </div>
                     </div>
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-2">
-                        <Label>Room</Label>
+                        <Label className={fieldLabel}>Room</Label>
                         <Input placeholder="e.g. 301" value={classForm.room} onChange={e => setClassForm({ ...classForm, room: e.target.value })} />
                       </div>
                       <div className="space-y-2">
-                        <Label>Capacity</Label>
+                        <Label className={fieldLabel}>Capacity</Label>
                         <Input type="number" required value={classForm.capacity} onChange={e => setClassForm({ ...classForm, capacity: parseInt(e.target.value) })} />
                       </div>
                     </div>
                     <div className="space-y-2">
-                      <Label>Class Teacher</Label>
+                      <Label className={fieldLabel}>Class teacher</Label>
                       <Combobox
                         options={teachers.map(t => ({ label: t.fullName, value: t.id }))}
                         value={classForm.classTeacherId}
@@ -1349,18 +1369,18 @@ export default function AcademicManagement() {
                       />
                     </div>
                     <DialogFooter>
-                      <SubmitButton loading={isActionLoading} loadingText="Creating...">Create Class</SubmitButton>
+                      <SubmitButton loading={isActionLoading} loadingText="Creating..." className={primaryButtonClass}>Create class</SubmitButton>
                     </DialogFooter>
                   </form>
                 </DialogContent>
               </Dialog>
               </div>
             </CardHeader>
-            <CardContent>
+            <CardContent className="pt-5">
               <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-[50px]">
+                <TableHeader className="[&_tr]:border-[color:var(--sa-hairline)]">
+                  <TableRow className="border-[color:var(--sa-hairline)] hover:bg-transparent">
+                    <TableHead className={cn(tableHeadClass, "w-[50px]")}>
                       <Checkbox 
                         checked={selectedClasses.length === classes.length && classes.length > 0}
                         onCheckedChange={(checked) => {
@@ -1369,18 +1389,18 @@ export default function AcademicManagement() {
                         }}
                       />
                     </TableHead>
-                    <TableHead>Class Name</TableHead>
-                    <TableHead>Level</TableHead>
-                    <TableHead>Room</TableHead>
-                    <TableHead>Students / Capacity</TableHead>
-                    <TableHead>Class Teacher</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
+                    <TableHead className={tableHeadClass}>Class name</TableHead>
+                    <TableHead className={tableHeadClass}>Level</TableHead>
+                    <TableHead className={tableHeadClass}>Room</TableHead>
+                    <TableHead className={tableHeadClass}>Students / capacity</TableHead>
+                    <TableHead className={tableHeadClass}>Class teacher</TableHead>
+                    <TableHead className={cn(tableHeadClass, "text-right")}>Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {classes.map((cls) => (
-                    <TableRow key={cls.id} className={selectedClasses.includes(cls.id) ? "bg-slate-50 dark:bg-slate-800/50" : ""}>
-                      <TableCell>
+                    <TableRow key={cls.id} className={cn(tableRowClass, selectedClasses.includes(cls.id) && "sa-active-row")}>
+                      <TableCell className="py-2.5">
                         <Checkbox 
                           checked={selectedClasses.includes(cls.id)}
                           onCheckedChange={(checked) => {
@@ -1389,24 +1409,24 @@ export default function AcademicManagement() {
                           }}
                         />
                       </TableCell>
-                      <TableCell className="font-medium">{cls.name}</TableCell>
-                      <TableCell>{cls.level}</TableCell>
-                      <TableCell>{cls.room}</TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <span className={`font-semibold ${cls.enrolledCount && cls.enrolledCount > cls.capacity ? 'text-red-600' : 'text-slate-900 dark:text-slate-100'}`}>
+                      <TableCell className="py-2.5 font-medium text-[color:var(--sa-text)]">{cls.name}</TableCell>
+                      <TableCell className="py-2.5 text-[color:var(--sa-text-2)]">{cls.level}</TableCell>
+                      <TableCell className="py-2.5 text-[color:var(--sa-text-2)]">{cls.room}</TableCell>
+                      <TableCell className="py-2.5">
+                        <div className="flex items-center gap-1.5 tabular-nums">
+                          <span className={cn("font-medium", cls.enrolledCount && cls.enrolledCount > cls.capacity ? 'text-[color:var(--sa-negative)]' : 'text-[color:var(--sa-text)]')}>
                             {cls.enrolledCount || 0}
                           </span>
-                          <span className="text-slate-400">/ {cls.capacity}</span>
+                          <span className="text-[color:var(--sa-text-3)]">/ {cls.capacity}</span>
                         </div>
                       </TableCell>
-                      <TableCell>{cls.classTeacherName}</TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex justify-end gap-2">
-                          <Button variant="ghost" size="sm" onClick={() => handleManageSubjects(cls)} title="Manage Subjects">
-                            <BookOpen className="h-4 w-4" />
+                      <TableCell className="py-2.5 text-[color:var(--sa-text-2)]">{cls.classTeacherName}</TableCell>
+                      <TableCell className="py-2.5 text-right">
+                        <div className="flex justify-end gap-1">
+                          <Button variant="ghost" size="sm" className={ghostIconButtonClass} onClick={() => handleManageSubjects(cls)} title="Manage subjects">
+                            <BookOpen className="h-4 w-4" strokeWidth={1.5} />
                           </Button>
-                          <Button variant="ghost" size="sm" onClick={() => {
+                          <Button variant="ghost" size="sm" className={ghostIconButtonClass} onClick={() => {
                             setClassForm({
                               id: cls.id,
                               name: cls.name,
@@ -1417,10 +1437,10 @@ export default function AcademicManagement() {
                             });
                             setIsEditClassOpen(true);
                           }}>
-                            <Edit className="h-4 w-4" />
+                            <Edit className="h-4 w-4" strokeWidth={1.5} />
                           </Button>
-                          <Button variant="ghost" size="sm" className="text-red-500" onClick={() => setConfirmState({ type: 'class', id: cls.id })}>
-                            <Trash2 className="h-4 w-4" />
+                          <Button variant="ghost" size="sm" className={dangerIconButtonClass} onClick={() => setConfirmState({ type: 'class', id: cls.id })}>
+                            <Trash2 className="h-4 w-4" strokeWidth={1.5} />
                           </Button>
                         </div>
                       </TableCell>
@@ -1428,7 +1448,7 @@ export default function AcademicManagement() {
                   ))}
                   {classes.length === 0 && (
                     <TableRow>
-                      <TableCell colSpan={7} className="text-center py-8 text-slate-500">
+                      <TableCell colSpan={7} className="py-8 text-center text-sm text-[color:var(--sa-text-3)]">
                         No classes found. Add your first class to get started.
                       </TableCell>
                     </TableRow>
@@ -1440,54 +1460,55 @@ export default function AcademicManagement() {
         </TabsContent>
         
         {/* DEPARTMENTS TAB */}
-        <TabsContent value="departments" className="space-y-4 mt-4">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
+        <TabsContent value="departments" className="mt-6 space-y-6">
+          <Card className={quietCard}>
+            <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-4 border-b border-[color:var(--sa-hairline)] pb-4">
               <div>
-                <CardTitle>School Departments</CardTitle>
-                <CardDescription>Organize subjects and staff into academic departments</CardDescription>
+                <CardTitle className={cardTitle}>School departments</CardTitle>
+                <CardDescription className={cardDescription}>Organise subjects and staff into academic departments</CardDescription>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {selectedDepartments.length > 0 && (
                   <Button 
-                    variant="destructive" 
+                    variant="outline" 
                     size="sm" 
                     disabled={isActionLoading}
+                    className={dangerSmallButtonClass}
                     onClick={() => setConfirmState({ 
                       type: 'bulk-department', 
-                      title: 'Bulk Delete Departments', 
+                      title: 'Bulk delete departments', 
                       message: `Are you sure you want to delete ${selectedDepartments.length} selected departments?` 
                     })}
                   >
-                    <Trash2 className="h-4 w-4 mr-2" /> Delete ({selectedDepartments.length})
+                    <Trash2 className="mr-2 h-4 w-4" strokeWidth={1.5} /> Delete ({selectedDepartments.length})
                   </Button>
                 )}
-                <Button variant="outline" size="sm" onClick={() => setIsImportOpen('departments')}>
-                  <FileSpreadsheet className="h-4 w-4 mr-2" /> Import Departments
+                <Button variant="outline" size="sm" className={smallOutlineButtonClass} onClick={() => setIsImportOpen('departments')}>
+                  <FileSpreadsheet className="mr-2 h-4 w-4" strokeWidth={1.5} /> Import departments
                 </Button>
                 <Dialog open={isAddDeptOpen} onOpenChange={setIsAddDeptOpen}>
                   <DialogTrigger asChild>
-                    <Button onClick={() => setDeptForm({ id: '', name: '', head_of_department_id: '' })}>
-                      <Plus className="h-4 w-4 mr-2" /> Add Department
+                    <Button className={primaryButtonClass} onClick={() => setDeptForm({ id: '', name: '', head_of_department_id: '' })}>
+                      <Plus className="mr-2 h-4 w-4" strokeWidth={1.5} /> Add department
                     </Button>
                   </DialogTrigger>
-                  <DialogContent>
+                  <DialogContent className={quietDialog}>
                     <DialogHeader>
-                      <DialogTitle>Add New Department</DialogTitle>
-                      <DialogDescription>Create a new academic department.</DialogDescription>
+                      <DialogTitle className={dialogTitle}>Add new department</DialogTitle>
+                      <DialogDescription className={dialogDescription}>Create a new academic department</DialogDescription>
                     </DialogHeader>
                     <form onSubmit={(e) => handleDeptSubmit(e, false)} className="space-y-4">
                       <div className="space-y-2">
-                        <Label>Department Name</Label>
+                        <Label className={fieldLabel}>Department name</Label>
                         <Input required placeholder="e.g. Science" value={deptForm.name} onChange={e => setDeptForm({ ...deptForm, name: e.target.value })} onBlur={e => setDeptForm({ ...deptForm, name: standardizeDepartmentName(e.target.value) })} />
-                        <div className="flex flex-wrap gap-1.5 mt-2">
-                          <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider block w-full">💡 Popular Departments:</span>
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          <span className="block w-full text-xs font-medium text-[color:var(--sa-text-3)]">Popular departments</span>
                           {(recommendations.departments && recommendations.departments.length > 0 ? recommendations.departments : ['Science', 'Mathematics', 'Languages', 'Humanities', 'Business', 'ICT']).map(dept => (
                             <button
                               key={dept}
                               type="button"
                               onClick={() => setDeptForm({ ...deptForm, name: dept })}
-                              className="text-[10px] font-semibold bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 transition-colors border border-slate-200 px-2 py-0.5 rounded-full"
+                              className="sa-ease rounded-full border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] px-2.5 py-1 text-xs text-[color:var(--sa-text-2)] hover:bg-[color:var(--sa-card)] hover:text-[color:var(--sa-text)]"
                             >
                               {dept}
                             </button>
@@ -1495,27 +1516,27 @@ export default function AcademicManagement() {
                         </div>
                       </div>
                       <div className="space-y-2">
-                        <Label>Head of Department (Optional)</Label>
+                        <Label className={fieldLabel}>Head of department (optional)</Label>
                         <Combobox
                           options={teachers.map(t => ({ label: t.fullName, value: t.id }))}
                           value={deptForm.head_of_department_id}
                           onValueChange={v => setDeptForm({ ...deptForm, head_of_department_id: v })}
-                          placeholder="Select Head of Department"
+                          placeholder="Select head of department"
                         />
                       </div>
                       <DialogFooter>
-                        <SubmitButton loading={isActionLoading} loadingText="Creating...">Create Department</SubmitButton>
+                        <SubmitButton loading={isActionLoading} loadingText="Creating..." className={primaryButtonClass}>Create department</SubmitButton>
                       </DialogFooter>
                     </form>
                   </DialogContent>
                 </Dialog>
               </div>
             </CardHeader>
-            <CardContent>
+            <CardContent className="pt-5">
               <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-[50px]">
+                <TableHeader className="[&_tr]:border-[color:var(--sa-hairline)]">
+                  <TableRow className="border-[color:var(--sa-hairline)] hover:bg-transparent">
+                    <TableHead className={cn(tableHeadClass, "w-[50px]")}>
                       <Checkbox 
                         checked={selectedDepartments.length === departments.length && departments.length > 0}
                         onCheckedChange={(checked) => {
@@ -1524,15 +1545,15 @@ export default function AcademicManagement() {
                         }}
                       />
                     </TableHead>
-                    <TableHead>Department Name</TableHead>
-                    <TableHead>Head of Department</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
+                    <TableHead className={tableHeadClass}>Department name</TableHead>
+                    <TableHead className={tableHeadClass}>Head of department</TableHead>
+                    <TableHead className={cn(tableHeadClass, "text-right")}>Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {departments.map((dept) => (
-                    <TableRow key={dept.id} className={selectedDepartments.includes(dept.id) ? "bg-slate-50 dark:bg-slate-800/50" : ""}>
-                      <TableCell>
+                    <TableRow key={dept.id} className={cn(tableRowClass, selectedDepartments.includes(dept.id) && "sa-active-row")}>
+                      <TableCell className="py-2.5">
                         <Checkbox 
                           checked={selectedDepartments.includes(dept.id)}
                           onCheckedChange={(checked) => {
@@ -1541,20 +1562,20 @@ export default function AcademicManagement() {
                           }}
                         />
                       </TableCell>
-                      <TableCell className="font-medium">{dept.name}</TableCell>
-                      <TableCell>
-                        {dept.head_of_department?.full_name || <span className="text-muted-foreground italic">Unassigned</span>}
+                      <TableCell className="py-2.5 font-medium text-[color:var(--sa-text)]">{dept.name}</TableCell>
+                      <TableCell className="py-2.5 text-[color:var(--sa-text-2)]">
+                        {dept.head_of_department?.full_name || <span className="text-[color:var(--sa-text-3)]">Unassigned</span>}
                       </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex justify-end gap-2">
-                          <Button variant="ghost" size="sm" onClick={() => {
+                      <TableCell className="py-2.5 text-right">
+                        <div className="flex justify-end gap-1">
+                          <Button variant="ghost" size="sm" className={ghostIconButtonClass} onClick={() => {
                             setDeptForm({ id: dept.id, name: dept.name, head_of_department_id: dept.head_of_department_id || '' });
                             setIsEditDeptOpen(true);
                           }}>
-                            <Edit className="h-4 w-4" />
+                            <Edit className="h-4 w-4" strokeWidth={1.5} />
                           </Button>
-                          <Button variant="ghost" size="sm" className="text-red-500" onClick={() => setConfirmState({ type: 'department', id: dept.id })}>
-                            <Trash2 className="h-4 w-4" />
+                          <Button variant="ghost" size="sm" className={dangerIconButtonClass} onClick={() => setConfirmState({ type: 'department', id: dept.id })}>
+                            <Trash2 className="h-4 w-4" strokeWidth={1.5} />
                           </Button>
                         </div>
                       </TableCell>
@@ -1562,7 +1583,7 @@ export default function AcademicManagement() {
                   ))}
                   {departments.length === 0 && (
                     <TableRow>
-                      <TableCell colSpan={3} className="text-center py-8 text-slate-500">
+                      <TableCell colSpan={4} className="py-8 text-center text-sm text-[color:var(--sa-text-3)]">
                         No departments found. Add your first department to get started.
                       </TableCell>
                     </TableRow>
@@ -1573,27 +1594,27 @@ export default function AcademicManagement() {
           </Card>
 
           <Dialog open={isEditDeptOpen} onOpenChange={setIsEditDeptOpen}>
-            <DialogContent>
+            <DialogContent className={quietDialog}>
               <DialogHeader>
-                <DialogTitle>Edit Department</DialogTitle>
-                <DialogDescription>Update department details.</DialogDescription>
+                <DialogTitle className={dialogTitle}>Edit department</DialogTitle>
+                <DialogDescription className={dialogDescription}>Update department details</DialogDescription>
               </DialogHeader>
               <form onSubmit={(e) => handleDeptSubmit(e, true)} className="space-y-4">
                 <div className="space-y-2">
-                  <Label>Department Name</Label>
+                  <Label className={fieldLabel}>Department name</Label>
                   <Input required placeholder="e.g. Science" value={deptForm.name} onChange={e => setDeptForm({ ...deptForm, name: e.target.value })} onBlur={e => setDeptForm({ ...deptForm, name: standardizeDepartmentName(e.target.value) })} />
                 </div>
                 <div className="space-y-2">
-                  <Label>Head of Department (Optional)</Label>
+                  <Label className={fieldLabel}>Head of department (optional)</Label>
                   <Combobox
                     options={teachers.map(t => ({ label: t.fullName, value: t.id }))}
                     value={deptForm.head_of_department_id}
                     onValueChange={v => setDeptForm({ ...deptForm, head_of_department_id: v })}
-                    placeholder="Select Head of Department"
+                    placeholder="Select head of department"
                   />
                 </div>
                 <DialogFooter>
-                  <SubmitButton loading={isActionLoading} loadingText="Updating...">Update Department</SubmitButton>
+                  <SubmitButton loading={isActionLoading} loadingText="Updating..." className={primaryButtonClass}>Update department</SubmitButton>
                 </DialogFooter>
               </form>
             </DialogContent>
@@ -1601,46 +1622,47 @@ export default function AcademicManagement() {
         </TabsContent>
 
         {/* SUBJECTS TAB */}
-        <TabsContent value="subjects" className="space-y-4 mt-4">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
+        <TabsContent value="subjects" className="mt-6 space-y-6">
+          <Card className={quietCard}>
+            <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-4 border-b border-[color:var(--sa-hairline)] pb-4">
               <div>
-                <CardTitle>Subjects Curriculum</CardTitle>
-                <CardDescription>Manage subjects and department heads</CardDescription>
+                <CardTitle className={cardTitle}>Subjects curriculum</CardTitle>
+                <CardDescription className={cardDescription}>Manage subjects and department heads</CardDescription>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {selectedSubjects.length > 0 && (
                   <Button 
-                    variant="destructive" 
+                    variant="outline" 
                     size="sm" 
                     disabled={isActionLoading}
+                    className={dangerSmallButtonClass}
                     onClick={() => setConfirmState({ 
                       type: 'bulk-subject', 
-                      title: 'Bulk Delete Subjects', 
+                      title: 'Bulk delete subjects', 
                       message: `Are you sure you want to delete ${selectedSubjects.length} selected subjects? This will remove all their associations.` 
                     })}
                   >
-                    <Trash2 className="h-4 w-4 mr-2" /> Delete ({selectedSubjects.length})
+                    <Trash2 className="mr-2 h-4 w-4" strokeWidth={1.5} /> Delete ({selectedSubjects.length})
                   </Button>
                 )}
-                <Button variant="outline" size="sm" onClick={() => setIsImportOpen('subjects')}>
-                  <FileSpreadsheet className="h-4 w-4 mr-2" /> Import Subjects
+                <Button variant="outline" size="sm" className={smallOutlineButtonClass} onClick={() => setIsImportOpen('subjects')}>
+                  <FileSpreadsheet className="mr-2 h-4 w-4" strokeWidth={1.5} /> Import subjects
                 </Button>
                 <Dialog open={isAddSubjectOpen} onOpenChange={setIsAddSubjectOpen}>
                 <DialogTrigger asChild>
-                  <Button onClick={() => setSubjectForm({ id: '', name: '', department: '', headTeacherId: '', code: '' })}>
-                    <Plus className="h-4 w-4 mr-2" /> Add Subject
+                  <Button className={primaryButtonClass} onClick={() => setSubjectForm({ id: '', name: '', department: '', headTeacherId: '', code: '' })}>
+                    <Plus className="mr-2 h-4 w-4" strokeWidth={1.5} /> Add subject
                   </Button>
                 </DialogTrigger>
-                <DialogContent>
+                <DialogContent className={quietDialog}>
                   <DialogHeader>
-                    <DialogTitle>Add New Subject</DialogTitle>
-                    <DialogDescription>Add a new subject to the curriculum.</DialogDescription>
+                    <DialogTitle className={dialogTitle}>Add new subject</DialogTitle>
+                    <DialogDescription className={dialogDescription}>Add a new subject to the curriculum</DialogDescription>
                   </DialogHeader>
                   <form onSubmit={(e) => handleSubjectSubmit(e, false)} className="space-y-4">
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-2">
-                        <Label>Subject Name</Label>
+                        <Label className={fieldLabel}>Subject name</Label>
                         <Input 
                           required 
                           placeholder="e.g. Mathematics" 
@@ -1669,13 +1691,13 @@ export default function AcademicManagement() {
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label>Code</Label>
+                        <Label className={fieldLabel}>Code</Label>
                         <Input placeholder="e.g. MAT101" value={subjectForm.code} onChange={e => setSubjectForm({ ...subjectForm, code: e.target.value })} />
                       </div>
                     </div>
 
-                    <div className="bg-slate-50 p-3 rounded-xl border border-slate-100 space-y-2">
-                      <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider block">💡 Popular Subjects (click to prefill):</span>
+                    <div className="space-y-2 rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] p-3">
+                      <span className="block text-xs font-medium text-[color:var(--sa-text-3)]">Popular subjects (click to prefill)</span>
                       <div className="flex flex-wrap gap-1.5">
                         {(recommendations.subjects && recommendations.subjects.length > 0 ? recommendations.subjects : [
                           { name: 'Mathematics', code: 'MATH', dept: 'Mathematics' },
@@ -1703,7 +1725,7 @@ export default function AcademicManagement() {
                                 headTeacherId: deptObj?.head_of_department_id || ''
                               });
                             }}
-                            className="text-[10px] font-semibold bg-white hover:bg-indigo-50 hover:text-indigo-600 transition-colors border border-slate-200 px-2 py-0.5 rounded-full"
+                            className="sa-ease rounded-full border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] px-2.5 py-1 text-xs text-[color:var(--sa-text-2)] hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-text)]"
                           >
                             {sub.name}
                           </button>
@@ -1711,7 +1733,7 @@ export default function AcademicManagement() {
                       </div>
                     </div>
                     <div className="space-y-2">
-                      <Label>Department</Label>
+                      <Label className={fieldLabel}>Department</Label>
                       <div className="flex gap-2">
                         <Select 
                           value={subjectForm.department} 
@@ -1736,7 +1758,8 @@ export default function AcademicManagement() {
                         <Button 
                           type="button" 
                           variant="outline"
-                          title="Create New Department"
+                          className="h-10 w-10 px-0 border-[color:var(--sa-hairline)] shadow-none hover:bg-[color:var(--sa-raised)] sa-ease"
+                          title="Create new department"
                           onClick={async () => {
                             const name = window.prompt("Enter new department name:");
                             if (name && name.trim()) {
@@ -1763,12 +1786,12 @@ export default function AcademicManagement() {
                             }
                           }}
                         >
-                          <Plus className="h-4 w-4" />
+                          <Plus className="h-4 w-4" strokeWidth={1.5} />
                         </Button>
                       </div>
                     </div>
                     <div className="space-y-2">
-                      <Label>Head of Department</Label>
+                      <Label className={fieldLabel}>Head of department</Label>
                       <Combobox
                         options={teachers.map(t => ({ label: t.fullName, value: t.id }))}
                         value={subjectForm.headTeacherId}
@@ -1777,18 +1800,18 @@ export default function AcademicManagement() {
                       />
                     </div>
                     <DialogFooter>
-                      <SubmitButton loading={isActionLoading} loadingText="Creating...">Create Subject</SubmitButton>
+                      <SubmitButton loading={isActionLoading} loadingText="Creating..." className={primaryButtonClass}>Create subject</SubmitButton>
                     </DialogFooter>
                   </form>
                 </DialogContent>
               </Dialog>
               </div>
             </CardHeader>
-            <CardContent>
+            <CardContent className="pt-5">
               <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-[50px]">
+                <TableHeader className="[&_tr]:border-[color:var(--sa-hairline)]">
+                  <TableRow className="border-[color:var(--sa-hairline)] hover:bg-transparent">
+                    <TableHead className={cn(tableHeadClass, "w-[50px]")}>
                       <Checkbox 
                         checked={selectedSubjects.length === subjects.length && subjects.length > 0}
                         onCheckedChange={(checked) => {
@@ -1797,17 +1820,17 @@ export default function AcademicManagement() {
                         }}
                       />
                     </TableHead>
-                    <TableHead>Code</TableHead>
-                    <TableHead>Subject Name</TableHead>
-                    <TableHead>Department</TableHead>
-                    <TableHead>Head of Dept</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
+                    <TableHead className={tableHeadClass}>Code</TableHead>
+                    <TableHead className={tableHeadClass}>Subject name</TableHead>
+                    <TableHead className={tableHeadClass}>Department</TableHead>
+                    <TableHead className={tableHeadClass}>Head of dept</TableHead>
+                    <TableHead className={cn(tableHeadClass, "text-right")}>Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {subjects.map((sub) => (
-                    <TableRow key={sub.id} className={selectedSubjects.includes(sub.id) ? "bg-slate-50 dark:bg-slate-800/50" : ""}>
-                      <TableCell>
+                    <TableRow key={sub.id} className={cn(tableRowClass, selectedSubjects.includes(sub.id) && "sa-active-row")}>
+                      <TableCell className="py-2.5">
                         <Checkbox 
                           checked={selectedSubjects.includes(sub.id)}
                           onCheckedChange={(checked) => {
@@ -1816,13 +1839,13 @@ export default function AcademicManagement() {
                           }}
                         />
                       </TableCell>
-                      <TableCell className="font-mono text-xs">{sub.code}</TableCell>
-                      <TableCell className="font-medium">{sub.name}</TableCell>
-                      <TableCell>{sub.department}</TableCell>
-                      <TableCell>{sub.headTeacherName}</TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex justify-end gap-2">
-                          <Button variant="ghost" size="sm" onClick={() => {
+                      <TableCell className="py-2.5 font-mono text-xs text-[color:var(--sa-text-2)]">{sub.code}</TableCell>
+                      <TableCell className="py-2.5 font-medium text-[color:var(--sa-text)]">{sub.name}</TableCell>
+                      <TableCell className="py-2.5 text-[color:var(--sa-text-2)]">{sub.department}</TableCell>
+                      <TableCell className="py-2.5 text-[color:var(--sa-text-2)]">{sub.headTeacherName}</TableCell>
+                      <TableCell className="py-2.5 text-right">
+                        <div className="flex justify-end gap-1">
+                          <Button variant="ghost" size="sm" className={ghostIconButtonClass} onClick={() => {
                             setSubjectForm({
                               id: sub.id,
                               name: sub.name,
@@ -1832,10 +1855,10 @@ export default function AcademicManagement() {
                             });
                             setIsEditSubjectOpen(true);
                           }}>
-                            <Edit className="h-4 w-4" />
+                            <Edit className="h-4 w-4" strokeWidth={1.5} />
                           </Button>
-                          <Button variant="ghost" size="sm" className="text-red-500" onClick={() => setConfirmState({ type: 'subject', id: sub.id })}>
-                            <Trash2 className="h-4 w-4" />
+                          <Button variant="ghost" size="sm" className={dangerIconButtonClass} onClick={() => setConfirmState({ type: 'subject', id: sub.id })}>
+                            <Trash2 className="h-4 w-4" strokeWidth={1.5} />
                           </Button>
                         </div>
                       </TableCell>
@@ -1843,7 +1866,7 @@ export default function AcademicManagement() {
                   ))}
                   {subjects.length === 0 && (
                     <TableRow>
-                      <TableCell colSpan={6} className="text-center py-8 text-slate-500">
+                      <TableCell colSpan={6} className="py-8 text-center text-sm text-[color:var(--sa-text-3)]">
                         No subjects found. Add your first subject.
                       </TableCell>
                     </TableRow>
@@ -1856,17 +1879,17 @@ export default function AcademicManagement() {
 
         {/* TIMETABLE TAB */}
         {/* ALLOCATIONS TAB */}
-        <TabsContent value="allocations" className="space-y-4 mt-4">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
+        <TabsContent value="allocations" className="mt-6 space-y-6">
+          <Card className={quietCard}>
+            <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-4 border-b border-[color:var(--sa-hairline)] pb-4">
               <div>
-                <CardTitle>Subject Allocation</CardTitle>
-                <CardDescription>Assign teachers to subjects for each class.</CardDescription>
+                <CardTitle className={cardTitle}>Subject allocation</CardTitle>
+                <CardDescription className={cardDescription}>Assign teachers to subjects for each class</CardDescription>
               </div>
-              <div className="flex gap-4 items-center">
+              <div className="flex flex-wrap items-center gap-2">
                 <Select value={allocationClassId} onValueChange={setAllocationClassId}>
                   <SelectTrigger className="w-[200px]">
-                    <SelectValue placeholder="Select Class" />
+                    <SelectValue placeholder="Select class" />
                   </SelectTrigger>
                   <SelectContent>
                     {classes.map(c => (
@@ -1877,24 +1900,24 @@ export default function AcademicManagement() {
 
                 <Dialog open={isAddAllocationOpen} onOpenChange={setIsAddAllocationOpen}>
                   <DialogTrigger asChild>
-                    <Button disabled={!allocationClassId}>
-                      <Plus className="h-4 w-4 mr-2" /> Assign Subject
+                    <Button className={primaryButtonClass} disabled={!allocationClassId}>
+                      <Plus className="mr-2 h-4 w-4" strokeWidth={1.5} /> Assign subject
                     </Button>
                   </DialogTrigger>
-                  <DialogContent>
+                  <DialogContent className={quietDialog}>
                     <DialogHeader>
-                      <DialogTitle>Assign Subject to Class</DialogTitle>
-                      <DialogDescription>Select a subject and a teacher. To give a subject more than one teacher, use "Add teacher" on its row.</DialogDescription>
+                      <DialogTitle className={dialogTitle}>Assign subject to class</DialogTitle>
+                      <DialogDescription className={dialogDescription}>Select a subject and a teacher. To give a subject more than one teacher, use "Add teacher" on its row.</DialogDescription>
                     </DialogHeader>
                     <div className="space-y-4">
                       <div className="space-y-2">
-                        <Label>Subject</Label>
+                        <Label className={fieldLabel}>Subject</Label>
                         <Select 
                           value={allocationForm.subjectId} 
                           onValueChange={v => setAllocationForm({...allocationForm, subjectId: v})}
                         >
                           <SelectTrigger>
-                            <SelectValue placeholder="Select Subject" />
+                            <SelectValue placeholder="Select subject" />
                           </SelectTrigger>
                           <SelectContent>
                             {subjects
@@ -1906,18 +1929,18 @@ export default function AcademicManagement() {
                         </Select>
                       </div>
                       <div className="space-y-2">
-                        <Label>Teacher</Label>
+                        <Label className={fieldLabel}>Teacher</Label>
                         <Combobox
                           options={teachers.map(t => ({ label: t.fullName, value: t.id }))}
                           value={allocationForm.teacherId}
                           onValueChange={v => setAllocationForm({...allocationForm, teacherId: v})}
-                          placeholder="Select Teacher"
+                          placeholder="Select teacher"
                         />
                       </div>
                     </div>
                     <DialogFooter>
-                      <Button onClick={handleAllocationSubmit} disabled={!allocationForm.subjectId || isActionLoading}>
-                        {isActionLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                      <Button onClick={handleAllocationSubmit} disabled={!allocationForm.subjectId || isActionLoading} className={primaryButtonClass}>
+                        {isActionLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" strokeWidth={1.5} />}
                         {isActionLoading ? 'Assigning...' : 'Assign'}
                       </Button>
                     </DialogFooter>
@@ -1925,44 +1948,44 @@ export default function AcademicManagement() {
                 </Dialog>
               </div>
             </CardHeader>
-            <CardContent>
+            <CardContent className="pt-5">
               {!allocationClassId ? (
-                <div className="text-center py-12 text-muted-foreground border-2 border-dashed rounded-lg">
+                <div className={quietEmptyState}>
                   Please select a class to view allocations.
                 </div>
               ) : isLoadingAllocations ? (
-                <div className="flex justify-center py-8"><Loader2 className="h-8 w-8 animate-spin" /></div>
+                <div className="flex justify-center py-8"><Loader2 className="h-5 w-5 animate-spin text-[color:var(--sa-accent-text)]" strokeWidth={1.5} /></div>
               ) : classSubjects.length === 0 ? (
-                <div className="text-center py-12 text-muted-foreground">
+                <div className={quietEmptyState}>
                   No subjects assigned to this class yet.
                 </div>
               ) : (
                 <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Subject Code</TableHead>
-                      <TableHead>Subject Name</TableHead>
-                      <TableHead>Department</TableHead>
-                      <TableHead>Assigned Teachers</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
+                  <TableHeader className="[&_tr]:border-[color:var(--sa-hairline)]">
+                    <TableRow className="border-[color:var(--sa-hairline)] hover:bg-transparent">
+                      <TableHead className={tableHeadClass}>Subject code</TableHead>
+                      <TableHead className={tableHeadClass}>Subject name</TableHead>
+                      <TableHead className={tableHeadClass}>Department</TableHead>
+                      <TableHead className={tableHeadClass}>Assigned teachers</TableHead>
+                      <TableHead className={cn(tableHeadClass, "text-right")}>Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {classSubjects.map((cs) => (
-                      <TableRow key={cs.id}>
-                        <TableCell>{cs.code}</TableCell>
-                        <TableCell className="font-medium">
+                      <TableRow key={cs.id} className={tableRowClass}>
+                        <TableCell className="py-2.5 font-mono text-xs text-[color:var(--sa-text-2)]">{cs.code}</TableCell>
+                        <TableCell className="py-2.5 font-medium text-[color:var(--sa-text)]">
                           <div className="flex flex-wrap items-center gap-2">
                             <span>{cs.name}</span>
                             {(cs.teachers?.length ?? 0) > 1 && (
-                              <Badge variant="secondary">
+                              <span className={chipClass}>
                                 {cs.teachers?.length} teachers
-                              </Badge>
+                              </span>
                             )}
                           </div>
                         </TableCell>
-                        <TableCell>{cs.department}</TableCell>
-                        <TableCell>
+                        <TableCell className="py-2.5 text-[color:var(--sa-text-2)]">{cs.department}</TableCell>
+                        <TableCell className="py-2.5">
                           <div className="flex min-w-[200px] flex-col gap-2">
                             {getClassSubjectAllocations(cs).map((allocation) => (
                               <div key={allocation.classSubjectId} className="flex items-center gap-1">
@@ -2016,15 +2039,15 @@ export default function AcademicManagement() {
                                         type="button"
                                         variant="ghost"
                                         size="icon"
-                                        className="h-8 w-8 shrink-0 text-red-500 hover:text-red-700"
+                                        className="h-8 w-8 shrink-0 text-[color:var(--sa-negative)] hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-negative)] sa-ease"
                                         aria-label={`Remove ${allocation.teacherName || 'teacher'} from ${cs.name}`}
                                         disabled={removingTeacherAllocationId === allocation.classSubjectId}
                                         onClick={() => handleRemoveTeacherAssignment(cs, allocation)}
                                       >
                                         {removingTeacherAllocationId === allocation.classSubjectId ? (
-                                          <Loader2 className="h-4 w-4 animate-spin" />
+                                          <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
                                         ) : (
-                                          <UserMinus className="h-4 w-4" />
+                                          <UserMinus className="h-4 w-4" strokeWidth={1.5} />
                                         )}
                                       </Button>
                                     </TooltipTrigger>
@@ -2045,7 +2068,7 @@ export default function AcademicManagement() {
                                   type="button"
                                   variant="ghost"
                                   size="sm"
-                                  className="h-8 w-fit text-xs"
+                                  className="h-8 w-fit px-2 text-xs font-medium text-[color:var(--sa-accent-text)] hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-accent-text)] sa-ease"
                                   disabled={!hasAvailableTeachers}
                                   title={hasAvailableTeachers ? undefined : 'All teachers are already assigned to this subject'}
                                   onClick={() => {
@@ -2053,20 +2076,20 @@ export default function AcademicManagement() {
                                     setAddTeacherSelection('');
                                   }}
                                 >
-                                  <UserPlus className="mr-1 h-3.5 w-3.5" /> Add teacher
+                                  <UserPlus className="mr-1 h-3.5 w-3.5" strokeWidth={1.5} /> Add teacher
                                 </Button>
                               );
                             })()}
                           </div>
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="py-2.5 text-right">
                           <Button 
                             variant="ghost" 
                             size="sm" 
-                            className="text-red-500 hover:text-red-700"
+                            className={dangerIconButtonClass}
                             onClick={() => handleRemoveAllocation(cs.id)}
                           >
-                            <Trash2 className="h-4 w-4" />
+                            <Trash2 className="h-4 w-4" strokeWidth={1.5} />
                           </Button>
                         </TableCell>
                       </TableRow>
@@ -2086,15 +2109,15 @@ export default function AcademicManagement() {
               }
             }}
           >
-            <DialogContent>
+            <DialogContent className={quietDialog}>
               <DialogHeader>
-                <DialogTitle>Add Teacher to {addTeacherTarget?.name}</DialogTitle>
-                <DialogDescription>
+                <DialogTitle className={dialogTitle}>Add teacher to {addTeacherTarget?.name}</DialogTitle>
+                <DialogDescription className={dialogDescription}>
                   Assign an additional teacher to this subject. Existing teachers are kept.
                 </DialogDescription>
               </DialogHeader>
               <div className="space-y-2">
-                <Label>Teacher</Label>
+                <Label className={fieldLabel}>Teacher</Label>
                 <Combobox
                   options={addTeacherTarget
                     ? teachers
@@ -2105,69 +2128,70 @@ export default function AcademicManagement() {
                     : []}
                   value={addTeacherSelection}
                   onValueChange={setAddTeacherSelection}
-                  placeholder="Select Teacher"
+                  placeholder="Select teacher"
                 />
               </div>
               <DialogFooter>
                 <Button
                   onClick={handleAddTeacherToSubject}
                   disabled={!addTeacherSelection || isAddingTeacher}
+                  className={primaryButtonClass}
                 >
-                  {isAddingTeacher && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  {isAddingTeacher ? 'Adding...' : 'Add Teacher'}
+                  {isAddingTeacher && <Loader2 className="mr-2 h-4 w-4 animate-spin" strokeWidth={1.5} />}
+                  {isAddingTeacher ? 'Adding...' : 'Add teacher'}
                 </Button>
               </DialogFooter>
             </DialogContent>
           </Dialog>
         </TabsContent>
 
-        <TabsContent value="timetable" className="space-y-4 mt-4">
+        <TabsContent value="timetable" className="mt-6 space-y-6">
           <TimetableManagement />
         </TabsContent>
 
         {/* GRADING SCALES TAB */}
-        <TabsContent value="grading-scales" className="space-y-4 mt-4">
-          <Card>
-            <CardHeader>
-              <div className="flex flex-row items-center justify-between">
+        <TabsContent value="grading-scales" className="mt-6 space-y-6">
+          <Card className={quietCard}>
+            <CardHeader className="border-b border-[color:var(--sa-hairline)] pb-4">
+              <div className="flex flex-row flex-wrap items-start justify-between gap-4">
                 <div>
-                  <CardTitle>Grading Scales</CardTitle>
-                  <CardDescription>Manage grading schemes for different grade groups.</CardDescription>
+                  <CardTitle className={cardTitle}>Grading scales</CardTitle>
+                  <CardDescription className={cardDescription}>Manage grading schemes for different grade groups</CardDescription>
                 </div>
                 <Dialog open={isAddScaleOpen} onOpenChange={setIsAddScaleOpen}>
                   <DialogTrigger asChild>
-                    <Button onClick={() => setScaleForm({ id: '', grade: '', min_percentage: 0, max_percentage: 100, description: '', section: activeGradingTab })}>
-                      <Plus className="h-4 w-4 mr-2" /> Add Grade Scale
+                    <Button className={primaryButtonClass} onClick={() => setScaleForm({ id: '', grade: '', min_percentage: 0, max_percentage: 100, description: '', section: activeGradingTab })}>
+                      <Plus className="mr-2 h-4 w-4" strokeWidth={1.5} /> Add grade scale
                     </Button>
                   </DialogTrigger>
-                  <DialogContent>
+                  <DialogContent className={quietDialog}>
                     <DialogHeader>
-                      <DialogTitle>Add Grading Scale</DialogTitle>
+                      <DialogTitle className={dialogTitle}>Add grading scale</DialogTitle>
                     </DialogHeader>
                     <form onSubmit={(e) => handleScaleSubmit(e, false)} className="space-y-4">
                       <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-2">
-                          <Label>Grade (e.g., A+ or 1)</Label>
+                          <Label className={fieldLabel}>Grade (e.g. A+ or 1)</Label>
                           <Input required value={scaleForm.grade} onChange={e => setScaleForm({ ...scaleForm, grade: e.target.value })} />
                         </div>
                         <div className="space-y-2">
-                          <Label>Min %</Label>
+                          <Label className={fieldLabel}>Min %</Label>
                           <Input type="number" required value={scaleForm.min_percentage} onChange={e => setScaleForm({ ...scaleForm, min_percentage: parseInt(e.target.value) })} />
                         </div>
                         <div className="space-y-2">
-                          <Label>Max %</Label>
+                          <Label className={fieldLabel}>Max %</Label>
                           <Input type="number" required value={scaleForm.max_percentage} onChange={e => setScaleForm({ ...scaleForm, max_percentage: parseInt(e.target.value) })} />
                         </div>
                       </div>
                       <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-2">
-                          <Label>Description</Label>
+                          <Label className={fieldLabel}>Description</Label>
                           <Input value={scaleForm.description} onChange={e => setScaleForm({ ...scaleForm, description: e.target.value })} />
                         </div>
                         <div className="space-y-2">
-                           <Label>Section</Label>
+                           <Label className={fieldLabel}>Section</Label>
                            <Select 
-                             value={scaleForm.section || 'secondary'} 
+                             value={scaleForm.section || 'standard'} 
                              onValueChange={v => setScaleForm({ ...scaleForm, section: v })}
                            >
                              <SelectTrigger>
@@ -2183,26 +2207,26 @@ export default function AcademicManagement() {
                         </div>
                       </div>
                       <DialogFooter>
-                        <SubmitButton loading={isActionLoading}>Save</SubmitButton>
+                        <SubmitButton loading={isActionLoading} className={primaryButtonClass}>Save</SubmitButton>
                       </DialogFooter>
                     </form>
                   </DialogContent>
                 </Dialog>
               </div>
             </CardHeader>
-            <CardContent>
+            <CardContent className="pt-5">
               <Tabs value={activeGradingTab} onValueChange={setActiveGradingTab} className="w-full">
-                <TabsList className="grid w-full grid-cols-4 mb-6">
-                  <TabsTrigger value="preschool" className="text-xs font-bold">Pre-School</TabsTrigger>
-                  <TabsTrigger value="primary-junior" className="text-xs font-bold">Grade 1 - 4</TabsTrigger>
-                  <TabsTrigger value="primary-senior" className="text-xs font-bold">Grade 5 - 7</TabsTrigger>
-                  <TabsTrigger value="standard" className="text-xs font-bold">Secondary (Form 1 - Grade 12)</TabsTrigger>
+                <TabsList className="mb-6 grid h-auto w-full grid-cols-4 rounded-lg bg-[color:var(--sa-raised)] p-1">
+                  <TabsTrigger value="preschool" className="sa-ease rounded-md text-xs font-medium text-[color:var(--sa-text-2)] data-[state=active]:bg-[color:var(--sa-card)] data-[state=active]:text-[color:var(--sa-text)] data-[state=active]:shadow-none">Pre-School</TabsTrigger>
+                  <TabsTrigger value="primary-junior" className="sa-ease rounded-md text-xs font-medium text-[color:var(--sa-text-2)] data-[state=active]:bg-[color:var(--sa-card)] data-[state=active]:text-[color:var(--sa-text)] data-[state=active]:shadow-none">Grade 1 - 4</TabsTrigger>
+                  <TabsTrigger value="primary-senior" className="sa-ease rounded-md text-xs font-medium text-[color:var(--sa-text-2)] data-[state=active]:bg-[color:var(--sa-card)] data-[state=active]:text-[color:var(--sa-text)] data-[state=active]:shadow-none">Grade 5 - 7</TabsTrigger>
+                  <TabsTrigger value="standard" className="sa-ease rounded-md text-xs font-medium text-[color:var(--sa-text-2)] data-[state=active]:bg-[color:var(--sa-card)] data-[state=active]:text-[color:var(--sa-text)] data-[state=active]:shadow-none">Secondary (Form 1 - Grade 12)</TabsTrigger>
                 </TabsList>
 
                 {['preschool', 'primary-junior', 'primary-senior', 'standard'].map((group) => {
                   const filteredScales = gradingScales.filter(scale => {
                     // Use explicit section if available
-                    if (scale.section) return scale.section === group;
+                    if (scale.section) return (scale.section === 'secondary' ? 'standard' : scale.section) === group;
                     
                     // Fallback to name-based logic for legacy data
                     const g = scale.grade.toUpperCase();
@@ -2252,51 +2276,57 @@ export default function AcademicManagement() {
                   return (
                     <TabsContent key={group} value={group} className="space-y-4">
                       <Table>
-                        <TableHeader>
-                          <TableRow>
-                            <TableHead>Grade</TableHead>
-                            <TableHead>Range</TableHead>
-                            <TableHead>Description</TableHead>
-                            <TableHead className="text-right">Status</TableHead>
-                            <TableHead className="text-right">Actions</TableHead>
+                        <TableHeader className="[&_tr]:border-[color:var(--sa-hairline)]">
+                          <TableRow className="border-[color:var(--sa-hairline)] hover:bg-transparent">
+                            <TableHead className={tableHeadClass}>Grade</TableHead>
+                            <TableHead className={tableHeadClass}>Range</TableHead>
+                            <TableHead className={tableHeadClass}>Description</TableHead>
+                            <TableHead className={cn(tableHeadClass, "text-right")}>Status</TableHead>
+                            <TableHead className={cn(tableHeadClass, "text-right")}>Actions</TableHead>
                           </TableRow>
                         </TableHeader>
                         <TableBody>
                           {displayScales.map((scale: any, sIdx: number) => (
-                            <TableRow key={scale.id || `default-${sIdx}`}>
-                              <TableCell className="font-bold">
+                            <TableRow key={scale.id || `default-${sIdx}`} className={tableRowClass}>
+                              <TableCell className="py-2.5 font-medium text-[color:var(--sa-text)]">
                                 <div className="flex items-center gap-2">
                                   {scale.grade}
-                                  {!scale.id && <Badge variant="outline" className="text-[10px] uppercase font-black bg-blue-50 text-blue-600 border-blue-100">Default</Badge>}
+                                  {!scale.id && <span className={chipClass}>Default</span>}
                                 </div>
                               </TableCell>
-                              <TableCell>
+                              <TableCell className="py-2.5 tabular-nums text-[color:var(--sa-text-2)]">
                                 {group === 'primary-senior' && scale.max_percentage > 100
                                   ? `${scale.min_percentage} - ${scale.max_percentage} (out of 150 marks)`
                                   : `${scale.min_percentage}% - ${scale.max_percentage}%`}
                               </TableCell>
-                              <TableCell>{scale.description}</TableCell>
-                              <TableCell className="text-right">
+                              <TableCell className="py-2.5 text-[color:var(--sa-text-2)]">{scale.description}</TableCell>
+                              <TableCell className="py-2.5 text-right">
                                 {!scale.id ? (
-                                  <span className="text-[10px] font-bold text-slate-400 uppercase">System Active</span>
+                                  <span className="inline-flex items-center gap-1.5 text-xs text-[color:var(--sa-text-3)]">
+                                    <span className="h-1.5 w-1.5 rounded-full bg-[color:var(--sa-text-3)]" />
+                                    System active
+                                  </span>
                                 ) : (
-                                  <span className="text-[10px] font-bold text-green-600 uppercase">Custom Override</span>
+                                  <span className="inline-flex items-center gap-1.5 text-xs text-[color:var(--sa-positive)]">
+                                    <span className="h-1.5 w-1.5 rounded-full bg-[color:var(--sa-positive)]" />
+                                    Custom override
+                                  </span>
                                 )}
                               </TableCell>
-                              <TableCell className="text-right">
-                                <div className="flex justify-end gap-2">
-                                  <Button variant="ghost" size="sm" onClick={() => {
+                              <TableCell className="py-2.5 text-right">
+                                <div className="flex justify-end gap-1">
+                                  <Button variant="ghost" size="sm" className={ghostIconButtonClass} onClick={() => {
                                     setScaleForm({
                                       ...scale,
-                                      section: scale.section || group
+                                      section: scale.section === 'secondary' ? 'standard' : (scale.section || group)
                                     });
                                     setIsEditScaleOpen(true);
                                   }}>
-                                    <Edit className="h-4 w-4" />
+                                    <Edit className="h-4 w-4" strokeWidth={1.5} />
                                   </Button>
                                   {scale.id && scale.school_id === currentSchoolId && (
-                                    <Button variant="ghost" size="sm" className="text-red-500" onClick={() => setConfirmState({ type: 'scale', id: scale.id })}>
-                                      <Trash2 className="h-4 w-4" />
+                                    <Button variant="ghost" size="sm" className={dangerIconButtonClass} onClick={() => setConfirmState({ type: 'scale', id: scale.id })}>
+                                      <Trash2 className="h-4 w-4" strokeWidth={1.5} />
                                     </Button>
                                   )}
                                 </div>
@@ -2313,29 +2343,29 @@ export default function AcademicManagement() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="grading-weights" className="space-y-4 mt-4">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
+        <TabsContent value="grading-weights" className="mt-6 space-y-6">
+          <Card className={quietCard}>
+            <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-4 border-b border-[color:var(--sa-hairline)] pb-4">
               <div>
-                <CardTitle>Assessment Weights</CardTitle>
-                <CardDescription>Define weightage for different assessment types.</CardDescription>
+                <CardTitle className={cardTitle}>Assessment weights</CardTitle>
+                <CardDescription className={cardDescription}>Define weightage for different assessment types</CardDescription>
               </div>
               <Dialog open={isAddWeightOpen} onOpenChange={setIsAddWeightOpen}>
                 <DialogTrigger asChild>
-                  <Button onClick={() => setWeightForm({ id: '', assessment_type: '', weight_percentage: 0 })}>
-                    <Plus className="h-4 w-4 mr-2" /> Add Weight
+                  <Button className={primaryButtonClass} onClick={() => setWeightForm({ id: '', assessment_type: '', weight_percentage: 0 })}>
+                    <Plus className="mr-2 h-4 w-4" strokeWidth={1.5} /> Add weight
                   </Button>
                 </DialogTrigger>
-                <DialogContent>
+                <DialogContent className={quietDialog}>
                   <DialogHeader>
-                    <DialogTitle>Add Assessment Weight</DialogTitle>
+                    <DialogTitle className={dialogTitle}>Add assessment weight</DialogTitle>
                   </DialogHeader>
                   <form onSubmit={(e) => handleWeightSubmit(e, false)} className="space-y-4">
                     <div className="space-y-2">
-                      <Label>Assessment Type</Label>
+                      <Label className={fieldLabel}>Assessment type</Label>
                       <Select value={weightForm.assessment_type} onValueChange={v => setWeightForm({ ...weightForm, assessment_type: v })}>
                         <SelectTrigger>
-                          <SelectValue placeholder="Select Type" />
+                          <SelectValue placeholder="Select type" />
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="Exam">Exam</SelectItem>
@@ -2347,40 +2377,40 @@ export default function AcademicManagement() {
                       </Select>
                     </div>
                     <div className="space-y-2">
-                      <Label>Weight Percentage (%)</Label>
+                      <Label className={fieldLabel}>Weight percentage (%)</Label>
                       <Input type="number" required value={weightForm.weight_percentage} onChange={e => setWeightForm({ ...weightForm, weight_percentage: parseInt(e.target.value) })} />
                     </div>
                     <DialogFooter>
-                      <SubmitButton loading={isActionLoading}>Save</SubmitButton>
+                      <SubmitButton loading={isActionLoading} className={primaryButtonClass}>Save</SubmitButton>
                     </DialogFooter>
                   </form>
                 </DialogContent>
               </Dialog>
             </CardHeader>
-            <CardContent>
+            <CardContent className="pt-5">
               <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Assessment Type</TableHead>
-                    <TableHead>Weight</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
+                <TableHeader className="[&_tr]:border-[color:var(--sa-hairline)]">
+                  <TableRow className="border-[color:var(--sa-hairline)] hover:bg-transparent">
+                    <TableHead className={tableHeadClass}>Assessment type</TableHead>
+                    <TableHead className={cn(tableHeadClass, "text-right")}>Weight</TableHead>
+                    <TableHead className={cn(tableHeadClass, "text-right")}>Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {gradingWeights.map((weight) => (
-                    <TableRow key={weight.id}>
-                      <TableCell className="font-medium">{weight.assessment_type}</TableCell>
-                      <TableCell>{weight.weight_percentage}%</TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex justify-end gap-2">
-                          <Button variant="ghost" size="sm" onClick={() => {
+                    <TableRow key={weight.id} className={tableRowClass}>
+                      <TableCell className="py-2.5 font-medium text-[color:var(--sa-text)]">{weight.assessment_type}</TableCell>
+                      <TableCell className="py-2.5 text-right tabular-nums text-[color:var(--sa-text-2)]">{weight.weight_percentage}%</TableCell>
+                      <TableCell className="py-2.5 text-right">
+                        <div className="flex justify-end gap-1">
+                          <Button variant="ghost" size="sm" className={ghostIconButtonClass} onClick={() => {
                             setWeightForm(weight);
                             setIsEditWeightOpen(true);
                           }}>
-                            <Edit className="h-4 w-4" />
+                            <Edit className="h-4 w-4" strokeWidth={1.5} />
                           </Button>
-                          <Button variant="ghost" size="sm" className="text-red-500" onClick={() => setConfirmState({ type: 'weight', id: weight.id })}>
-                            <Trash2 className="h-4 w-4" />
+                          <Button variant="ghost" size="sm" className={dangerIconButtonClass} onClick={() => setConfirmState({ type: 'weight', id: weight.id })}>
+                            <Trash2 className="h-4 w-4" strokeWidth={1.5} />
                           </Button>
                         </div>
                       </TableCell>
@@ -2388,7 +2418,7 @@ export default function AcademicManagement() {
                   ))}
                   {gradingWeights.length === 0 && (
                     <TableRow>
-                      <TableCell colSpan={3} className="text-center py-8 text-slate-500">
+                      <TableCell colSpan={3} className="py-8 text-center text-sm text-[color:var(--sa-text-3)]">
                         No weights defined.
                       </TableCell>
                     </TableRow>
@@ -2399,27 +2429,27 @@ export default function AcademicManagement() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="grade-calculation" className="space-y-4 mt-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Calculate Term Grades</CardTitle>
-              <CardDescription>
+        <TabsContent value="grade-calculation" className="mt-6 space-y-6">
+          <Card className={quietCard}>
+            <CardHeader className="border-b border-[color:var(--sa-hairline)] pb-4">
+              <CardTitle className={cardTitle}>Calculate term grades</CardTitle>
+              <CardDescription className={cardDescription}>
                 Automatically calculate student grades based on assessment weights and grading scales.
                 This will process all assignments and submissions for the selected class/subject.
               </CardDescription>
             </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <CardContent className="pt-5">
+              <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                 <div className="space-y-4">
                   <div className="space-y-2">
-                    <Label>Class</Label>
+                    <Label className={fieldLabel}>Class</Label>
                     <Select value={calcForm.classId} onValueChange={v => { setCalcForm(prev => ({ ...prev, classId: v })); setGradeStatus([]); }}>
                       <SelectTrigger>
-                        <SelectValue placeholder="Select Class" />
+                        <SelectValue placeholder="Select class" />
                       </SelectTrigger>
                       <SelectContent>
-                        <div className="grid grid-cols-2 md:grid-cols-3 gap-2 p-2">
-                          <SelectItem value="all" className="w-full justify-center">All Classes</SelectItem>
+                        <div className="grid grid-cols-2 gap-2 p-2 md:grid-cols-3">
+                          <SelectItem value="all" className="w-full justify-center">All classes</SelectItem>
                           {classes.map(c => (
                             <SelectItem key={c.id} value={c.id} className="w-full justify-center">{c.name}</SelectItem>
                           ))}
@@ -2429,13 +2459,13 @@ export default function AcademicManagement() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label>Subject (Optional)</Label>
+                    <Label className={fieldLabel}>Subject (optional)</Label>
                     <Select value={calcForm.subjectId} onValueChange={v => { setCalcForm(prev => ({ ...prev, subjectId: v })); setGradeStatus([]); }}>
                       <SelectTrigger>
-                        <SelectValue placeholder="All Subjects" />
+                        <SelectValue placeholder="All subjects" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="all">All Subjects</SelectItem>
+                        <SelectItem value="all">All subjects</SelectItem>
                         {subjects.map(s => (
                           <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
                         ))}
@@ -2443,9 +2473,9 @@ export default function AcademicManagement() {
                     </Select>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                     <div className="space-y-2">
-                      <Label>Term</Label>
+                      <Label className={fieldLabel}>Term</Label>
                       <Select
                         value={calcForm.term}
                         onValueChange={v => {
@@ -2454,7 +2484,7 @@ export default function AcademicManagement() {
                         }}
                       >
                         <SelectTrigger>
-                          <SelectValue placeholder="Select Term" />
+                          <SelectValue placeholder="Select term" />
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="Term 1">Term 1</SelectItem>
@@ -2467,10 +2497,10 @@ export default function AcademicManagement() {
                       </Select>
                     </div>
                     <div className="space-y-2">
-                      <Label>Test Type</Label>
+                      <Label className={fieldLabel}>Test type</Label>
                       <Select value={calcForm.examType} onValueChange={v => { setCalcForm(prev => ({ ...prev, examType: v })); setGradeStatus([]); }}>
                         <SelectTrigger>
-                          <SelectValue placeholder="Select Type" />
+                          <SelectValue placeholder="Select type" />
                         </SelectTrigger>
                         <SelectContent>
                           {availableExamTypes.map(type => (
@@ -2480,12 +2510,12 @@ export default function AcademicManagement() {
                       </Select>
                     </div>
                     <div className="space-y-2">
-                      <Label>Academic Year</Label>
-                      <Input value={calcForm.academicYear} onChange={e => { setCalcForm(prev => ({ ...prev, academicYear: e.target.value })); setGradeStatus([]); }} placeholder="e.g. 2024" />
+                      <Label className={fieldLabel}>Academic year</Label>
+                      <Input value={calcForm.academicYear} onChange={e => { setCalcForm(prev => ({ ...prev, academicYear: e.target.value })); setGradeStatus([]); }} placeholder="e.g. 2024" className="tabular-nums" />
                     </div>
                   </div>
 
-                  <div className="flex items-center space-x-2 p-2 bg-slate-50 dark:bg-slate-900/50 rounded-md border border-slate-200 dark:border-slate-800">
+                  <div className="flex items-start gap-3 rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] p-3">
                     <Checkbox 
                       id="skip-calc" 
                       checked={calcForm.skipCalculation} 
@@ -2494,17 +2524,17 @@ export default function AcademicManagement() {
                     <div className="grid gap-1.5 leading-none">
                       <label
                         htmlFor="skip-calc"
-                        className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
+                        className="cursor-pointer text-sm font-medium leading-none text-[color:var(--sa-text)] peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
                       >
-                        Use Direct Mark Entry (from Gradebook)
+                        Use direct mark entry (from gradebook)
                       </label>
-                      <p className="text-[10px] text-muted-foreground">
+                      <p className="text-xs text-[color:var(--sa-text-3)]">
                         Tick this to skip calculating from assignments and use the final percentages entered by teachers.
                       </p>
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                  <div className="grid grid-cols-1 gap-3 pt-2 sm:grid-cols-2">
                     <Dialog open={isPublishModalOpen} onOpenChange={(open) => {
                       setIsPublishModalOpen(open);
                       if (open) {
@@ -2513,30 +2543,30 @@ export default function AcademicManagement() {
                     }}>
                       <DialogTrigger asChild>
                         <Button
-                          className="w-full bg-blue-600 hover:bg-blue-700 text-white"
+                          className={cn(primaryButtonClass, "w-full")}
                           disabled={!calcForm.term || !calcForm.academicYear || !calcForm.examType}
                           onClick={() => setGradeStatus([])}
                         >
-                          <ClipboardList className="mr-2 h-4 w-4" />
-                          Check Readiness
+                          <ClipboardList className="mr-2 h-4 w-4" strokeWidth={1.5} />
+                          Check readiness
                         </Button>
                       </DialogTrigger>
-                      <DialogContent className="sm:max-w-[700px] max-h-[85vh] overflow-y-auto">
+                      <DialogContent className={cn(quietDialog, "sm:max-w-[700px] max-h-[85vh] overflow-y-auto")}>
                         <DialogHeader>
-                          <DialogTitle>Check Readiness</DialogTitle>
-                          <DialogDescription>
+                          <DialogTitle className={dialogTitle}>Check readiness</DialogTitle>
+                          <DialogDescription className={dialogDescription}>
                             Check if all subjects are submitted before viewing or printing results.
                           </DialogDescription>
                         </DialogHeader>
 
-                        <div className="py-4 space-y-4">
+                        <div className="space-y-4 py-4">
                           {gradeStatus.length === 0 && !isCheckingStatus && (
-                            <div className="p-8 text-center border rounded-lg bg-slate-50 dark:bg-slate-900/50 space-y-4">
-                              <p className="text-sm font-medium text-slate-700 dark:text-slate-300">
-                                Click <strong>Check Status</strong> below to check submission readiness for:
+                            <div className="space-y-4 rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] p-8 text-center">
+                              <p className="text-sm font-medium text-[color:var(--sa-text)]">
+                                Click <strong className="font-medium">Check status</strong> below to check submission readiness for:
                               </p>
                               <div>
-                                <div className="inline-flex flex-wrap justify-center items-center gap-2 text-xs font-semibold px-3 py-1.5 bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300 rounded-full border border-blue-200 dark:border-blue-800">
+                                <div className="inline-flex flex-wrap items-center justify-center gap-2 rounded-md border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] px-3 py-1.5 text-xs tabular-nums text-[color:var(--sa-text-2)]">
                                   <span>Class: {calcForm.classId === 'all' ? 'All Classes' : classes.find(c => c.id === calcForm.classId)?.name || 'Selected Class'}</span>
                                   <span>•</span>
                                   <span>Term: {calcForm.term}</span>
@@ -2550,19 +2580,19 @@ export default function AcademicManagement() {
                                 <Button
                                   onClick={handleCheckStatus}
                                   disabled={isCheckingStatus}
-                                  className="bg-blue-600 hover:bg-blue-700 text-white shadow-sm px-6"
+                                  className={cn(primaryButtonClass, "px-6")}
                                 >
-                                  {isCheckingStatus ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
-                                  Check Status
+                                  {isCheckingStatus ? <Loader2 className="mr-2 h-4 w-4 animate-spin" strokeWidth={1.5} /> : null}
+                                  Check status
                                 </Button>
                               </div>
                             </div>
                           )}
 
                           {isCheckingStatus && gradeStatus.length === 0 && (
-                            <div className="flex flex-col items-center justify-center p-12 space-y-3">
-                              <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
-                              <p className="text-sm text-muted-foreground">Checking submission status...</p>
+                            <div className="flex flex-col items-center justify-center space-y-3 p-12">
+                              <Loader2 className="h-5 w-5 animate-spin text-[color:var(--sa-accent-text)]" strokeWidth={1.5} />
+                              <p className="text-sm text-[color:var(--sa-text-3)]">Checking submission status...</p>
                             </div>
                           )}
                           {gradeStatus.length > 0 && (() => {
@@ -2584,48 +2614,55 @@ export default function AcademicManagement() {
 
                             return (
                               <Tabs defaultValue="submitted" className="w-full">
-                                <div className="flex flex-col sm:flex-row justify-between items-center mb-4 gap-2 border-b pb-2 dark:border-slate-800">
-                                  <TabsList>
-                                    <TabsTrigger value="submitted">Submitted</TabsTrigger>
-                                    <TabsTrigger value="pending">Not Submitted</TabsTrigger>
+                                <div className="mb-4 flex flex-col items-center justify-between gap-2 border-b border-[color:var(--sa-hairline)] pb-2 sm:flex-row">
+                                  <TabsList className="rounded-lg bg-[color:var(--sa-raised)] p-1">
+                                    <TabsTrigger value="submitted" className="sa-ease rounded-md text-sm font-medium text-[color:var(--sa-text-2)] data-[state=active]:bg-[color:var(--sa-card)] data-[state=active]:text-[color:var(--sa-text)] data-[state=active]:shadow-none">Submitted</TabsTrigger>
+                                    <TabsTrigger value="pending" className="sa-ease rounded-md text-sm font-medium text-[color:var(--sa-text-2)] data-[state=active]:bg-[color:var(--sa-card)] data-[state=active]:text-[color:var(--sa-text)] data-[state=active]:shadow-none">Not submitted</TabsTrigger>
                                   </TabsList>
                                   <div className="flex items-center gap-2">
-                                    <Button variant="outline" size="sm" onClick={handleCheckStatus} disabled={isCheckingStatus} className="text-blue-600 border-blue-200 hover:bg-blue-50 dark:border-blue-900">
-                                      {isCheckingStatus ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" /> : null}
-                                      Check Status
+                                    <Button variant="outline" size="sm" onClick={handleCheckStatus} disabled={isCheckingStatus} className={smallOutlineButtonClass}>
+                                      {isCheckingStatus ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" strokeWidth={1.5} /> : null}
+                                      Check status
                                     </Button>
-                                    <Button variant="ghost" size="sm" onClick={handleDownloadPDF} className="text-blue-600">
-                                      <Download className="h-4 w-4 mr-2" />
+                                    <Button variant="ghost" size="sm" onClick={handleDownloadPDF} className="h-8 px-2 text-xs font-medium text-[color:var(--sa-accent-text)] hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-accent-text)] sa-ease">
+                                      <Download className="mr-2 h-4 w-4" strokeWidth={1.5} />
                                       Download PDF
                                     </Button>
                                   </div>
                                 </div>
 
-                                <TabsContent value="submitted" className="space-y-4 mt-0">
+                                <TabsContent value="submitted" className="mt-0 space-y-4">
                                   <div className="flex flex-wrap gap-3">
-                                    <div className="text-sm font-semibold bg-green-50 text-green-700 px-3 py-1.5 rounded-md dark:bg-green-950 dark:text-green-400">
-                                      Submitted Subjects: {submittedList.length}
+                                    <div className={cn(chipClass, "tabular-nums")}>
+                                      Submitted subjects: {submittedList.length}
                                     </div>
-                                    <div className="text-sm font-semibold bg-blue-50 text-blue-700 px-3 py-1.5 rounded-md dark:bg-blue-950 dark:text-blue-400">
-                                      Submitted Teachers: {submittedTeachersCount}
+                                    <div className={cn(chipClass, "tabular-nums")}>
+                                      Submitted teachers: {submittedTeachersCount}
                                     </div>
                                   </div>
-                                  <div className="border rounded-md max-h-[50vh] overflow-y-auto">
+                                  <div className="max-h-[50vh] overflow-y-auto rounded-md border border-[color:var(--sa-hairline)]">
                                     <Table>
-                                      <TableHeader className="sticky top-0 bg-white dark:bg-slate-900 shadow-sm z-10">
-                                        <TableRow>
-                                          <TableHead>Subject</TableHead>
-                                          <TableHead>Teacher</TableHead>
-                                          <TableHead>Status</TableHead>
+                                      <TableHeader className="sticky top-0 z-10 bg-[color:var(--sa-card)] [&_tr]:border-[color:var(--sa-hairline)]">
+                                        <TableRow className="border-[color:var(--sa-hairline)] hover:bg-transparent">
+                                          <TableHead className={tableHeadClass}>Subject</TableHead>
+                                          <TableHead className={tableHeadClass}>Teacher</TableHead>
+                                          <TableHead className={tableHeadClass}>Status</TableHead>
                                         </TableRow>
                                       </TableHeader>
                                       <TableBody>
                                         {submittedList.map(s => (
-                                          <TableRow key={s.id}>
-                                            <TableCell>{s.name}</TableCell>
-                                            <TableCell className="text-muted-foreground">{s.teacher}</TableCell>
-                                            <TableCell>
-                                              <span className={`px-2 py-1 rounded text-xs font-medium ${s.status === 'Published' ? 'bg-green-100 text-green-800' : 'bg-blue-100 text-blue-800'}`}>
+                                          <TableRow key={s.id} className={tableRowClass}>
+                                            <TableCell className="py-2.5 font-medium text-[color:var(--sa-text)]">{s.name}</TableCell>
+                                            <TableCell className="py-2.5 text-[color:var(--sa-text-2)]">{s.teacher}</TableCell>
+                                            <TableCell className="py-2.5">
+                                              <span className={cn(
+                                                "inline-flex items-center gap-1.5 text-xs font-medium",
+                                                s.status === 'Published' ? 'text-[color:var(--sa-positive)]' : 'text-[color:var(--sa-accent-text)]'
+                                              )}>
+                                                <span className={cn(
+                                                  "h-1.5 w-1.5 rounded-full",
+                                                  s.status === 'Published' ? 'bg-[color:var(--sa-positive)]' : 'bg-[color:var(--sa-accent)]'
+                                                )} />
                                                 {s.status}
                                               </span>
                                             </TableCell>
@@ -2633,7 +2670,7 @@ export default function AcademicManagement() {
                                         ))}
                                         {submittedList.length === 0 && (
                                           <TableRow>
-                                            <TableCell colSpan={3} className="text-center py-4 text-muted-foreground">
+                                            <TableCell colSpan={3} className="py-4 text-center text-sm text-[color:var(--sa-text-3)]">
                                               No submitted subjects found.
                                             </TableCell>
                                           </TableRow>
@@ -2643,31 +2680,38 @@ export default function AcademicManagement() {
                                   </div>
                                 </TabsContent>
 
-                                <TabsContent value="pending" className="space-y-4 mt-0">
+                                <TabsContent value="pending" className="mt-0 space-y-4">
                                   <div className="flex flex-wrap gap-3">
-                                    <div className="text-sm font-semibold bg-red-50 text-red-700 px-3 py-1.5 rounded-md dark:bg-red-950 dark:text-red-400">
-                                      Pending Subjects: {pendingList.length}
+                                    <div className={cn(chipClass, "tabular-nums")}>
+                                      Pending subjects: {pendingList.length}
                                     </div>
-                                    <div className="text-sm font-semibold bg-orange-50 text-orange-700 px-3 py-1.5 rounded-md dark:bg-orange-950 dark:text-orange-400">
-                                      Pending Teachers: {pendingTeachersCount}
+                                    <div className={cn(chipClass, "tabular-nums")}>
+                                      Pending teachers: {pendingTeachersCount}
                                     </div>
                                   </div>
-                                  <div className="border rounded-md max-h-[50vh] overflow-y-auto">
+                                  <div className="max-h-[50vh] overflow-y-auto rounded-md border border-[color:var(--sa-hairline)]">
                                     <Table>
-                                      <TableHeader className="sticky top-0 bg-white dark:bg-slate-900 shadow-sm z-10">
-                                        <TableRow>
-                                          <TableHead>Subject</TableHead>
-                                          <TableHead>Teacher</TableHead>
-                                          <TableHead>Status</TableHead>
+                                      <TableHeader className="sticky top-0 z-10 bg-[color:var(--sa-card)] [&_tr]:border-[color:var(--sa-hairline)]">
+                                        <TableRow className="border-[color:var(--sa-hairline)] hover:bg-transparent">
+                                          <TableHead className={tableHeadClass}>Subject</TableHead>
+                                          <TableHead className={tableHeadClass}>Teacher</TableHead>
+                                          <TableHead className={tableHeadClass}>Status</TableHead>
                                         </TableRow>
                                       </TableHeader>
                                       <TableBody>
                                         {pendingList.map(s => (
-                                          <TableRow key={s.id}>
-                                            <TableCell>{s.name}</TableCell>
-                                            <TableCell className="text-muted-foreground">{s.teacher}</TableCell>
-                                            <TableCell>
-                                              <span className={`px-2 py-1 rounded text-xs font-medium ${s.status === 'Draft' ? 'bg-yellow-100 text-yellow-800' : 'bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-300'}`}>
+                                          <TableRow key={s.id} className={tableRowClass}>
+                                            <TableCell className="py-2.5 font-medium text-[color:var(--sa-text)]">{s.name}</TableCell>
+                                            <TableCell className="py-2.5 text-[color:var(--sa-text-2)]">{s.teacher}</TableCell>
+                                            <TableCell className="py-2.5">
+                                              <span className={cn(
+                                                "inline-flex items-center gap-1.5 text-xs font-medium",
+                                                s.status === 'Draft' ? 'text-amber-600 dark:text-amber-400' : 'text-[color:var(--sa-text-3)]'
+                                              )}>
+                                                <span className={cn(
+                                                  "h-1.5 w-1.5 rounded-full",
+                                                  s.status === 'Draft' ? 'bg-amber-500' : 'bg-[color:var(--sa-text-3)]'
+                                                )} />
                                                 {s.status}
                                               </span>
                                             </TableCell>
@@ -2675,8 +2719,8 @@ export default function AcademicManagement() {
                                         ))}
                                         {pendingList.length === 0 && (
                                           <TableRow>
-                                            <TableCell colSpan={3} className="text-center py-4 text-muted-foreground">
-                                              All subjects have been submitted!
+                                            <TableCell colSpan={3} className="py-4 text-center text-sm text-[color:var(--sa-text-3)]">
+                                              All subjects have been submitted.
                                             </TableCell>
                                           </TableRow>
                                         )}
@@ -2695,27 +2739,27 @@ export default function AcademicManagement() {
                       <DialogTrigger asChild>
                         <Button
                           variant="outline"
-                          className="w-full text-blue-600 border-blue-200 hover:bg-blue-50 dark:border-blue-900 dark:hover:bg-blue-950"
+                          className={cn(outlineButtonClass, "w-full")}
                           disabled={!calcForm.classId || calcForm.classId === 'all' || !calcForm.term || !calcForm.examType || !calcForm.academicYear}
                         >
-                          <ArrowRightLeft className="mr-2 h-4 w-4" /> Move Grades
+                          <ArrowRightLeft className="mr-2 h-4 w-4" strokeWidth={1.5} /> Move grades
                         </Button>
                       </DialogTrigger>
-                      <DialogContent>
+                      <DialogContent className={quietDialog}>
                         <DialogHeader>
-                          <DialogTitle>Bulk Move Grades</DialogTitle>
-                          <DialogDescription>
+                          <DialogTitle className={dialogTitle}>Bulk move grades</DialogTitle>
+                          <DialogDescription className={cn(dialogDescription, "[&_strong]:font-medium [&_strong]:text-[color:var(--sa-text)]")}>
                             Moving grades for <strong>{calcForm.examType}</strong> ({calcForm.term}, {calcForm.academicYear}) to a different assessment type for{' '}
                             <strong>
                               {calcForm.subjectId && calcForm.subjectId !== 'all'
                                 ? subjects.find(s => s.id === calcForm.subjectId)?.name || 'selected subject'
-                                : 'ALL SUBJECTS in this class'}
+                                : 'all subjects in this class'}
                             </strong>.
                           </DialogDescription>
                         </DialogHeader>
-                        <div className="py-4 space-y-4">
+                        <div className="space-y-4 py-4">
                           <div className="space-y-2">
-                            <Label>Destination Assessment Type</Label>
+                            <Label className={fieldLabel}>Destination assessment type</Label>
                             <Select value={targetExamType} onValueChange={setTargetExamType}>
                               <SelectTrigger>
                                 <SelectValue placeholder="Select destination..." />
@@ -2729,10 +2773,10 @@ export default function AcademicManagement() {
                           </div>
                         </div>
                         <DialogFooter>
-                          <Button variant="outline" onClick={() => setIsMigrateModalOpen(false)}>Cancel</Button>
-                          <Button onClick={handleMigrateGrades} disabled={isMigrating || !targetExamType} className="bg-blue-600 hover:bg-blue-700">
-                            {isMigrating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ArrowRightLeft className="mr-2 h-4 w-4" />}
-                            Confirm Move
+                          <Button variant="outline" onClick={() => setIsMigrateModalOpen(false)} className={outlineButtonClass}>Cancel</Button>
+                          <Button onClick={handleMigrateGrades} disabled={isMigrating || !targetExamType} className={primaryButtonClass}>
+                            {isMigrating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" strokeWidth={1.5} /> : <ArrowRightLeft className="mr-2 h-4 w-4" strokeWidth={1.5} />}
+                            Confirm move
                           </Button>
                         </DialogFooter>
                       </DialogContent>
@@ -2740,9 +2784,9 @@ export default function AcademicManagement() {
                   </div>
                 </div>
 
-                <div className="bg-slate-50 dark:bg-slate-900 p-6 rounded-lg border border-slate-200 dark:border-slate-800">
-                  <h3 className="font-semibold mb-4">How Calculation Works</h3>
-                  <ul className="space-y-2 text-sm text-slate-600 dark:text-slate-400 list-disc list-inside">
+                <div className="rounded-xl border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] p-6">
+                  <h3 className="mb-4 text-base font-medium text-[color:var(--sa-text)]">How calculation works</h3>
+                  <ul className="list-inside list-disc space-y-2 text-sm text-[color:var(--sa-text-2)] [&_strong]:font-medium [&_strong]:text-[color:var(--sa-text)]">
                     <li>Ensure <strong>Grading Scales</strong> are defined (e.g., A = 90-100%).</li>
                     <li>Ensure <strong>Assessment Weights</strong> are set (e.g., Exam = 40%).</li>
                     <li>The system aggregates all graded submissions for each student.</li>
@@ -2756,22 +2800,22 @@ export default function AcademicManagement() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="printer" className="space-y-4 mt-4">
+        <TabsContent value="printer" className="mt-6 space-y-6">
           <ResultPrinter />
         </TabsContent>
 
-        <TabsContent value="promotions" className="space-y-4 mt-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Academic Promotions & Repetitions</CardTitle>
-              <CardDescription>
+        <TabsContent value="promotions" className="mt-6 space-y-6">
+          <Card className={quietCard}>
+            <CardHeader className="border-b border-[color:var(--sa-hairline)] pb-4">
+              <CardTitle className={cardTitle}>Academic promotions & repetitions</CardTitle>
+              <CardDescription className={cardDescription}>
                 Promote or repeat students from one grade/class level to the next. Auto-matching will suggest classes intelligently.
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="flex flex-col md:flex-row md:items-end gap-4 bg-slate-50 dark:bg-slate-800/40 p-4 rounded-xl border border-slate-100 dark:border-slate-800">
+            <CardContent className="space-y-6 pt-5">
+              <div className="flex flex-col gap-4 rounded-xl border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] p-4 md:flex-row md:items-end">
                 <div className="flex-1 space-y-2">
-                  <Label htmlFor="promo-source-class">Source Class</Label>
+                  <Label htmlFor="promo-source-class" className={fieldLabel}>Source class</Label>
                   <Select value={promotionsSourceClassId} onValueChange={setPromotionsSourceClassId}>
                     <SelectTrigger id="promo-source-class"><SelectValue placeholder="Select class to promote" /></SelectTrigger>
                     <SelectContent>
@@ -2781,58 +2825,59 @@ export default function AcademicManagement() {
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="space-y-2 w-full md:w-[200px]">
-                  <Label htmlFor="promo-target-year">Target Academic Year</Label>
+                <div className="w-full space-y-2 md:w-[200px]">
+                  <Label htmlFor="promo-target-year" className={fieldLabel}>Target academic year</Label>
                   <Input 
                     id="promo-target-year"
                     value={promotionsTargetYear} 
                     onChange={e => setPromotionsTargetYear(e.target.value)} 
                     placeholder="e.g. 2027"
+                    className="tabular-nums"
                   />
                 </div>
                 <Button 
                   onClick={handleLoadPromotionsStudents} 
                   disabled={isPromotionsLoading || !promotionsSourceClassId}
-                  className="bg-blue-600 hover:bg-blue-700 text-white font-semibold transition-all shadow-sm"
+                  className={primaryButtonClass}
                 >
                   {isPromotionsLoading ? (
                     <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" strokeWidth={1.5} />
                       Loading...
                     </>
                   ) : (
-                    "Load Students"
+                    "Load students"
                   )}
                 </Button>
               </div>
 
               {promotionsStudents.length > 0 && (
-                <div className="space-y-6 animate-in fade-in duration-300">
-                  <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden shadow-sm">
+                <div className="space-y-6">
+                  <div className="overflow-hidden rounded-xl border border-[color:var(--sa-hairline)]">
                     <Table>
-                      <TableHeader className="bg-slate-50 dark:bg-slate-800/50">
-                        <TableRow>
-                          <TableHead className="font-bold">Student Name & ID</TableHead>
-                          <TableHead className="font-bold">Current Grade</TableHead>
-                          <TableHead className="font-bold">Action</TableHead>
-                          <TableHead className="font-bold">Target Class / Grade</TableHead>
+                      <TableHeader className="bg-[color:var(--sa-raised)] [&_tr]:border-[color:var(--sa-hairline)]">
+                        <TableRow className="border-[color:var(--sa-hairline)] hover:bg-transparent">
+                          <TableHead className={tableHeadClass}>Student name & ID</TableHead>
+                          <TableHead className={tableHeadClass}>Current grade</TableHead>
+                          <TableHead className={tableHeadClass}>Action</TableHead>
+                          <TableHead className={tableHeadClass}>Target class / grade</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
                         {promotionsStudents.map((s) => {
                           const isGraduating = s.action === 'promote' && s.suggestedAction === 'graduate';
                           return (
-                            <TableRow key={s.studentId}>
-                              <TableCell className="font-medium">
+                            <TableRow key={s.studentId} className={tableRowClass}>
+                              <TableCell className="py-2.5 font-medium">
                                 <div>
-                                  <p className="text-slate-900 dark:text-slate-100 font-bold">{s.fullName}</p>
-                                  <p className="text-slate-400 text-xs">{s.studentNumber || 'No Student ID'}</p>
+                                  <p className="font-medium text-[color:var(--sa-text)]">{s.fullName}</p>
+                                  <p className="text-xs tabular-nums text-[color:var(--sa-text-3)]">{s.studentNumber || 'No Student ID'}</p>
                                 </div>
                               </TableCell>
-                              <TableCell>
-                                <Badge variant="outline" className="font-semibold">{s.currentClassName}</Badge>
+                              <TableCell className="py-2.5">
+                                <span className={chipClass}>{s.currentClassName}</span>
                               </TableCell>
-                              <TableCell>
+                              <TableCell className="py-2.5">
                                 <Select 
                                   value={s.action} 
                                   onValueChange={(val: 'promote' | 'repeat') => handleStudentActionChange(s.studentId, val)}
@@ -2842,17 +2887,18 @@ export default function AcademicManagement() {
                                   </SelectTrigger>
                                   <SelectContent>
                                     <SelectItem value="promote">
-                                      {s.suggestedAction === 'graduate' ? 'Graduate Student' : 'Promote to Next Grade'}
+                                      {s.suggestedAction === 'graduate' ? 'Graduate student' : 'Promote to next grade'}
                                     </SelectItem>
-                                    <SelectItem value="repeat">Repeat Grade</SelectItem>
+                                    <SelectItem value="repeat">Repeat grade</SelectItem>
                                   </SelectContent>
                                 </Select>
                               </TableCell>
-                              <TableCell>
+                              <TableCell className="py-2.5">
                                 {isGraduating ? (
-                                  <Badge className="bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-1 px-3">
+                                  <span className={cn(chipClass, "text-[color:var(--sa-positive)]")}>
+                                    <span className="h-1.5 w-1.5 rounded-full bg-[color:var(--sa-positive)]" />
                                     Graduated
-                                  </Badge>
+                                  </span>
                                 ) : (
                                   <Select 
                                     value={s.targetClassId || ''} 
@@ -2877,31 +2923,31 @@ export default function AcademicManagement() {
                     </Table>
                   </div>
 
-                  <div className="flex flex-col md:flex-row justify-between items-center bg-slate-50 dark:bg-slate-800/40 p-6 rounded-xl border border-slate-100 dark:border-slate-800 gap-4">
-                    <div className="flex flex-wrap gap-4 text-sm text-slate-600 dark:text-slate-400 font-medium">
-                      <div>Total Students: <span className="font-bold text-slate-900 dark:text-slate-100">{promotionsStudents.length}</span></div>
-                      <div>•</div>
-                      <div>Promoting: <span className="font-bold text-blue-600">{promotionsStudents.filter(s => s.action === 'promote' && s.suggestedAction !== 'graduate').length}</span></div>
-                      <div>•</div>
-                      <div>Repeating: <span className="font-bold text-amber-600">{promotionsStudents.filter(s => s.action === 'repeat').length}</span></div>
-                      <div>•</div>
-                      <div>Graduating: <span className="font-bold text-emerald-600">{promotionsStudents.filter(s => s.action === 'promote' && s.suggestedAction === 'graduate').length}</span></div>
+                  <div className="flex flex-col items-center justify-between gap-4 rounded-xl border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] p-6 md:flex-row">
+                    <div className="flex flex-wrap gap-4 text-sm font-medium text-[color:var(--sa-text-2)]">
+                      <div>Total students: <span className="font-medium tabular-nums text-[color:var(--sa-text)]">{promotionsStudents.length}</span></div>
+                      <div className="text-[color:var(--sa-text-3)]">•</div>
+                      <div>Promoting: <span className="font-medium tabular-nums text-[color:var(--sa-accent-text)]">{promotionsStudents.filter(s => s.action === 'promote' && s.suggestedAction !== 'graduate').length}</span></div>
+                      <div className="text-[color:var(--sa-text-3)]">•</div>
+                      <div>Repeating: <span className="font-medium tabular-nums text-amber-600 dark:text-amber-400">{promotionsStudents.filter(s => s.action === 'repeat').length}</span></div>
+                      <div className="text-[color:var(--sa-text-3)]">•</div>
+                      <div>Graduating: <span className="font-medium tabular-nums text-[color:var(--sa-positive)]">{promotionsStudents.filter(s => s.action === 'promote' && s.suggestedAction === 'graduate').length}</span></div>
                     </div>
                     <Button 
                       onClick={() => setIsPromotionsConfirmOpen(true)}
-                      className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold transition-all px-6 py-2 shadow-md"
+                      className={cn(primaryButtonClass, "px-6")}
                     >
-                      Process Promotions & Repetitions
+                      Process promotions & repetitions
                     </Button>
                   </div>
                 </div>
               )}
 
               {promotionsStudents.length === 0 && !isPromotionsLoading && (
-                <div className="text-center py-12 border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-xl">
-                  <GraduationCap className="mx-auto h-12 w-12 text-slate-300 dark:text-slate-700 mb-3" />
-                  <h3 className="font-bold text-slate-700 dark:text-slate-300 mb-1">No Student Data Loaded</h3>
-                  <p className="text-sm text-slate-500 max-w-sm mx-auto">
+                <div className="rounded-xl border border-dashed border-[color:var(--sa-hairline)] py-12 text-center">
+                  <GraduationCap className="mx-auto mb-3 h-6 w-6 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
+                  <h3 className="mb-1 text-base font-medium text-[color:var(--sa-text)]">No student data loaded</h3>
+                  <p className="mx-auto max-w-sm text-sm text-[color:var(--sa-text-3)]">
                     Select a class and click "Load Students" to view, customize, and approve grade promotions or retention.
                   </p>
                 </div>
@@ -2912,9 +2958,9 @@ export default function AcademicManagement() {
           <ConfirmDialog
             open={isPromotionsConfirmOpen}
             onOpenChange={setIsPromotionsConfirmOpen}
-            title="Approve Class Promotions?"
+            title="Approve class promotions?"
             description={`You are about to process year-end promotions/repetitions for ${promotionsStudents.length} students into the Target Academic Year ${promotionsTargetYear}. Past academic data is completely preserved. Click confirm to process.`}
-            confirmLabel="Confirm & Apply"
+            confirmLabel="Confirm & apply"
             loading={isPromotionsSaving}
             onConfirm={handleProcessPromotions}
           />
@@ -2923,49 +2969,50 @@ export default function AcademicManagement() {
 
       {/* Edit Dialogs */}
       <Dialog open={isEditScaleOpen} onOpenChange={setIsEditScaleOpen}>
-        <DialogContent>
+        <DialogContent className={quietDialog}>
           <DialogHeader>
-            <DialogTitle>Edit Grading Scale</DialogTitle>
+            <DialogTitle className={dialogTitle}>Edit grading scale</DialogTitle>
           </DialogHeader>
           <form onSubmit={(e) => handleScaleSubmit(e, true)} className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Grade</Label>
+                <Label className={fieldLabel}>Grade</Label>
                 <Input required value={scaleForm.grade} onChange={e => setScaleForm({ ...scaleForm, grade: e.target.value })} />
               </div>
               <div className="space-y-2">
-                <Label>Min %</Label>
+                <Label className={fieldLabel}>Min %</Label>
                 <Input type="number" required value={scaleForm.min_percentage} onChange={e => setScaleForm({ ...scaleForm, min_percentage: parseInt(e.target.value) })} />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Max %</Label>
+                <Label className={fieldLabel}>Max %</Label>
                 <Input type="number" required value={scaleForm.max_percentage} onChange={e => setScaleForm({ ...scaleForm, max_percentage: parseInt(e.target.value) })} />
               </div>
               <div className="space-y-2">
-                <Label>Description</Label>
+                <Label className={fieldLabel}>Description</Label>
                 <Input value={scaleForm.description} onChange={e => setScaleForm({ ...scaleForm, description: e.target.value })} />
               </div>
             </div>
             <div className="space-y-2">
-              <Label>Section</Label>
+              <Label className={fieldLabel}>Section</Label>
               <Select
-                value={scaleForm.section || activeGradingTab || 'secondary'}
+                value={scaleForm.section === 'secondary' ? 'standard' : (scaleForm.section || activeGradingTab || 'standard')}
                 onValueChange={v => setScaleForm({ ...scaleForm, section: v })}
               >
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="primary-junior">Grade 1 - 4</SelectItem>
-                  <SelectItem value="primary-senior">Grade 5 - 7</SelectItem>
-                  <SelectItem value="secondary">Secondary</SelectItem>
+                  <SelectItem value="preschool">Pre-School (Baby Class – KG)</SelectItem>
+                  <SelectItem value="primary-junior">Grade 1 - 4 (Primary Junior)</SelectItem>
+                  <SelectItem value="primary-senior">Grade 5 - 7 (Primary Senior)</SelectItem>
+                  <SelectItem value="standard">Secondary (Form 1 - Grade 12)</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <DialogFooter>
-              <SubmitButton loading={isActionLoading} loadingText={scaleForm.id ? 'Updating...' : 'Creating...'}>
+              <SubmitButton loading={isActionLoading} loadingText={scaleForm.id ? 'Updating...' : 'Creating...'} className={primaryButtonClass}>
                 {scaleForm.id ? 'Update' : 'Create'}
               </SubmitButton>
             </DialogFooter>
@@ -2974,16 +3021,16 @@ export default function AcademicManagement() {
       </Dialog>
 
       <Dialog open={isEditWeightOpen} onOpenChange={setIsEditWeightOpen}>
-        <DialogContent>
+        <DialogContent className={quietDialog}>
           <DialogHeader>
-            <DialogTitle>Edit Assessment Weight</DialogTitle>
+            <DialogTitle className={dialogTitle}>Edit assessment weight</DialogTitle>
           </DialogHeader>
           <form onSubmit={(e) => handleWeightSubmit(e, true)} className="space-y-4">
             <div className="space-y-2">
-              <Label>Assessment Type</Label>
+              <Label className={fieldLabel}>Assessment type</Label>
               <Select value={weightForm.assessment_type} onValueChange={v => setWeightForm({ ...weightForm, assessment_type: v })}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Select Type" />
+                  <SelectValue placeholder="Select type" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="Exam">Exam</SelectItem>
@@ -2995,44 +3042,44 @@ export default function AcademicManagement() {
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>Weight Percentage (%)</Label>
+              <Label className={fieldLabel}>Weight percentage (%)</Label>
               <Input type="number" required value={weightForm.weight_percentage} onChange={e => setWeightForm({ ...weightForm, weight_percentage: parseInt(e.target.value) })} />
             </div>
             <DialogFooter>
-              <SubmitButton loading={isActionLoading} loadingText="Updating...">Update</SubmitButton>
+              <SubmitButton loading={isActionLoading} loadingText="Updating..." className={primaryButtonClass}>Update</SubmitButton>
             </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
 
       <Dialog open={isEditClassOpen} onOpenChange={setIsEditClassOpen}>
-        <DialogContent>
+        <DialogContent className={quietDialog}>
           <DialogHeader>
-            <DialogTitle>Edit Class</DialogTitle>
+            <DialogTitle className={dialogTitle}>Edit class</DialogTitle>
           </DialogHeader>
           <form onSubmit={(e) => handleClassSubmit(e, true)} className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Class Name</Label>
+                <Label className={fieldLabel}>Class name</Label>
                 <Input required value={classForm.name} onChange={e => setClassForm({ ...classForm, name: e.target.value })} onBlur={e => setClassForm({ ...classForm, name: standardizeClassName(e.target.value) })} />
               </div>
               <div className="space-y-2">
-                <Label>Level</Label>
+                <Label className={fieldLabel}>Level</Label>
                 <Input required value={classForm.level} onChange={e => setClassForm({ ...classForm, level: e.target.value })} />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Room</Label>
+                <Label className={fieldLabel}>Room</Label>
                 <Input value={classForm.room} onChange={e => setClassForm({ ...classForm, room: e.target.value })} />
               </div>
               <div className="space-y-2">
-                <Label>Capacity</Label>
+                <Label className={fieldLabel}>Capacity</Label>
                 <Input type="number" required value={classForm.capacity} onChange={e => setClassForm({ ...classForm, capacity: parseInt(e.target.value) })} />
               </div>
             </div>
             <div className="space-y-2">
-              <Label>Class Teacher</Label>
+              <Label className={fieldLabel}>Class teacher</Label>
               <Combobox
                 options={teachers.map(t => ({ label: t.fullName, value: t.id }))}
                 value={classForm.classTeacherId}
@@ -3041,21 +3088,21 @@ export default function AcademicManagement() {
               />
             </div>
             <DialogFooter>
-              <SubmitButton loading={isActionLoading} loadingText="Updating...">Update Class</SubmitButton>
+              <SubmitButton loading={isActionLoading} loadingText="Updating..." className={primaryButtonClass}>Update class</SubmitButton>
             </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
 
       <Dialog open={isEditSubjectOpen} onOpenChange={setIsEditSubjectOpen}>
-        <DialogContent>
+        <DialogContent className={quietDialog}>
           <DialogHeader>
-            <DialogTitle>Edit Subject</DialogTitle>
+            <DialogTitle className={dialogTitle}>Edit subject</DialogTitle>
           </DialogHeader>
           <form onSubmit={(e) => handleSubjectSubmit(e, true)} className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Subject Name</Label>
+                <Label className={fieldLabel}>Subject name</Label>
                 <Input 
                   required 
                   value={subjectForm.name} 
@@ -3083,12 +3130,12 @@ export default function AcademicManagement() {
                 />
               </div>
               <div className="space-y-2">
-                <Label>Code</Label>
+                <Label className={fieldLabel}>Code</Label>
                 <Input value={subjectForm.code} onChange={e => setSubjectForm({ ...subjectForm, code: e.target.value })} />
               </div>
             </div>
             <div className="space-y-2">
-              <Label>Department</Label>
+              <Label className={fieldLabel}>Department</Label>
               <div className="flex gap-2">
                 <Select 
                   value={subjectForm.department} 
@@ -3113,7 +3160,8 @@ export default function AcademicManagement() {
                 <Button 
                   type="button" 
                   variant="outline"
-                  title="Create New Department"
+                  className="h-10 w-10 px-0 border-[color:var(--sa-hairline)] shadow-none hover:bg-[color:var(--sa-raised)] sa-ease"
+                  title="Create new department"
                   onClick={async () => {
                     const name = window.prompt("Enter new department name:");
                     if (name && name.trim()) {
@@ -3140,12 +3188,12 @@ export default function AcademicManagement() {
                     }
                   }}
                 >
-                  <Plus className="h-4 w-4" />
+                  <Plus className="h-4 w-4" strokeWidth={1.5} />
                 </Button>
               </div>
             </div>
             <div className="space-y-2">
-              <Label>Head of Department</Label>
+              <Label className={fieldLabel}>Head of department</Label>
               <Combobox
                 options={teachers.map(t => ({ label: t.fullName, value: t.id }))}
                 value={subjectForm.headTeacherId}
@@ -3154,20 +3202,20 @@ export default function AcademicManagement() {
               />
             </div>
             <DialogFooter>
-              <SubmitButton loading={isActionLoading} loadingText="Updating...">Update Subject</SubmitButton>
+              <SubmitButton loading={isActionLoading} loadingText="Updating..." className={primaryButtonClass}>Update subject</SubmitButton>
             </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
 
       <Dialog open={isManageSubjectsOpen} onOpenChange={setIsManageSubjectsOpen}>
-        <DialogContent>
+        <DialogContent className={quietDialog}>
           <DialogHeader>
-            <DialogTitle>Manage Class Subjects</DialogTitle>
-            <DialogDescription>Select subjects for this class.</DialogDescription>
+            <DialogTitle className={dialogTitle}>Manage class subjects</DialogTitle>
+            <DialogDescription className={dialogDescription}>Select subjects for this class</DialogDescription>
           </DialogHeader>
-          <div className="py-4 space-y-4">
-            <div className="flex items-center space-x-2">
+          <div className="space-y-4 py-4">
+            <div className="flex items-center gap-2">
               <Checkbox
                 id="select-all"
                 checked={selectedClassSubjects.length === subjects.length && subjects.length > 0}
@@ -3179,13 +3227,13 @@ export default function AcademicManagement() {
                   }
                 }}
               />
-              <label htmlFor="select-all" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                Select All
+              <label htmlFor="select-all" className="text-sm font-medium leading-none text-[color:var(--sa-text)] peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                Select all
               </label>
             </div>
-            <div className="grid grid-cols-2 gap-4 max-h-[300px] overflow-y-auto">
+            <div className="grid max-h-[300px] grid-cols-2 gap-4 overflow-y-auto">
               {subjects.map((subject) => (
-                <div key={subject.id} className="flex items-center space-x-2">
+                <div key={subject.id} className="flex items-center gap-2">
                   <Checkbox
                     id={`subject-${subject.id}`}
                     checked={selectedClassSubjects.includes(subject.id)}
@@ -3199,7 +3247,7 @@ export default function AcademicManagement() {
                   />
                   <label
                     htmlFor={`subject-${subject.id}`}
-                    className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                    className="text-sm font-normal leading-none text-[color:var(--sa-text-2)] peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
                   >
                     {subject.name} ({subject.code})
                   </label>
@@ -3208,16 +3256,16 @@ export default function AcademicManagement() {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setIsManageSubjectsOpen(false)}>Cancel</Button>
-            <Button onClick={handleSaveClassSubjects} disabled={isActionLoading}>
-              {isActionLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              {isActionLoading ? 'Saving...' : 'Save Changes'}
+            <Button variant="outline" onClick={() => setIsManageSubjectsOpen(false)} className={outlineButtonClass}>Cancel</Button>
+            <Button onClick={handleSaveClassSubjects} disabled={isActionLoading} className={primaryButtonClass}>
+              {isActionLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" strokeWidth={1.5} />}
+              {isActionLoading ? 'Saving...' : 'Save changes'}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
       <Dialog open={!!isImportOpen} onOpenChange={(open) => !open && setIsImportOpen(null)}>
-        <DialogContent className="sm:max-w-[750px]">
+        <DialogContent className={cn(quietDialog, "sm:max-w-[750px]")}>
           <BulkAcademicImport 
             defaultTab={isImportOpen === 'classes' ? 'classes' : isImportOpen === 'subjects' ? 'subjects' : 'departments'}
             onImportSuccess={() => {

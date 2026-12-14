@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   Globe, 
   FileText, 
@@ -43,7 +43,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from "@/components/ui/use-toast";
 import { supabase } from '@/lib/supabase';
-import { Badge } from '@/components/ui/badge';
 import { Tender } from '@shared/api';
 import { processSchoolAsset } from '@/lib/uploadUtils';
 import { syncFetch } from '@/lib/syncService';
@@ -116,6 +115,18 @@ interface School {
   slug: string;
 }
 
+const quietCard = "rounded-xl border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-none";
+const fieldLabel = "text-sm font-normal text-[color:var(--sa-text-2)]";
+const sectionLabel = "text-sm font-medium text-[color:var(--sa-text)]";
+const quietInput = "h-9 border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] text-sm shadow-none";
+const quietTextarea = "border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] text-sm shadow-none";
+const quietSelect = "h-9 border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] text-sm shadow-none";
+const quietButton = "h-9 border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] font-medium shadow-none sa-ease hover:bg-[color:var(--sa-raised)]";
+const quietButtonSm = "h-8 border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] text-xs font-medium shadow-none sa-ease hover:bg-[color:var(--sa-raised)]";
+const accentButton = "h-9 bg-[color:var(--sa-accent)] font-medium text-white shadow-none sa-ease hover:bg-[color:var(--sa-accent)]/90";
+const quietDialog = "border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-[0_8px_24px_rgba(0,0,0,0.08)]";
+const chip = "inline-flex items-center rounded-md border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] px-2 py-0.5 text-xs text-[color:var(--sa-text-2)]";
+
 export default function WebsiteManagement() {
   const [activeTab, setActiveTab] = useState("content");
   const [isLoading, setIsLoading] = useState(true);
@@ -134,6 +145,7 @@ export default function WebsiteManagement() {
   
   // Tender Editor State
   const [editingTender, setEditingTender] = useState<Partial<Tender> | null>(null);
+  const tenderDocInputRef = useRef<HTMLInputElement>(null);
   const isTenderEditorOpen = !!editingTender;
 
   const isEditorOpen = !!editingPost;
@@ -332,6 +344,44 @@ export default function WebsiteManagement() {
     }
   };
 
+  const handleTenderDocumentUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 10 * 1024 * 1024) {
+      toast({ title: "Upload error", description: "Document must be 10MB or smaller.", variant: "destructive" });
+      e.target.value = '';
+      return;
+    }
+    setIsUploading(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) throw new Error("Not authenticated");
+
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const filePath = `tender-documents/${Date.now()}_${safeName}`;
+      const { data, error } = await supabase.storage
+        .from('school-assets')
+        .upload(filePath, file, {
+          cacheControl: '31536000, immutable',
+          upsert: false
+        });
+
+      if (error) throw error;
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('school-assets')
+        .getPublicUrl(data.path);
+
+      setEditingTender(prev => (prev ? { ...prev, document_url: publicUrl } : prev));
+      toast({ title: "Success", description: "Tender document uploaded" });
+    } catch (error: any) {
+      toast({ title: "Upload error", description: error.message, variant: "destructive" });
+    } finally {
+      setIsUploading(false);
+      e.target.value = '';
+    }
+  };
+
   const handleTenderSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingTender?.title || !editingTender?.description || !editingTender?.deadline) {
@@ -392,106 +442,115 @@ export default function WebsiteManagement() {
   if (isLoading) {
     return (
       <div className="flex justify-center p-12">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <Loader2 className="h-5 w-5 animate-spin text-[color:var(--sa-accent-text)]" strokeWidth={1.5} />
       </div>
     );
   }
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
+      <div className="flex flex-col gap-4 border-b border-[color:var(--sa-hairline)] pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">Website Management</h2>
-          <p className="text-muted-foreground text-lg">Manage your school's public presence and blog.</p>
+          <h2 className="sa-register-rule inline-block text-2xl font-medium text-[color:var(--sa-text)]">Website management</h2>
+          <p className="mt-2 text-sm text-[color:var(--sa-text-2)]">Manage your school's public presence and blog</p>
         </div>
         {school?.slug && (
           <Button 
             variant="outline" 
-            className="flex items-center gap-2 group transition-all hover:border-primary hover:text-primary"
+            className="h-9 gap-2 border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] font-medium shadow-none sa-ease hover:bg-[color:var(--sa-raised)]"
             onClick={() => {
               const origin = window.location.origin;
               const url = `${origin}/${school.slug}`;
               window.open(url, '_blank');
             }}
           >
-            <Globe className="h-4 w-4 group-hover:rotate-12 transition-transform" />
-            View Website
+            <Globe className="h-4 w-4" strokeWidth={1.5} />
+            View website
           </Button>
         )}
       </div>
 
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-        <TabsList className="bg-white dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 w-fit">
-          <TabsTrigger value="content" className="flex items-center gap-2 px-4 py-2 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-white">
-            <Globe className="h-4 w-4" />
-            Website Content
+      <Tabs value={activeTab} onValueChange={setActiveTab}>
+        <TabsList className="mb-6 h-10 rounded-lg bg-[color:var(--sa-raised)] p-1">
+          <TabsTrigger
+            value="content"
+            className="sa-ease rounded-md text-sm font-medium text-[color:var(--sa-text-2)] data-[state=active]:bg-[color:var(--sa-card)] data-[state=active]:text-[color:var(--sa-text)] data-[state=active]:shadow-none"
+          >
+            Website content
           </TabsTrigger>
-          <TabsTrigger value="blog" className="flex items-center gap-2 px-4 py-2 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-white">
-            <FileText className="h-4 w-4" />
-            Blog System
+          <TabsTrigger
+            value="blog"
+            className="sa-ease rounded-md text-sm font-medium text-[color:var(--sa-text-2)] data-[state=active]:bg-[color:var(--sa-card)] data-[state=active]:text-[color:var(--sa-text)] data-[state=active]:shadow-none"
+          >
+            Blog posts
           </TabsTrigger>
-          <TabsTrigger value="tenders" className="flex items-center gap-2 px-4 py-2 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-white">
-            <Briefcase className="h-4 w-4" />
+          <TabsTrigger
+            value="tenders"
+            className="sa-ease rounded-md text-sm font-medium text-[color:var(--sa-text-2)] data-[state=active]:bg-[color:var(--sa-card)] data-[state=active]:text-[color:var(--sa-text)] data-[state=active]:shadow-none"
+          >
             Tenders
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="content" className="space-y-6">
-          <form onSubmit={handleContentSave} className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <Card className="md:col-span-2 overflow-hidden border-none shadow-lg bg-gradient-to-br from-white to-slate-50 dark:from-slate-800 dark:to-slate-900">
-              <CardHeader className="border-b bg-white/50 dark:bg-slate-800/50 backdrop-blur-sm">
-                <CardTitle className="flex items-center gap-2">
-                  <ImageIcon className="h-5 w-5 text-blue-500" />
-                  Hero Section
-                </CardTitle>
-                <CardDescription>Content that appears at the top of your homepage.</CardDescription>
+        <TabsContent value="content" className="mt-0">
+          <form onSubmit={handleContentSave} className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            <Card className={`${quietCard} overflow-hidden md:col-span-2`}>
+              <CardHeader className="border-b border-[color:var(--sa-hairline)] pb-4">
+                <CardTitle className="text-base font-medium text-[color:var(--sa-text)]">Hero section</CardTitle>
+                <CardDescription className="text-sm text-[color:var(--sa-text-3)]">Content that appears at the top of your homepage.</CardDescription>
               </CardHeader>
-              <CardContent className="pt-6 space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  <div className="md:col-span-2 lg:col-span-2 space-y-4">
+              <CardContent className="space-y-4 pt-5">
+                <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+                  <div className="space-y-4 md:col-span-2 lg:col-span-2">
                     <div className="space-y-2">
-                      <Label htmlFor="hero_title">Headline</Label>
+                      <Label htmlFor="hero_title" className={fieldLabel}>Headline</Label>
                       <Input 
                         id="hero_title" 
                         value={content.hero_title || ''} 
                         onChange={e => setContent({...content, hero_title: e.target.value})}
-                        placeholder="e.g. Empowering Future Leaders"
-                        className="bg-white dark:bg-slate-800 text-lg font-semibold h-12"
+                        placeholder="e.g. Empowering future leaders"
+                        className="h-9 border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] text-base font-medium shadow-none"
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="hero_subtitle">Sub-headline</Label>
+                      <Label htmlFor="hero_subtitle" className={fieldLabel}>Sub-headline</Label>
                       <Textarea 
                         id="hero_subtitle" 
                         value={content.hero_subtitle || ''} 
                         onChange={e => setContent({...content, hero_subtitle: e.target.value})}
                         placeholder="e.g. Exceptional education for the modern world."
-                        className="bg-white dark:bg-slate-800 min-h-[100px]"
+                        className={`min-h-[100px] ${quietTextarea}`}
                       />
                     </div>
                   </div>
 
                   <div className="space-y-4">
-                    <Label className="text-sm font-bold uppercase tracking-wider text-muted-foreground">Hero Image</Label>
+                    <Label className={sectionLabel}>Hero image</Label>
                     <div className="space-y-3">
-                      <div className="aspect-video relative rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-700 flex flex-col items-center justify-center overflow-hidden bg-white dark:bg-slate-800 group transition-all hover:border-primary/50">
+                      <div className="group relative flex aspect-video flex-col items-center justify-center overflow-hidden rounded-lg border border-dashed border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)]">
                         {content.hero_image_url ? (
                           <>
-                            <img src={content.hero_image_url} alt="Hero Preview" className="w-full h-full object-cover" />
-                            <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity gap-2">
-                              <Button size="sm" variant="secondary" type="button" onClick={() => document.getElementById('hero-image-upload')?.click()}>Replace</Button>
-                              <Button size="sm" variant="destructive" type="button" onClick={() => setContent({...content, hero_image_url: ''})}>Remove</Button>
+                            <img src={content.hero_image_url} alt="Hero Preview" className="h-full w-full object-cover" />
+                            <div className="absolute inset-0 flex items-center justify-center gap-2 bg-[color:var(--sa-page)]/80 opacity-0 sa-ease group-hover:opacity-100">
+                              <Button size="sm" variant="secondary" type="button" className="h-8 text-xs font-medium shadow-none" onClick={() => document.getElementById('hero-image-upload')?.click()}>Replace</Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                type="button"
+                                className="h-8 border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] text-xs font-medium text-[color:var(--sa-negative)] shadow-none sa-ease hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-negative)]"
+                                onClick={() => setContent({...content, hero_image_url: ''})}
+                              >
+                                Remove
+                              </Button>
                             </div>
                           </>
                         ) : (
-                          <div className="text-center p-4">
-                            <div className="mx-auto w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center mb-2">
-                              <ImageIcon className="h-5 w-5 text-slate-400" />
-                            </div>
-                            <p className="text-[10px] text-muted-foreground mb-4">Recommended: 1920x1080px</p>
-                            <Button size="sm" variant="outline" type="button" onClick={() => document.getElementById('hero-image-upload')?.click()} disabled={isUploading}>
-                              {isUploading ? <Loader2 className="h-3 w-3 animate-spin mr-2" /> : <Upload className="h-3 w-3 mr-2" />}
-                              Upload Hero Image
+                          <div className="p-4 text-center">
+                            <ImageIcon className="mx-auto mb-2 h-5 w-5 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
+                            <p className="mb-4 text-xs text-[color:var(--sa-text-3)]">Recommended: 1920x1080px</p>
+                            <Button size="sm" variant="outline" type="button" className={quietButtonSm} onClick={() => document.getElementById('hero-image-upload')?.click()} disabled={isUploading}>
+                              {isUploading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" strokeWidth={1.5} /> : <Upload className="mr-2 h-4 w-4" strokeWidth={1.5} />}
+                              Upload hero image
                             </Button>
                           </div>
                         )}
@@ -507,8 +566,8 @@ export default function WebsiteManagement() {
                         id="hero_image_url" 
                         value={content.hero_image_url || ''} 
                         onChange={e => setContent({...content, hero_image_url: e.target.value})}
-                        placeholder="Or paste image URL..."
-                        className="text-xs bg-white dark:bg-slate-800 h-8"
+                        placeholder="Or paste an image URL"
+                        className="h-9 border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] text-xs shadow-none"
                       />
                     </div>
                   </div>
@@ -516,69 +575,63 @@ export default function WebsiteManagement() {
               </CardContent>
             </Card>
 
-            <Card className="border-none shadow-md">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <FileText className="h-5 w-5 text-indigo-500" />
-                  About Our School
-                </CardTitle>
+            <Card className={quietCard}>
+              <CardHeader className="border-b border-[color:var(--sa-hairline)] pb-4">
+                <CardTitle className="text-base font-medium text-[color:var(--sa-text)]">About our school</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <Label htmlFor="about_text">Detailed Description</Label>
+              <CardContent className="space-y-2 pt-5">
+                <Label htmlFor="about_text" className={fieldLabel}>Detailed description</Label>
                 <Textarea 
                   id="about_text" 
                   value={content.about_text || ''} 
                   onChange={e => setContent({...content, about_text: e.target.value})}
-                  className="min-h-[200px] bg-white dark:bg-slate-800"
-                  placeholder="Share your school's history, mission, and vision..."
+                  className={`min-h-[200px] ${quietTextarea}`}
+                  placeholder="Share your school's history, mission and vision"
                 />
               </CardContent>
             </Card>
 
-            <Card className="border-none shadow-md">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Mail className="h-5 w-5 text-emerald-500" />
-                  Contact & Location
-                </CardTitle>
+            <Card className={quietCard}>
+              <CardHeader className="border-b border-[color:var(--sa-hairline)] pb-4">
+                <CardTitle className="text-base font-medium text-[color:var(--sa-text)]">Contact and location</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-4">
+              <CardContent className="space-y-4 pt-5">
                 <div className="space-y-2">
-                  <Label htmlFor="contact_email">Public Email</Label>
+                  <Label htmlFor="contact_email" className={fieldLabel}>Public email</Label>
                   <Input 
                     id="contact_email" 
                     value={content.contact_email || ''} 
                     onChange={e => setContent({...content, contact_email: e.target.value})}
                     placeholder="contact@school.com"
+                    className={quietInput}
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="contact_phone">Phone Number</Label>
+                  <Label htmlFor="contact_phone" className={fieldLabel}>Phone number</Label>
                   <Input 
                     id="contact_phone" 
                     value={content.contact_phone || ''} 
                     onChange={e => setContent({...content, contact_phone: e.target.value})}
                     placeholder="+260..."
+                    className={quietInput}
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="address">Address</Label>
+                  <Label htmlFor="address" className={fieldLabel}>Address</Label>
                   <Input 
                     id="address" 
                     value={content.address || ''} 
                     onChange={e => setContent({...content, address: e.target.value})}
                     placeholder="123 Education Way, Lusaka"
+                    className={quietInput}
                   />
                 </div>
               </CardContent>
             </Card>
 
-            <Card className="md:col-span-2 border-none shadow-md">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Settings className="h-5 w-5 text-orange-500" />
-                  Admissions Customization
-                </CardTitle>
+            <Card className={`${quietCard} md:col-span-2`}>
+              <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-4 space-y-0 border-b border-[color:var(--sa-hairline)] pb-4">
+                <CardTitle className="text-base font-medium text-[color:var(--sa-text)]">Admissions customization</CardTitle>
                 <div className="flex gap-2">
                   <Button 
                     type="button" 
@@ -589,70 +642,78 @@ export default function WebsiteManagement() {
                         setContent({...content, admission_form_fields: [], admission_required_documents: []});
                       }
                     }}
-                    className="text-rose-500 hover:text-rose-600"
+                    className="h-8 border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] text-xs font-medium text-[color:var(--sa-negative)] shadow-none sa-ease hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-negative)]"
                   >
-                    <Trash2 className="h-3 w-3 mr-2" /> Clear All
+                    <Trash2 className="mr-2 h-4 w-4" strokeWidth={1.5} /> Clear all
                   </Button>
                   <Button 
                     type="button" 
-                    variant="secondary" 
+                    variant="outline" 
                     size="sm"
                     onClick={() => setIsPreviewFormOpen(true)}
+                    className={quietButtonSm}
                   >
-                    <Eye className="h-3 w-3 mr-2" /> Preview Form
+                    <Eye className="mr-2 h-4 w-4" strokeWidth={1.5} /> Preview form
                   </Button>
                 </div>
               </CardHeader>
-              <CardContent className="space-y-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <CardContent className="space-y-6 pt-5">
+                <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                   <div className="space-y-4">
-                    <div className="flex items-center justify-between p-4 bg-slate-50 dark:bg-slate-900 rounded-lg border">
+                    <div className="flex items-center justify-between gap-4 rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] p-4">
                       <div className="space-y-0.5">
-                        <Label>Admissions Open</Label>
-                        <p className="text-xs text-muted-foreground">Toggle visibility of the application form.</p>
+                        <Label className={sectionLabel}>Admissions open</Label>
+                        <p className="text-xs text-[color:var(--sa-text-3)]">Toggle visibility of the application form.</p>
                       </div>
                       <Button 
                         type="button"
                         variant={content.admissions_open ? "default" : "outline"}
                         onClick={() => setContent({...content, admissions_open: !content.admissions_open})}
+                        className={`h-9 font-medium shadow-none sa-ease ${
+                          content.admissions_open
+                            ? 'bg-[color:var(--sa-accent)] text-white hover:bg-[color:var(--sa-accent)]/90'
+                            : 'border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] hover:bg-[color:var(--sa-card)]'
+                        }`}
                       >
                         {content.admissions_open ? "Open" : "Closed"}
                       </Button>
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="adm_title">Form Title</Label>
+                      <Label htmlFor="adm_title" className={fieldLabel}>Form title</Label>
                       <Input 
                         id="adm_title" 
                         value={content.admissions_title || ''} 
                         onChange={e => setContent({...content, admissions_title: e.target.value})}
-                        placeholder="Online Admission"
+                        placeholder="Online admission"
+                        className={quietInput}
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="adm_text">Form Description</Label>
+                      <Label htmlFor="adm_text" className={fieldLabel}>Form description</Label>
                       <Textarea 
                         id="adm_text" 
                         value={content.admissions_text || ''} 
                         onChange={e => setContent({...content, admissions_text: e.target.value})}
                         placeholder="Apply for the upcoming academic year."
-                        className="h-20"
+                        className={`h-20 ${quietTextarea}`}
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="btn_text">Button Text</Label>
+                      <Label htmlFor="btn_text" className={fieldLabel}>Button text</Label>
                       <Input 
                         id="btn_text" 
                         value={content.apply_button_text || ''} 
                         onChange={e => setContent({...content, apply_button_text: e.target.value})}
-                        placeholder="Apply Now"
+                        placeholder="Apply now"
+                        className={quietInput}
                       />
                     </div>
                   </div>
 
                   <div className="space-y-6">
                     <div className="space-y-4">
-                      <div className="flex items-center justify-between">
-                        <Label className="flex items-center gap-2 font-bold"><List className="h-4 w-4" /> Custom Form Fields</Label>
+                      <div className="flex items-center justify-between gap-2">
+                        <Label className={sectionLabel}>Custom form fields</Label>
                         <Button 
                           type="button" 
                           variant="outline" 
@@ -667,16 +728,17 @@ export default function WebsiteManagement() {
                               ]
                             });
                           }}
+                          className={quietButtonSm}
                         >
-                          <Plus className="h-3 w-3 mr-1" /> Add Field
+                          <Plus className="mr-2 h-4 w-4" strokeWidth={1.5} /> Add field
                         </Button>
                       </div>
                       <div className="space-y-3">
                         {(content.admission_form_fields || []).map((field, idx) => (
-                          <div key={field.id} className="flex gap-2 items-start p-3 bg-slate-50 dark:bg-slate-900 rounded-lg border">
-                            <div className="grid grid-cols-2 gap-2 flex-grow">
+                          <div key={field.id} className="flex items-start gap-2 rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] p-3">
+                            <div className="grid flex-grow grid-cols-2 gap-2">
                               <Input 
-                                placeholder="Label (e.g. Full Name)" 
+                                placeholder="Label (e.g. Full name)" 
                                 value={field.label}
                                 onChange={e => {
                                   const fields = [...(content.admission_form_fields || [])];
@@ -684,7 +746,7 @@ export default function WebsiteManagement() {
                                   fields[idx].name = e.target.value.toLowerCase().replace(/\s+/g, '_');
                                   setContent({...content, admission_form_fields: fields});
                                 }}
-                                className="h-8 text-xs"
+                                className="h-9 border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] text-sm shadow-none"
                               />
                               <Select 
                                 value={field.type} 
@@ -694,7 +756,7 @@ export default function WebsiteManagement() {
                                   setContent({...content, admission_form_fields: fields});
                                 }}
                               >
-                                <SelectTrigger className="h-8 text-xs">
+                                <SelectTrigger className={quietSelect}>
                                   <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -710,13 +772,13 @@ export default function WebsiteManagement() {
                               type="button" 
                               variant="ghost" 
                               size="sm" 
-                              className="h-8 w-8 p-0 text-rose-500"
+                              className="h-8 w-8 p-0 text-[color:var(--sa-text-3)] sa-ease hover:bg-[color:var(--sa-card)] hover:text-[color:var(--sa-negative)]"
                               onClick={() => {
                                 const fields = (content.admission_form_fields || []).filter((_, i) => i !== idx);
                                 setContent({...content, admission_form_fields: fields});
                               }}
                             >
-                              <X className="h-4 w-4" />
+                              <X className="h-4 w-4" strokeWidth={1.5} />
                             </Button>
                           </div>
                         ))}
@@ -724,8 +786,8 @@ export default function WebsiteManagement() {
                     </div>
 
                     <div className="space-y-4">
-                      <div className="flex items-center justify-between">
-                        <Label className="flex items-center gap-2 font-bold"><Upload className="h-4 w-4" /> Required Documents</Label>
+                      <div className="flex items-center justify-between gap-2">
+                        <Label className={sectionLabel}>Required documents</Label>
                         <Button 
                           type="button" 
                           variant="outline" 
@@ -740,15 +802,16 @@ export default function WebsiteManagement() {
                               ]
                             });
                           }}
+                          className={quietButtonSm}
                         >
-                          <Plus className="h-3 w-3 mr-1" /> Add Doc
+                          <Plus className="mr-2 h-4 w-4" strokeWidth={1.5} /> Add document
                         </Button>
                       </div>
                       <div className="space-y-3">
                         {(content.admission_required_documents || []).map((doc, idx) => (
-                          <div key={doc.id} className="flex gap-2 items-start p-3 bg-slate-50 dark:bg-slate-900 rounded-lg border">
+                          <div key={doc.id} className="flex items-start gap-2 rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] p-3">
                             <Input 
-                              placeholder="Doc Name (e.g. Birth Certificate)" 
+                              placeholder="Document name (e.g. Birth certificate)" 
                               value={doc.label}
                               onChange={e => {
                                 const docs = [...(content.admission_required_documents || [])];
@@ -756,19 +819,19 @@ export default function WebsiteManagement() {
                                 docs[idx].name = e.target.value.toLowerCase().replace(/\s+/g, '_');
                                 setContent({...content, admission_required_documents: docs});
                               }}
-                              className="h-8 text-xs flex-grow"
+                              className="h-9 flex-grow border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] text-sm shadow-none"
                             />
                             <Button 
                               type="button" 
                               variant="ghost" 
                               size="sm" 
-                              className="h-8 w-8 p-0 text-rose-500"
+                              className="h-8 w-8 p-0 text-[color:var(--sa-text-3)] sa-ease hover:bg-[color:var(--sa-card)] hover:text-[color:var(--sa-negative)]"
                               onClick={() => {
                                 const docs = (content.admission_required_documents || []).filter((_, i) => i !== idx);
                                 setContent({...content, admission_required_documents: docs});
                               }}
                             >
-                              <X className="h-4 w-4" />
+                              <X className="h-4 w-4" strokeWidth={1.5} />
                             </Button>
                           </div>
                         ))}
@@ -779,114 +842,128 @@ export default function WebsiteManagement() {
               </CardContent>
             </Card>
 
-            <Card className="md:col-span-2 border-none shadow-md">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Globe className="h-5 w-5 text-purple-500" />
-                  Social Media Links
-                </CardTitle>
+            <Card className={`${quietCard} md:col-span-2`}>
+              <CardHeader className="border-b border-[color:var(--sa-hairline)] pb-4">
+                <CardTitle className="text-base font-medium text-[color:var(--sa-text)]">Social media links</CardTitle>
               </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              <CardContent className="pt-5">
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
                   <div className="space-y-2">
-                    <Label className="flex items-center gap-2"><Facebook className="h-4 w-4" /> Facebook</Label>
+                    <Label className="flex items-center gap-2 text-sm font-normal text-[color:var(--sa-text-2)]"><Facebook className="h-4 w-4 text-[color:var(--sa-text-3)]" strokeWidth={1.5} /> Facebook</Label>
                     <Input 
                       value={content.facebook_url || ''} 
                       onChange={e => setContent({...content, facebook_url: e.target.value})}
                       placeholder="https://facebook.com/..."
+                      className={quietInput}
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label className="flex items-center gap-2"><Twitter className="h-4 w-4" /> Twitter</Label>
+                    <Label className="flex items-center gap-2 text-sm font-normal text-[color:var(--sa-text-2)]"><Twitter className="h-4 w-4 text-[color:var(--sa-text-3)]" strokeWidth={1.5} /> Twitter</Label>
                     <Input 
                       value={content.twitter_url || ''} 
                       onChange={e => setContent({...content, twitter_url: e.target.value})}
                       placeholder="https://twitter.com/..."
+                      className={quietInput}
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label className="flex items-center gap-2"><Instagram className="h-4 w-4" /> Instagram</Label>
+                    <Label className="flex items-center gap-2 text-sm font-normal text-[color:var(--sa-text-2)]"><Instagram className="h-4 w-4 text-[color:var(--sa-text-3)]" strokeWidth={1.5} /> Instagram</Label>
                     <Input 
                       value={content.instagram_url || ''} 
                       onChange={e => setContent({...content, instagram_url: e.target.value})}
                       placeholder="https://instagram.com/..."
+                      className={quietInput}
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label className="flex items-center gap-2"><Linkedin className="h-4 w-4" /> LinkedIn</Label>
+                    <Label className="flex items-center gap-2 text-sm font-normal text-[color:var(--sa-text-2)]"><Linkedin className="h-4 w-4 text-[color:var(--sa-text-3)]" strokeWidth={1.5} /> LinkedIn</Label>
                     <Input 
                       value={content.linkedin_url || ''} 
                       onChange={e => setContent({...content, linkedin_url: e.target.value})}
                       placeholder="https://linkedin.com/..."
+                      className={quietInput}
                     />
                   </div>
                 </div>
               </CardContent>
             </Card>
 
-            <div className="md:col-span-2 flex justify-end pt-4">
-              <Button size="lg" type="submit" disabled={isSaving} className="w-full md:w-auto px-12 transition-all hover:scale-105 active:scale-95">
-                {isSaving ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Save className="mr-2 h-5 w-5" />}
-                Save Website Settings
+            <div className="flex justify-end pt-2 md:col-span-2">
+              <Button type="submit" disabled={isSaving} className={`w-full md:w-auto px-4 ${accentButton}`}>
+                {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" strokeWidth={1.5} /> : <Save className="mr-2 h-4 w-4" strokeWidth={1.5} />}
+                Save website settings
               </Button>
             </div>
           </form>
         </TabsContent>
 
-        <TabsContent value="blog" className="space-y-6">
+        <TabsContent value="blog" className="mt-0 space-y-6">
           {!editingPost ? (
             <>
-              <div className="flex justify-between items-center bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <h3 className="text-xl font-bold">Blog Posts</h3>
-                  <p className="text-sm text-muted-foreground">Manage and publish articles for your school.</p>
+                  <h3 className="sa-register-rule inline-block text-base font-medium text-[color:var(--sa-text)]">Blog posts</h3>
+                  <p className="mt-2 text-sm text-[color:var(--sa-text-2)]">Manage and publish articles for your school</p>
                 </div>
-                <Button onClick={() => setEditingPost({ status: 'Draft', content: '' })} className="shadow-md hover:shadow-lg transition-all">
-                  <Plus className="h-4 w-4 mr-2" /> New Post
+                <Button onClick={() => setEditingPost({ status: 'Draft', content: '' })} className={accentButton}>
+                  <Plus className="mr-2 h-4 w-4" strokeWidth={1.5} /> New post
                 </Button>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
                 {posts.length === 0 ? (
-                  <Card className="col-span-full border-dashed p-12 text-center bg-slate-50 dark:bg-slate-900/50">
-                    <div className="mx-auto w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center mb-4">
-                      <FileText className="h-6 w-6 text-slate-400" />
-                    </div>
-                    <h4 className="text-lg font-medium">No posts found</h4>
-                    <p className="text-muted-foreground mb-6">Start by creating your first blog article.</p>
-                    <Button variant="outline" onClick={() => setEditingPost({ status: 'Draft', content: '' })}>Create First Post</Button>
+                  <Card className="col-span-full rounded-xl border border-dashed border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] p-12 text-center shadow-none">
+                    <FileText className="mx-auto mb-4 h-5 w-5 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
+                    <h4 className="text-base font-medium text-[color:var(--sa-text)]">No posts found</h4>
+                    <p className="mb-6 mt-1 text-sm text-[color:var(--sa-text-3)]">Start by creating your first blog article.</p>
+                    <Button variant="outline" className={quietButton} onClick={() => setEditingPost({ status: 'Draft', content: '' })}>Create first post</Button>
                   </Card>
                 ) : (
                   posts.map(post => (
-                    <Card key={post.id} className="group overflow-hidden border-none shadow-md hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1">
-                      <div className="aspect-video relative overflow-hidden bg-slate-100 dark:bg-slate-800">
+                    <Card key={post.id} className={`${quietCard} overflow-hidden`}>
+                      <div className="relative aspect-video overflow-hidden border-b border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)]">
                         {post.cover_image_url ? (
-                          <img src={post.cover_image_url} alt={post.title} className="w-full h-full object-cover transition-transform group-hover:scale-110" />
+                          <img src={post.cover_image_url} alt={post.title} className="h-full w-full object-cover" />
                         ) : (
-                          <div className="flex items-center justify-center h-full text-slate-300">
-                            <ImageIcon className="h-10 w-10 opacity-20" />
+                          <div className="flex h-full items-center justify-center">
+                            <ImageIcon className="h-8 w-8 text-[color:var(--sa-text-3)] opacity-40" strokeWidth={1.5} />
                           </div>
                         )}
-                        <Badge className={`absolute top-3 right-3 shadow-sm ${post.status === 'Published' ? 'bg-emerald-500 hover:bg-emerald-600' : 'bg-amber-500 hover:bg-amber-600'}`}>
+                        <span className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-md border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] px-2 py-0.5 text-xs font-medium text-[color:var(--sa-text-2)]">
+                          <span
+                            className={`h-1.5 w-1.5 rounded-full ${
+                              post.status === 'Published' ? 'bg-[color:var(--sa-positive)]' : 'bg-amber-500'
+                            }`}
+                          />
                           {post.status}
-                        </Badge>
+                        </span>
                       </div>
-                      <CardHeader className="pb-2">
-                        <CardTitle className="line-clamp-1">{post.title}</CardTitle>
-                        <CardDescription className="flex items-center gap-2">
+                      <CardHeader className="p-5 pb-2">
+                        <CardTitle className="line-clamp-1 text-base font-medium text-[color:var(--sa-text)]">{post.title}</CardTitle>
+                        <CardDescription className="flex items-center gap-2 text-xs text-[color:var(--sa-text-3)]">
                           {post.profiles?.full_name || 'Admin'} • {new Date(post.created_at).toLocaleDateString()}
                         </CardDescription>
                       </CardHeader>
-                      <CardContent className="pb-4">
-                        <p className="text-sm text-muted-foreground line-clamp-2 italic mb-4">
+                      <CardContent className="p-5 pt-0">
+                        <p className="mb-4 line-clamp-2 text-sm text-[color:var(--sa-text-2)]">
                           {post.excerpt || "No excerpt provided."}
                         </p>
-                        <div className="flex justify-between gap-2 border-t pt-4">
-                          <Button variant="ghost" size="sm" onClick={() => setEditingPost(post)} className="hover:text-primary transition-colors">
-                            <Edit className="h-4 w-4 mr-2" /> Edit
+                        <div className="flex justify-between gap-2 border-t border-[color:var(--sa-hairline)] pt-4">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setEditingPost(post)}
+                            className="h-8 text-xs font-medium text-[color:var(--sa-text-2)] sa-ease hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-text)]"
+                          >
+                            <Edit className="mr-2 h-4 w-4" strokeWidth={1.5} /> Edit
                           </Button>
-                          <Button variant="ghost" size="sm" onClick={() => handleDeletePost(post.id)} className="text-rose-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/20">
-                            <Trash2 className="h-4 w-4 mr-2" /> Delete
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleDeletePost(post.id)}
+                            className="h-8 text-xs font-medium text-[color:var(--sa-negative)] sa-ease hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-negative)]"
+                          >
+                            <Trash2 className="mr-2 h-4 w-4" strokeWidth={1.5} /> Delete
                           </Button>
                         </div>
                       </CardContent>
@@ -896,93 +973,97 @@ export default function WebsiteManagement() {
               </div>
             </>
           ) : (
-            <Card className="border-none shadow-xl overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-500">
-              <CardHeader className="bg-slate-50 dark:bg-slate-900/50 border-b flex flex-row items-center justify-between space-y-0 py-4">
+            <Card className={`${quietCard} overflow-hidden`}>
+              <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-4 space-y-0 border-b border-[color:var(--sa-hairline)] p-5">
                 <div className="flex items-center gap-4">
-                  <Button variant="ghost" size="sm" onClick={() => setEditingPost(null)} className="h-8 w-8 p-0 rounded-full">
-                    <ArrowLeft className="h-4 w-4" />
+                  <Button variant="ghost" size="sm" onClick={() => setEditingPost(null)} className="h-8 w-8 p-0">
+                    <ArrowLeft className="h-4 w-4" strokeWidth={1.5} />
                   </Button>
                   <div>
-                    <CardTitle className="text-xl">{editingPost.id ? 'Edit Blog Post' : 'Create New Post'}</CardTitle>
-                    <CardDescription>Draft and customize your school's article.</CardDescription>
+                    <CardTitle className="text-base font-medium text-[color:var(--sa-text)]">{editingPost.id ? 'Edit blog post' : 'Create new post'}</CardTitle>
+                    <CardDescription className="text-sm text-[color:var(--sa-text-3)]">Draft and customize your school's article.</CardDescription>
                   </div>
                 </div>
-                <div className="flex items-center gap-3">
-                  <Button variant="outline" onClick={() => setEditingPost(null)} disabled={isSaving}>Cancel</Button>
-                  <Button onClick={handlePostSave} disabled={isSaving} className="bg-primary hover:bg-primary/90">
-                    {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                    {editingPost.id ? 'Update Changes' : 'Publish Article'}
+                <div className="flex items-center gap-2">
+                  <Button variant="outline" onClick={() => setEditingPost(null)} disabled={isSaving} className={quietButton}>Cancel</Button>
+                  <Button onClick={handlePostSave} disabled={isSaving} className={accentButton}>
+                    {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" strokeWidth={1.5} /> : <Save className="mr-2 h-4 w-4" strokeWidth={1.5} />}
+                    {editingPost.id ? 'Update changes' : 'Publish article'}
                   </Button>
                 </div>
               </CardHeader>
-              <CardContent className="p-6">
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+              <CardContent className="p-5">
+                <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
                   {/* Left Column: Post Details */}
-                  <div className="lg:col-span-2 space-y-6">
+                  <div className="space-y-6 lg:col-span-2">
                     <div className="space-y-2">
-                      <Label htmlFor="post-title" className="text-sm font-bold uppercase tracking-wider text-muted-foreground">Title</Label>
+                      <Label htmlFor="post-title" className={fieldLabel}>Title</Label>
                       <Input
                         id="post-title"
                         value={editingPost.title || ''}
                         onChange={e => setEditingPost({...editingPost, title: e.target.value})}
-                        className="text-2xl font-bold h-14 bg-white dark:bg-slate-800"
-                        placeholder="Enter a compelling headline..."
+                        className="h-10 border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] text-base font-medium shadow-none"
+                        placeholder="Post title"
                       />
                     </div>
 
                     <div className="space-y-2">
-                      <div className="flex items-center justify-between">
-                        <Label className="text-sm font-bold uppercase tracking-wider text-muted-foreground">Article Content</Label>
-                        <div className="flex items-center gap-1 border border-slate-200 dark:border-slate-700 rounded-md bg-white dark:bg-slate-800 p-1">
-                          <Button variant="ghost" size="sm" className="h-7 w-7 p-0" title="Bold" onClick={() => document.execCommand('bold')}><Bold className="h-3.5 w-3.5" /></Button>
-                          <Button variant="ghost" size="sm" className="h-7 w-7 p-0" title="Italic" onClick={() => document.execCommand('italic')}><Italic className="h-3.5 w-3.5" /></Button>
-                          <Button variant="ghost" size="sm" className="h-7 w-7 p-0" title="Heading 1" onClick={() => document.execCommand('formatBlock', false, 'H1')}><Heading1 className="h-3.5 w-3.5" /></Button>
-                          <Button variant="ghost" size="sm" className="h-7 w-7 p-0" title="Heading 2" onClick={() => document.execCommand('formatBlock', false, 'H2')}><Heading2 className="h-3.5 w-3.5" /></Button>
-                          <Button variant="ghost" size="sm" className="h-7 w-7 p-0" title="Bullet List" onClick={() => document.execCommand('insertUnorderedList')}><ListIcon className="h-3.5 w-3.5" /></Button>
-                          <Button variant="ghost" size="sm" className="h-7 w-7 p-0" title="Ordered List" onClick={() => document.execCommand('insertOrderedList')}><ListOrdered className="h-3.5 w-3.5" /></Button>
-                          <div className="w-px h-4 bg-slate-200 dark:bg-slate-700 mx-1" />
-                          <Button variant="ghost" size="sm" className="h-7 w-7 p-0" title="Quote" onClick={() => document.execCommand('formatBlock', false, 'BLOCKQUOTE')}><Quote className="h-3.5 w-3.5" /></Button>
-                          <Button variant="ghost" size="sm" className="h-7 w-7 p-0" title="Code" onClick={() => document.execCommand('formatBlock', false, 'PRE')}><Code className="h-3.5 w-3.5" /></Button>
-                          <Button variant="ghost" size="sm" className="h-7 w-7 p-0" title="Link" onClick={() => {
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <Label className={fieldLabel}>Article content</Label>
+                        <div className="flex items-center gap-0.5 rounded-md border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] p-1">
+                          <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-[color:var(--sa-text-3)] sa-ease hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-text)]" title="Bold" onClick={() => document.execCommand('bold')}><Bold className="h-4 w-4" strokeWidth={1.5} /></Button>
+                          <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-[color:var(--sa-text-3)] sa-ease hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-text)]" title="Italic" onClick={() => document.execCommand('italic')}><Italic className="h-4 w-4" strokeWidth={1.5} /></Button>
+                          <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-[color:var(--sa-text-3)] sa-ease hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-text)]" title="Heading 1" onClick={() => document.execCommand('formatBlock', false, 'H1')}><Heading1 className="h-4 w-4" strokeWidth={1.5} /></Button>
+                          <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-[color:var(--sa-text-3)] sa-ease hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-text)]" title="Heading 2" onClick={() => document.execCommand('formatBlock', false, 'H2')}><Heading2 className="h-4 w-4" strokeWidth={1.5} /></Button>
+                          <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-[color:var(--sa-text-3)] sa-ease hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-text)]" title="Bullet List" onClick={() => document.execCommand('insertUnorderedList')}><ListIcon className="h-4 w-4" strokeWidth={1.5} /></Button>
+                          <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-[color:var(--sa-text-3)] sa-ease hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-text)]" title="Ordered List" onClick={() => document.execCommand('insertOrderedList')}><ListOrdered className="h-4 w-4" strokeWidth={1.5} /></Button>
+                          <div className="mx-1 h-4 w-px bg-[color:var(--sa-hairline)]" />
+                          <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-[color:var(--sa-text-3)] sa-ease hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-text)]" title="Quote" onClick={() => document.execCommand('formatBlock', false, 'BLOCKQUOTE')}><Quote className="h-4 w-4" strokeWidth={1.5} /></Button>
+                          <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-[color:var(--sa-text-3)] sa-ease hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-text)]" title="Code" onClick={() => document.execCommand('formatBlock', false, 'PRE')}><Code className="h-4 w-4" strokeWidth={1.5} /></Button>
+                          <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-[color:var(--sa-text-3)] sa-ease hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-text)]" title="Link" onClick={() => {
                             const url = prompt('Enter URL:');
                             if (url) document.execCommand('createLink', false, url);
-                          }}><LinkIcon className="h-3.5 w-3.5" /></Button>
-                          <div className="w-px h-4 bg-slate-200 dark:bg-slate-700 mx-1" />
-                          <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-rose-500" title="Clear Formatting" onClick={() => document.execCommand('removeFormat')}><Eraser className="h-3.5 w-3.5" /></Button>
+                          }}><LinkIcon className="h-4 w-4" strokeWidth={1.5} /></Button>
+                          <div className="mx-1 h-4 w-px bg-[color:var(--sa-hairline)]" />
+                          <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-[color:var(--sa-text-3)] sa-ease hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-negative)]" title="Clear Formatting" onClick={() => document.execCommand('removeFormat')}><Eraser className="h-4 w-4" strokeWidth={1.5} /></Button>
                         </div>
                         <div className="flex items-center gap-2">
                           <Button 
                             variant={isPreview ? "default" : "outline"} 
                             size="sm" 
-                            className="h-8"
+                            className={`h-8 text-xs font-medium shadow-none sa-ease ${
+                              isPreview
+                                ? 'bg-[color:var(--sa-accent)] text-white hover:bg-[color:var(--sa-accent)]/90'
+                                : 'border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] hover:bg-[color:var(--sa-raised)]'
+                            }`}
                             onClick={() => setIsPreview(!isPreview)}
                           >
-                            {isPreview ? <Edit className="h-3 w-3 mr-2" /> : <Eye className="h-3 w-3 mr-2" />}
-                            {isPreview ? "Edit Mode" : "Preview"}
+                            {isPreview ? <Edit className="mr-2 h-4 w-4" strokeWidth={1.5} /> : <Eye className="mr-2 h-4 w-4" strokeWidth={1.5} />}
+                            {isPreview ? "Edit" : "Preview"}
                           </Button>
                         </div>
                       </div>
                       
                       {isPreview ? (
-                        <div className="min-h-[500px] p-8 rounded-xl border-2 border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 prose dark:prose-invert max-w-none transition-all animate-in fade-in zoom-in-95 duration-300">
-                          <h1 className="text-4xl font-extrabold mb-4">{editingPost.title || 'Untitled Post'}</h1>
+                        <div className="prose dark:prose-invert max-w-none min-h-[500px] rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-page)] p-6">
+                          <h1 className="mb-4 text-2xl font-medium">{editingPost.title || 'Untitled post'}</h1>
                           {editingPost.cover_image_url && (
-                            <img src={editingPost.cover_image_url} alt="Cover" className="w-full aspect-video object-cover rounded-2xl mb-8 shadow-xl" />
+                            <img src={editingPost.cover_image_url} alt="Cover" className="mb-8 aspect-video w-full rounded-lg border border-[color:var(--sa-hairline)] object-cover" />
                           )}
-                          <div dangerouslySetInnerHTML={{ __html: editingPost.content || '<p className="text-muted-foreground italic">No content yet...</p>' }} />
+                          <div dangerouslySetInnerHTML={{ __html: editingPost.content || '<p className="text-[color:var(--sa-text-3)]">No content yet.</p>' }} />
                         </div>
                       ) : (
                         <>
                           <div 
-                            className="min-h-[500px] p-6 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 focus-within:border-primary transition-colors outline-none overflow-y-auto prose dark:prose-invert max-w-none"
+                            className="prose dark:prose-invert max-w-none min-h-[500px] overflow-y-auto rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] p-6 outline-none sa-ease focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                             contentEditable
                             onBlur={(e) => setEditingPost({...editingPost, content: e.currentTarget.innerHTML})}
                             dangerouslySetInnerHTML={{ __html: editingPost.content || '' }}
                           />
-                          <div className="flex justify-between items-center mt-2">
-                            <p className="text-[10px] text-muted-foreground italic">Press Ctrl+B for bold, Ctrl+I for italic. Use the toolbar for more options.</p>
+                          <div className="mt-2 flex items-center justify-between">
+                            <p className="text-xs text-[color:var(--sa-text-3)]">Press Ctrl+B for bold and Ctrl+I for italic.</p>
                             <div className="flex items-center gap-3">
-                              <span className="text-[10px] font-mono bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded text-muted-foreground">
+                              <span className="rounded bg-[color:var(--sa-raised)] px-2 py-0.5 font-mono text-xs tabular-nums text-[color:var(--sa-text-3)]">
                                 {editingPost.content?.replace(/<[^>]*>/g, '').length || 0} characters
                               </span>
                             </div>
@@ -994,14 +1075,14 @@ export default function WebsiteManagement() {
 
                   {/* Right Column: Settings & Sidebar */}
                   <div className="space-y-6">
-                    <Card className="bg-slate-50 dark:bg-slate-900 border-none shadow-inner p-4 space-y-6">
-                      <div className="space-y-4">
-                        <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Status & Visibility</Label>
+                    <Card className={`${quietCard} space-y-6 p-5`}>
+                      <div className="space-y-2">
+                        <Label className={fieldLabel}>Status and visibility</Label>
                         <Select 
                           value={editingPost.status} 
                           onValueChange={(val: any) => setEditingPost({...editingPost, status: val})}
                         >
-                          <SelectTrigger className="bg-white dark:bg-slate-800">
+                          <SelectTrigger className={quietSelect}>
                             <SelectValue placeholder="Select status" />
                           </SelectTrigger>
                           <SelectContent>
@@ -1011,27 +1092,32 @@ export default function WebsiteManagement() {
                         </Select>
                       </div>
 
-                      <div className="space-y-4">
-                        <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Cover Image</Label>
+                      <div className="space-y-2">
+                        <Label className={fieldLabel}>Cover image</Label>
                         <div className="space-y-3">
-                          <div className="aspect-video relative rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-700 flex flex-col items-center justify-center overflow-hidden bg-white dark:bg-slate-800 group transition-all hover:border-primary/50">
+                          <div className="group relative flex aspect-video flex-col items-center justify-center overflow-hidden rounded-lg border border-dashed border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)]">
                             {editingPost.cover_image_url ? (
                               <>
-                                <img src={editingPost.cover_image_url} alt="Preview" className="w-full h-full object-cover" />
-                                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity gap-2">
-                                  <Button size="sm" variant="secondary" onClick={() => document.getElementById('blog-image-upload')?.click()}>Replace</Button>
-                                  <Button size="sm" variant="destructive" onClick={() => setEditingPost({...editingPost, cover_image_url: ''})}>Remove</Button>
+                                <img src={editingPost.cover_image_url} alt="Preview" className="h-full w-full object-cover" />
+                                <div className="absolute inset-0 flex items-center justify-center gap-2 bg-[color:var(--sa-page)]/80 opacity-0 sa-ease group-hover:opacity-100">
+                                  <Button size="sm" variant="secondary" className="h-8 text-xs font-medium shadow-none" onClick={() => document.getElementById('blog-image-upload')?.click()}>Replace</Button>
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    className="h-8 border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] text-xs font-medium text-[color:var(--sa-negative)] shadow-none sa-ease hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-negative)]"
+                                    onClick={() => setEditingPost({...editingPost, cover_image_url: ''})}
+                                  >
+                                    Remove
+                                  </Button>
                                 </div>
                               </>
                             ) : (
-                              <div className="text-center p-4">
-                                <div className="mx-auto w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center mb-2">
-                                  <Upload className="h-5 w-5 text-slate-400" />
-                                </div>
-                                <p className="text-xs text-muted-foreground mb-4">Recomended size: 1200x630px</p>
-                                <Button size="sm" variant="outline" onClick={() => document.getElementById('blog-image-upload')?.click()} disabled={isUploading}>
-                                  {isUploading ? <Loader2 className="h-3 w-3 animate-spin mr-2" /> : <Upload className="h-3 w-3 mr-2" />}
-                                  Upload Image
+                              <div className="p-4 text-center">
+                                <Upload className="mx-auto mb-2 h-5 w-5 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
+                                <p className="mb-4 text-xs text-[color:var(--sa-text-3)]">Recommended size: 1200x630px</p>
+                                <Button size="sm" variant="outline" className={quietButtonSm} onClick={() => document.getElementById('blog-image-upload')?.click()} disabled={isUploading}>
+                                  {isUploading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" strokeWidth={1.5} /> : <Upload className="mr-2 h-4 w-4" strokeWidth={1.5} />}
+                                  Upload image
                                 </Button>
                               </div>
                             )}
@@ -1047,20 +1133,20 @@ export default function WebsiteManagement() {
                             id="post-image-url"
                             value={editingPost.cover_image_url || ''}
                             onChange={e => setEditingPost({...editingPost, cover_image_url: e.target.value})}
-                            className="text-xs bg-white dark:bg-slate-800"
-                            placeholder="Or paste external image URL..."
+                            className="h-9 border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] text-xs shadow-none"
+                            placeholder="Or paste an external image URL"
                           />
                         </div>
                       </div>
 
                       <div className="space-y-2">
-                        <Label htmlFor="post-excerpt" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Excerpt</Label>
+                        <Label htmlFor="post-excerpt" className={fieldLabel}>Excerpt</Label>
                         <Textarea
                           id="post-excerpt"
                           value={editingPost.excerpt || ''}
                           onChange={e => setEditingPost({...editingPost, excerpt: e.target.value})}
-                          className="text-sm bg-white dark:bg-slate-800 min-h-[100px] resize-none"
-                          placeholder="A brief summary of the article..."
+                          className={`min-h-[100px] resize-none ${quietTextarea}`}
+                          placeholder="A brief summary of the article"
                         />
                       </div>
                     </Card>
@@ -1071,59 +1157,71 @@ export default function WebsiteManagement() {
           )}
         </TabsContent>
 
-        <TabsContent value="tenders" className="space-y-6">
+        <TabsContent value="tenders" className="mt-0 space-y-6">
           {!editingTender ? (
             <>
-              <div className="flex justify-between items-center bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <h3 className="text-xl font-bold">Supply Tenders</h3>
-                  <p className="text-sm text-muted-foreground">Manage supply opportunities displayed on your public website.</p>
+                  <h3 className="sa-register-rule inline-block text-base font-medium text-[color:var(--sa-text)]">Supply tenders</h3>
+                  <p className="mt-2 text-sm text-[color:var(--sa-text-2)]">Manage supply opportunities displayed on your public website</p>
                 </div>
-                <Button onClick={() => setEditingTender({ status: 'Open', category: 'Food Supplies' })}>
-                  <Plus className="h-4 w-4 mr-2" /> New Tender
+                <Button onClick={() => setEditingTender({ status: 'Open', category: 'Food Supplies' })} className={accentButton}>
+                  <Plus className="mr-2 h-4 w-4" strokeWidth={1.5} /> New tender
                 </Button>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
                 {tenders.length === 0 ? (
-                  <Card className="col-span-full border-dashed p-12 text-center bg-slate-50 dark:bg-slate-900/50">
-                    <Briefcase className="h-12 w-12 text-slate-300 mx-auto mb-4" />
-                    <h4 className="text-lg font-medium">No active tenders</h4>
-                    <p className="text-muted-foreground mb-4">Display supply opportunities for the feeding program or other needs.</p>
-                    <Button variant="outline" onClick={() => setEditingTender({ status: 'Open', category: 'Food Supplies' })}>
-                      Post First Tender
+                  <Card className="col-span-full rounded-xl border border-dashed border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] p-12 text-center shadow-none">
+                    <Briefcase className="mx-auto mb-4 h-5 w-5 text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
+                    <h4 className="text-base font-medium text-[color:var(--sa-text)]">No active tenders</h4>
+                    <p className="mb-4 mt-1 text-sm text-[color:var(--sa-text-3)]">Display supply opportunities for the feeding programme or other needs.</p>
+                    <Button variant="outline" className={quietButton} onClick={() => setEditingTender({ status: 'Open', category: 'Food Supplies' })}>
+                      Post first tender
                     </Button>
                   </Card>
                 ) : (
                   tenders.map(tender => (
-                    <Card key={tender.id} className="relative overflow-hidden group border-none shadow-md hover:shadow-lg transition-all">
-                      <div className="p-1 bg-primary/10 absolute top-0 left-0 right-0 h-1" />
-                      <CardHeader className="pb-2">
-                        <div className="flex justify-between items-start mb-2">
-                          <Badge variant="secondary" className="bg-primary/5 text-primary border-primary/10">{tender.category}</Badge>
-                          <Badge className={
-                            tender.status === 'Open' ? 'bg-emerald-500' : 
-                            tender.status === 'Closed' ? 'bg-slate-500' : 'bg-blue-500'
-                          }>
+                    <Card key={tender.id} className={`${quietCard} overflow-hidden`}>
+                      <CardHeader className="p-5 pb-3">
+                        <div className="mb-2 flex items-start justify-between gap-2">
+                          <span className={chip}>{tender.category}</span>
+                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[color:var(--sa-text-2)]">
+                            <span
+                              className={`h-1.5 w-1.5 rounded-full ${
+                                tender.status === 'Open' ? 'bg-[color:var(--sa-positive)]' :
+                                tender.status === 'Closed' ? 'bg-[color:var(--sa-text-3)]' : 'bg-amber-500'
+                              }`}
+                            />
                             {tender.status}
-                          </Badge>
+                          </span>
                         </div>
-                        <CardTitle className="line-clamp-1">{tender.title}</CardTitle>
-                        <CardDescription className="flex items-center gap-2 mt-1">
-                          <Calendar className="h-3 w-3" />
+                        <CardTitle className="line-clamp-1 text-base font-medium text-[color:var(--sa-text)]">{tender.title}</CardTitle>
+                        <CardDescription className="mt-1 flex items-center gap-2 text-xs text-[color:var(--sa-text-3)]">
+                          <Calendar className="h-4 w-4" strokeWidth={1.5} />
                           Deadline: {new Date(tender.deadline).toLocaleDateString()}
                         </CardDescription>
                       </CardHeader>
-                      <CardContent>
-                        <p className="text-sm text-muted-foreground line-clamp-3 mb-4 min-h-[60px]">
+                      <CardContent className="p-5 pt-0">
+                        <p className="mb-4 line-clamp-3 min-h-[60px] text-sm text-[color:var(--sa-text-2)]">
                           {tender.description}
                         </p>
-                        <div className="flex gap-2 pt-4 border-t">
-                          <Button variant="outline" size="sm" className="flex-1" onClick={() => setEditingTender(tender)}>
-                            <Edit className="h-3 w-3 mr-2" /> Edit
+                        <div className="flex gap-2 border-t border-[color:var(--sa-hairline)] pt-4">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className={`flex-1 ${quietButtonSm}`}
+                            onClick={() => setEditingTender(tender)}
+                          >
+                            <Edit className="mr-2 h-4 w-4" strokeWidth={1.5} /> Edit
                           </Button>
-                          <Button variant="ghost" size="sm" className="text-rose-500 hover:text-rose-600 hover:bg-rose-50" onClick={() => handleDeleteTender(tender.id)}>
-                            <Trash2 className="h-3 w-3 mr-2" /> Delete
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 text-xs font-medium text-[color:var(--sa-negative)] sa-ease hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-negative)]"
+                            onClick={() => handleDeleteTender(tender.id)}
+                          >
+                            <Trash2 className="mr-2 h-4 w-4" strokeWidth={1.5} /> Delete
                           </Button>
                         </div>
                       </CardContent>
@@ -1133,58 +1231,57 @@ export default function WebsiteManagement() {
               </div>
             </>
           ) : (
-            <Card className="border-none shadow-xl overflow-hidden">
-              <CardHeader className="bg-slate-50 dark:bg-slate-900/50 border-b flex flex-row items-center justify-between space-y-0 py-4">
-                <div className="flex items-center gap-4">
-                  <Button variant="ghost" size="sm" onClick={() => setEditingTender(null)} className="h-8 w-8 p-0 rounded-full">
-                    <ArrowLeft className="h-4 w-4" />
-                  </Button>
-                  <div>
-                    <CardTitle className="text-xl">{editingTender.id ? 'Edit Tender' : 'New Supply Opportunity'}</CardTitle>
-                    <CardDescription>Details for suppliers and service providers.</CardDescription>
-                  </div>
+            <Card className={`${quietCard} overflow-hidden`}>
+              <CardHeader className="flex flex-row items-center gap-4 space-y-0 border-b border-[color:var(--sa-hairline)] p-5">
+                <Button variant="ghost" size="sm" onClick={() => setEditingTender(null)} className="h-8 w-8 p-0">
+                  <ArrowLeft className="h-4 w-4" strokeWidth={1.5} />
+                </Button>
+                <div>
+                  <CardTitle className="text-base font-medium text-[color:var(--sa-text)]">{editingTender.id ? 'Edit tender' : 'New supply opportunity'}</CardTitle>
+                  <CardDescription className="text-sm text-[color:var(--sa-text-3)]">Details for suppliers and service providers.</CardDescription>
                 </div>
               </CardHeader>
-              <CardContent className="p-6">
+              <CardContent className="p-5">
                 <form onSubmit={handleTenderSave} className="space-y-6">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                     <div className="space-y-4">
                       <div className="space-y-2">
-                        <Label htmlFor="tender-title">Tender Title <span className="text-rose-500">*</span></Label>
+                        <Label htmlFor="tender-title" className={fieldLabel}>Tender title <span className="text-[color:var(--sa-negative)]">*</span></Label>
                         <Input 
                           id="tender-title" 
                           value={editingTender.title || ''} 
                           onChange={e => setEditingTender({...editingTender, title: e.target.value})}
-                          placeholder="e.g. Supply of Grade A Maize (50kg bags)"
+                          placeholder="e.g. Supply of Grade A maize (50kg bags)"
+                          className={quietInput}
                         />
                       </div>
                       
                       <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-2">
-                          <Label>Category <span className="text-rose-500">*</span></Label>
+                          <Label className={fieldLabel}>Category <span className="text-[color:var(--sa-negative)]">*</span></Label>
                           <Select 
                             value={editingTender.category} 
                             onValueChange={val => setEditingTender({...editingTender, category: val})}
                           >
-                            <SelectTrigger>
+                            <SelectTrigger className={quietSelect}>
                               <SelectValue placeholder="Select category" />
                             </SelectTrigger>
                             <SelectContent>
-                              <SelectItem value="Food Supplies">Food Supplies</SelectItem>
+                              <SelectItem value="Food Supplies">Food supplies</SelectItem>
                               <SelectItem value="Stationery">Stationery</SelectItem>
                               <SelectItem value="Infrastructure">Infrastructure</SelectItem>
-                              <SelectItem value="IT Equipment">IT Equipment</SelectItem>
+                              <SelectItem value="IT Equipment">IT equipment</SelectItem>
                               <SelectItem value="Other">Other</SelectItem>
                             </SelectContent>
                           </Select>
                         </div>
                         <div className="space-y-2">
-                          <Label>Status</Label>
+                          <Label className={fieldLabel}>Status</Label>
                           <Select 
                             value={editingTender.status} 
                             onValueChange={(val: any) => setEditingTender({...editingTender, status: val})}
                           >
-                            <SelectTrigger>
+                            <SelectTrigger className={quietSelect}>
                               <SelectValue placeholder="Select status" />
                             </SelectTrigger>
                             <SelectContent>
@@ -1198,56 +1295,75 @@ export default function WebsiteManagement() {
                       </div>
 
                       <div className="space-y-2">
-                        <Label htmlFor="tender-deadline">Submission Deadline <span className="text-rose-500">*</span></Label>
+                        <Label htmlFor="tender-deadline" className={fieldLabel}>Submission deadline <span className="text-[color:var(--sa-negative)]">*</span></Label>
                         <Input 
                           id="tender-deadline" 
                           type="datetime-local"
                           value={editingTender.deadline ? new Date(editingTender.deadline).toISOString().slice(0, 16) : ''} 
                           onChange={e => setEditingTender({...editingTender, deadline: e.target.value})}
+                          className={quietInput}
                         />
                       </div>
                     </div>
 
                     <div className="space-y-4">
                       <div className="space-y-2">
-                        <Label htmlFor="tender-description">Detailed Description <span className="text-rose-500">*</span></Label>
+                        <Label htmlFor="tender-description" className={fieldLabel}>Detailed description <span className="text-[color:var(--sa-negative)]">*</span></Label>
                         <Textarea 
                           id="tender-description" 
-                          className="min-h-[150px]"
+                          className={`min-h-[150px] ${quietTextarea}`}
                           value={editingTender.description || ''} 
                           onChange={e => setEditingTender({...editingTender, description: e.target.value})}
-                          placeholder="Provide full specifications, requirements and submission process..."
+                          placeholder="Provide full specifications, requirements and submission process"
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label htmlFor="tender-contact">Contact Information</Label>
+                        <Label htmlFor="tender-contact" className={fieldLabel}>Contact information</Label>
                         <Input 
                           id="tender-contact" 
                           value={editingTender.contact_info || ''} 
                           onChange={e => setEditingTender({...editingTender, contact_info: e.target.value})}
-                          placeholder="Email or Phone for inquiries"
+                          placeholder="Email or phone for inquiries"
+                          className={quietInput}
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label htmlFor="tender-doc">Document URL</Label>
+                        <Label htmlFor="tender-doc" className={fieldLabel}>Document URL</Label>
                         <div className="flex gap-2">
                           <Input 
                             id="tender-doc" 
                             value={editingTender.document_url || ''} 
                             onChange={e => setEditingTender({...editingTender, document_url: e.target.value})}
                             placeholder="Link to full PDF document"
+                            className={quietInput}
                           />
-                          <Button type="button" variant="outline" size="icon"><Upload className="h-4 w-4" /></Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="icon"
+                            disabled={isUploading}
+                            onClick={() => tenderDocInputRef.current?.click()}
+                            className="h-9 w-9 shrink-0 border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-none sa-ease hover:bg-[color:var(--sa-raised)]"
+                          >
+                            {isUploading ? <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} /> : <Upload className="h-4 w-4" strokeWidth={1.5} />}
+                          </Button>
+                          <input
+                            ref={tenderDocInputRef}
+                            type="file"
+                            accept=".pdf,.doc,.docx"
+                            className="hidden"
+                            onChange={handleTenderDocumentUpload}
+                          />
                         </div>
                       </div>
                     </div>
                   </div>
 
-                  <div className="flex justify-end gap-3 pt-6 border-t">
-                    <Button type="button" variant="outline" onClick={() => setEditingTender(null)}>Cancel</Button>
-                    <Button type="submit" disabled={isSaving}>
-                      {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                      {editingTender.id ? 'Update Tender' : 'Publish Tender'}
+                  <div className="flex justify-end gap-2 border-t border-[color:var(--sa-hairline)] pt-4">
+                    <Button type="button" variant="outline" onClick={() => setEditingTender(null)} className={quietButton}>Cancel</Button>
+                    <Button type="submit" disabled={isSaving} className={accentButton}>
+                      {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" strokeWidth={1.5} /> : <Save className="mr-2 h-4 w-4" strokeWidth={1.5} />}
+                      {editingTender.id ? 'Update tender' : 'Publish tender'}
                     </Button>
                   </div>
                 </form>
@@ -1259,52 +1375,52 @@ export default function WebsiteManagement() {
 
       {/* Admission Form Preview Dialog */}
       <Dialog open={isPreviewFormOpen} onOpenChange={setIsPreviewFormOpen}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className={`max-h-[90vh] max-w-2xl overflow-y-auto ${quietDialog}`}>
           <DialogHeader>
-            <DialogTitle>{content.admissions_title || 'Online Admission'}</DialogTitle>
-            <DialogDescription>{content.admissions_text || 'Apply for our school.'}</DialogDescription>
+            <DialogTitle className="text-lg font-medium text-[color:var(--sa-text)]">{content.admissions_title || 'Online admission'}</DialogTitle>
+            <DialogDescription className="text-sm text-[color:var(--sa-text-2)]">{content.admissions_text || 'Apply for our school.'}</DialogDescription>
           </DialogHeader>
           
           <div className="space-y-6 pt-4">
-            <Card className="border shadow-none">
-              <CardContent className="pt-6 space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Card className={quietCard}>
+              <CardContent className="space-y-4 pt-6">
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   {/* Standard Fields (Simulated) */}
                   <div className="space-y-2">
-                    <Label className="text-xs uppercase text-muted-foreground">Student Name (Standard)</Label>
-                    <Input disabled placeholder="Full Legal Name" className="bg-slate-50" />
+                    <Label className="text-xs text-[color:var(--sa-text-3)]">Student name (standard)</Label>
+                    <Input disabled placeholder="Full legal name" className="bg-[color:var(--sa-raised)]" />
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-xs uppercase text-muted-foreground">Date of Birth (Standard)</Label>
-                    <Input disabled type="date" className="bg-slate-50" />
+                    <Label className="text-xs text-[color:var(--sa-text-3)]">Date of birth (standard)</Label>
+                    <Input disabled type="date" className="bg-[color:var(--sa-raised)]" />
                   </div>
                 </div>
 
                 {/* Custom Fields */}
                 {(content.admission_form_fields || []).map((field) => (
-                  <div key={field.id} className="space-y-2 animate-in fade-in slide-in-from-left-2 duration-300">
-                    <Label className="flex items-center gap-1">
-                      {field.label} {field.required && <span className="text-rose-500">*</span>}
+                  <div key={field.id} className="space-y-2">
+                    <Label className="flex items-center gap-1 text-sm font-normal text-[color:var(--sa-text-2)]">
+                      {field.label} {field.required && <span className="text-[color:var(--sa-negative)]">*</span>}
                     </Label>
                     <Input 
                       type={field.type} 
                       placeholder={`Enter ${field.label.toLowerCase()}...`}
-                      className="bg-white border-primary/20"
+                      className="bg-[color:var(--sa-card)]"
                     />
                   </div>
                 ))}
 
                 {/* Document Uploads */}
                 {(content.admission_required_documents || []).length > 0 && (
-                  <div className="pt-4 space-y-4">
-                    <Label className="text-sm font-bold border-b pb-2 block">Required Documents</Label>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div className="space-y-4 pt-4">
+                    <Label className="block border-b border-[color:var(--sa-hairline)] pb-2 text-sm font-medium text-[color:var(--sa-text)]">Required documents</Label>
+                    <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                       {(content.admission_required_documents || []).map((doc) => (
-                        <div key={doc.id} className="p-3 border-2 border-dashed rounded-lg flex items-center justify-between text-sm bg-slate-50/50">
-                          <span className="flex items-center gap-2 italic uppercase text-[10px] font-bold text-slate-500">
-                            <Plus className="h-3 w-3" /> {doc.label}
+                        <div key={doc.id} className="flex items-center justify-between rounded-lg border border-dashed border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] p-3 text-sm">
+                          <span className="flex items-center gap-2 text-xs text-[color:var(--sa-text-2)]">
+                            <Plus className="h-4 w-4" strokeWidth={1.5} /> {doc.label}
                           </span>
-                          <Badge variant="outline" className="text-[10px] bg-white">PDF/JPG</Badge>
+                          <span className="rounded-md border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] px-1.5 py-0.5 text-xs text-[color:var(--sa-text-3)]">PDF/JPG</span>
                         </div>
                       ))}
                     </div>
@@ -1313,8 +1429,8 @@ export default function WebsiteManagement() {
               </CardContent>
             </Card>
             
-            <Button className="w-full h-12 text-lg shadow-lg shadow-primary/20" onClick={() => setIsPreviewFormOpen(false)}>
-              {content.apply_button_text || 'Apply Now'}
+            <Button className={`w-full ${accentButton}`} onClick={() => setIsPreviewFormOpen(false)}>
+              {content.apply_button_text || 'Apply now'}
             </Button>
           </div>
         </DialogContent>

@@ -1,13 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import {
-  DollarSign,
   TrendingUp,
   TrendingDown,
-  CreditCard,
   Download,
   Plus,
   Search,
-  Filter,
   MoreVertical,
   Edit,
   Trash2,
@@ -19,7 +16,6 @@ import { Button } from '@/components/ui/button';
 import { SubmitButton } from '@/components/ui/submit-button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Badge } from '@/components/ui/badge';
 import {
   Dialog,
   DialogContent,
@@ -44,6 +40,14 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { syncFetch } from '@/lib/syncService';
 import { isOnline } from '@/lib/offline';
 import { PaginationControls } from '@/components/ui/pagination-controls';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
+
+const quietCard = "rounded-xl border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-none";
+const fieldLabel = "text-sm font-normal text-[color:var(--sa-text-2)]";
+const caption = "text-xs text-[color:var(--sa-text-3)]";
+const quietInput = "h-9 border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] text-sm shadow-none";
+const quietDialog = "border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-[0_8px_24px_rgba(0,0,0,0.08)]";
 
 export default function FinanceManagement() {
   const [transactions, setTransactions] = useState<FinanceRecord[]>([]);
@@ -61,6 +65,7 @@ export default function FinanceManagement() {
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isFormSubmitting, setIsFormSubmitting] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
   const [selectedTerm, setSelectedTerm] = useState<string>("");
   const [selectedYear, setSelectedYear] = useState<string>("");
   const [schoolSettings, setSchoolSettings] = useState<any>(null);
@@ -289,19 +294,85 @@ export default function FinanceManagement() {
     }
   };
 
+  const handleExportReport = async () => {
+    setIsExporting(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) return;
+
+      const headers = { 'Authorization': `Bearer ${session.access_token}` };
+      const params = new URLSearchParams();
+      if (selectedTerm) params.append('term', selectedTerm);
+      if (selectedYear) params.append('academic_year', selectedYear);
+      params.append('page', '1');
+      params.append('limit', '100000');
+
+      const result = await syncFetch(`/api/school/finance?${params.toString()}`, {
+        headers,
+        cacheKey: `school-finance-export-${selectedTerm}-${selectedYear}`
+      });
+      const records: FinanceRecord[] = result?.data || (Array.isArray(result) ? result : []);
+
+      if (records.length === 0) {
+        toast({ title: "No data", description: "There are no transactions to export for this term.", variant: "destructive" });
+        return;
+      }
+
+      const revenue = stats?.totalRevenue ?? records.filter(r => r.type === 'income').reduce((sum, r) => sum + Number(r.amount || 0), 0);
+      const expenses = stats?.totalExpenses ?? records.filter(r => r.type === 'expense').reduce((sum, r) => sum + Number(r.amount || 0), 0);
+
+      const doc = new jsPDF();
+      doc.setFontSize(18);
+      doc.setTextColor(17, 24, 39);
+      doc.text('Financial report', 14, 20);
+      doc.setFontSize(10);
+      doc.setTextColor(107, 116, 135);
+      doc.text(`${schoolSettings?.name || 'School'} | ${selectedTerm || 'All terms'} | ${selectedYear || ''}`, 14, 27);
+      doc.text(`Generated ${new Date().toLocaleDateString()} | Transactions: ${records.length}`, 14, 33);
+
+      doc.setTextColor(17, 24, 39);
+      doc.setFontSize(10);
+      doc.text(`Total income: ZK ${revenue.toFixed(2)}`, 14, 41);
+      doc.text(`Total expenses: ZK ${expenses.toFixed(2)}`, 14, 47);
+      doc.text(`Net balance: ZK ${(revenue - expenses).toFixed(2)}`, 14, 53);
+
+      autoTable(doc, {
+        startY: 59,
+        head: [['Date', 'Type', 'Category', 'Description', 'Amount (ZK)']],
+        body: records.map((record) => [
+          record.date ? String(record.date).split('T')[0] : '',
+          record.type === 'income' ? 'Income' : 'Expense',
+          record.category || '',
+          record.description || '',
+          Number(record.amount || 0).toFixed(2)
+        ]),
+        styles: { fontSize: 9, cellPadding: 2.5 },
+        headStyles: { fillColor: [29, 78, 216], fontSize: 10 },
+        alternateRowStyles: { fillColor: [249, 250, 251] }
+      });
+
+      const date = new Date().toISOString().split('T')[0];
+      doc.save(`Financial_Report_${(selectedTerm || 'All').replace(/\s+/g, '_')}_${selectedYear || ''}_${date}.pdf`);
+      toast({ title: "Report exported", description: `Exported ${records.length} transactions to PDF.` });
+    } catch (error: any) {
+      toast({ title: "Export failed", description: error.message, variant: "destructive" });
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="flex flex-col gap-4 border-b border-[color:var(--sa-hairline)] pb-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Financial Overview</h2>
-          <p className="text-slate-600 dark:text-slate-400">Track income, expenses, and fee collection.</p>
+          <h2 className="sa-register-rule inline-block text-2xl font-medium text-[color:var(--sa-text)]">Financial overview</h2>
+          <p className="mt-2 text-sm text-[color:var(--sa-text-2)]">Track income, expenses and fee collection</p>
         </div>
-        
-        <div className="flex flex-wrap items-center gap-3 bg-white dark:bg-slate-800 p-2 rounded-xl border shadow-sm">
+
+        <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-2">
-            <Filter className="h-4 w-4 text-slate-400" />
             <Select value={selectedTerm} onValueChange={setSelectedTerm}>
-              <SelectTrigger className="w-[130px] h-9 border-none focus:ring-0 shadow-none">
+              <SelectTrigger className="h-9 w-[120px] border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] text-sm shadow-none">
                 <SelectValue placeholder="Term" />
               </SelectTrigger>
               <SelectContent>
@@ -311,11 +382,9 @@ export default function FinanceManagement() {
               </SelectContent>
             </Select>
           </div>
-          
-          <div className="h-4 w-[1px] bg-slate-200 dark:bg-slate-700" />
-          
+
           <Select value={selectedYear} onValueChange={setSelectedYear}>
-            <SelectTrigger className="w-[110px] h-9 border-none focus:ring-0 shadow-none">
+            <SelectTrigger className="h-9 w-[104px] border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] text-sm shadow-none">
               <SelectValue placeholder="Year" />
             </SelectTrigger>
             <SelectContent>
@@ -328,43 +397,49 @@ export default function FinanceManagement() {
           <Button 
             variant="ghost" 
             size="icon" 
-            className="h-9 w-9 rounded-full" 
+            className="h-9 w-9 sa-ease hover:bg-[color:var(--sa-raised)]" 
             onClick={fetchFinanceData}
             disabled={isLoading}
           >
-            <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`h-4 w-4 text-[color:var(--sa-text-3)] ${isLoading ? 'animate-spin' : ''}`} strokeWidth={1.5} />
           </Button>
-        </div>
 
-        <div className="flex gap-2">
-          <Button variant="outline">
-            <Download className="h-4 w-4 mr-2" />
+          <Button
+            variant="outline"
+            onClick={handleExportReport}
+            disabled={isExporting}
+            className="h-9 border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] font-medium shadow-none sa-ease hover:bg-[color:var(--sa-raised)]"
+          >
+            {isExporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" strokeWidth={1.5} /> : <Download className="mr-2 h-4 w-4" strokeWidth={1.5} />}
             Report
           </Button>
           <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
             <DialogTrigger asChild>
-              <Button onClick={resetForm}>
-                <Plus className="h-4 w-4 mr-2" />
-                Record Transaction
+              <Button
+                onClick={resetForm}
+                className="h-9 bg-[color:var(--sa-accent)] font-medium text-white shadow-none sa-ease hover:bg-[color:var(--sa-accent)]/90"
+              >
+                <Plus className="mr-2 h-4 w-4" strokeWidth={1.5} />
+                Record transaction
               </Button>
             </DialogTrigger>
-            <DialogContent>
+            <DialogContent className={quietDialog}>
               <DialogHeader>
-                <DialogTitle>Record New Transaction</DialogTitle>
-                <DialogDescription>
+                <DialogTitle className="text-lg font-medium text-[color:var(--sa-text)]">Record transaction</DialogTitle>
+                <DialogDescription className="text-sm text-[color:var(--sa-text-2)]">
                   Enter the details of the financial transaction.
                 </DialogDescription>
               </DialogHeader>
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="type">Type</Label>
+                    <Label htmlFor="type" className={fieldLabel}>Type</Label>
                     <Select
                       name="type"
                       value={formData.type}
                       onValueChange={(val) => handleSelectChange('type', val)}
                     >
-                      <SelectTrigger>
+                      <SelectTrigger className={quietInput}>
                         <SelectValue placeholder="Select type" />
                       </SelectTrigger>
                       <SelectContent>
@@ -374,13 +449,14 @@ export default function FinanceManagement() {
                     </Select>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="date">Date</Label>
+                    <Label htmlFor="date" className={fieldLabel}>Date</Label>
                     <Input
                       id="date"
                       name="date"
                       type="date"
                       value={formData.date}
                       onChange={handleInputChange}
+                      className={quietInput}
                       required
                     />
                   </div>
@@ -388,13 +464,13 @@ export default function FinanceManagement() {
 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="term">Term</Label>
+                    <Label htmlFor="term" className={fieldLabel}>Term</Label>
                     <Select
                       name="term"
                       value={formData.term}
                       onValueChange={(val) => handleSelectChange('term', val)}
                     >
-                      <SelectTrigger>
+                      <SelectTrigger className={quietInput}>
                         <SelectValue placeholder="Term" />
                       </SelectTrigger>
                       <SelectContent>
@@ -405,13 +481,13 @@ export default function FinanceManagement() {
                     </Select>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="academicYear">Year</Label>
+                    <Label htmlFor="academicYear" className={fieldLabel}>Year</Label>
                     <Select
                       name="academicYear"
                       value={formData.academicYear}
                       onValueChange={(val) => handleSelectChange('academicYear', val)}
                     >
-                      <SelectTrigger>
+                      <SelectTrigger className={quietInput}>
                         <SelectValue placeholder="Year" />
                       </SelectTrigger>
                       <SelectContent>
@@ -424,23 +500,23 @@ export default function FinanceManagement() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="category">Category</Label>
+                  <Label htmlFor="category" className={fieldLabel}>Category</Label>
                   <Select
                     name="category"
                     value={formData.category}
                     onValueChange={(val) => handleSelectChange('category', val)}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger className={quietInput}>
                       <SelectValue placeholder="Select category" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="Tuition Fees">Tuition Fees</SelectItem>
+                      <SelectItem value="Tuition Fees">Tuition fees</SelectItem>
                       <SelectItem value="Uniforms">Uniforms</SelectItem>
                       <SelectItem value="Books">Books</SelectItem>
                       <SelectItem value="Donations">Donations</SelectItem>
                       <SelectItem value="CDF">CDF</SelectItem>
-                      <SelectItem value="Software Subscription">Software Subscription</SelectItem>
-                      <SelectItem value="School Feeding Program">School Feeding Program</SelectItem>
+                      <SelectItem value="Software Subscription">Software subscription</SelectItem>
+                      <SelectItem value="School Feeding Program">School feeding program</SelectItem>
                       <SelectItem value="Salaries">Salaries</SelectItem>
                       <SelectItem value="Maintenance">Maintenance</SelectItem>
                       <SelectItem value="Utilities">Utilities</SelectItem>
@@ -451,7 +527,7 @@ export default function FinanceManagement() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="amount">Amount (ZK)</Label>
+                  <Label htmlFor="amount" className={fieldLabel}>Amount (ZK)</Label>
                   <Input
                     id="amount"
                     name="amount"
@@ -460,45 +536,60 @@ export default function FinanceManagement() {
                     placeholder="0.00"
                     value={formData.amount}
                     onChange={handleInputChange}
+                    className={quietInput}
                     required
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="description">Description</Label>
+                  <Label htmlFor="description" className={fieldLabel}>Description</Label>
                   <Input
                     id="description"
                     name="description"
-                    placeholder="Transaction details..."
+                    placeholder="Transaction details"
                     value={formData.description}
                     onChange={handleInputChange}
+                    className={quietInput}
                     required
                   />
                 </div>
 
                 <DialogFooter>
-                  <Button type="button" variant="outline" onClick={() => setIsAddOpen(false)}>Cancel</Button>
-                  <SubmitButton loading={isFormSubmitting} loadingText="Saving...">Save Transaction</SubmitButton>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setIsAddOpen(false)}
+                    className="h-9 border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] font-medium shadow-none sa-ease hover:bg-[color:var(--sa-raised)]"
+                  >
+                    Cancel
+                  </Button>
+                  <SubmitButton
+                    loading={isFormSubmitting}
+                    loadingText="Saving..."
+                    className="h-9 bg-[color:var(--sa-accent)] font-medium text-white shadow-none sa-ease hover:bg-[color:var(--sa-accent)]/90"
+                  >
+                    Save transaction
+                  </SubmitButton>
                 </DialogFooter>
               </form>
             </DialogContent>
           </Dialog>
 
           <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
-            <DialogContent>
+            <DialogContent className={quietDialog}>
               <DialogHeader>
-                <DialogTitle>Edit Transaction</DialogTitle>
+                <DialogTitle className="text-lg font-medium text-[color:var(--sa-text)]">Edit transaction</DialogTitle>
               </DialogHeader>
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="edit-type">Type</Label>
+                    <Label htmlFor="edit-type" className={fieldLabel}>Type</Label>
                     <Select
                       name="type"
                       value={formData.type}
                       onValueChange={(val) => handleSelectChange('type', val)}
                     >
-                      <SelectTrigger>
+                      <SelectTrigger className={quietInput}>
                         <SelectValue placeholder="Select type" />
                       </SelectTrigger>
                       <SelectContent>
@@ -508,13 +599,14 @@ export default function FinanceManagement() {
                     </Select>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="edit-date">Date</Label>
+                    <Label htmlFor="edit-date" className={fieldLabel}>Date</Label>
                     <Input
                       id="edit-date"
                       name="date"
                       type="date"
                       value={formData.date}
                       onChange={handleInputChange}
+                      className={quietInput}
                       required
                     />
                   </div>
@@ -522,13 +614,13 @@ export default function FinanceManagement() {
 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="edit-term">Term</Label>
+                    <Label htmlFor="edit-term" className={fieldLabel}>Term</Label>
                     <Select
                       name="term"
                       value={formData.term}
                       onValueChange={(val) => handleSelectChange('term', val)}
                     >
-                      <SelectTrigger>
+                      <SelectTrigger className={quietInput}>
                         <SelectValue placeholder="Term" />
                       </SelectTrigger>
                       <SelectContent>
@@ -539,13 +631,13 @@ export default function FinanceManagement() {
                     </Select>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="edit-academicYear">Year</Label>
+                    <Label htmlFor="edit-academicYear" className={fieldLabel}>Year</Label>
                     <Select
                       name="academicYear"
                       value={formData.academicYear}
                       onValueChange={(val) => handleSelectChange('academicYear', val)}
                     >
-                      <SelectTrigger>
+                      <SelectTrigger className={quietInput}>
                         <SelectValue placeholder="Year" />
                       </SelectTrigger>
                       <SelectContent>
@@ -558,23 +650,23 @@ export default function FinanceManagement() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="edit-category">Category</Label>
+                  <Label htmlFor="edit-category" className={fieldLabel}>Category</Label>
                   <Select
                     name="category"
                     value={formData.category}
                     onValueChange={(val) => handleSelectChange('category', val)}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger className={quietInput}>
                       <SelectValue placeholder="Select category" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="Tuition Fees">Tuition Fees</SelectItem>
+                      <SelectItem value="Tuition Fees">Tuition fees</SelectItem>
                       <SelectItem value="Uniforms">Uniforms</SelectItem>
                       <SelectItem value="Books">Books</SelectItem>
                       <SelectItem value="Donations">Donations</SelectItem>
                       <SelectItem value="CDF">CDF</SelectItem>
-                      <SelectItem value="Software Subscription">Software Subscription</SelectItem>
-                      <SelectItem value="School Feeding Program">School Feeding Program</SelectItem>
+                      <SelectItem value="Software Subscription">Software subscription</SelectItem>
+                      <SelectItem value="School Feeding Program">School feeding program</SelectItem>
                       <SelectItem value="Salaries">Salaries</SelectItem>
                       <SelectItem value="Maintenance">Maintenance</SelectItem>
                       <SelectItem value="Utilities">Utilities</SelectItem>
@@ -585,7 +677,7 @@ export default function FinanceManagement() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="edit-amount">Amount (ZK)</Label>
+                  <Label htmlFor="edit-amount" className={fieldLabel}>Amount (ZK)</Label>
                   <Input
                     id="edit-amount"
                     name="amount"
@@ -593,24 +685,39 @@ export default function FinanceManagement() {
                     step="0.01"
                     value={formData.amount}
                     onChange={handleInputChange}
+                    className={quietInput}
                     required
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="edit-description">Description</Label>
+                  <Label htmlFor="edit-description" className={fieldLabel}>Description</Label>
                   <Input
                     id="edit-description"
                     name="description"
                     value={formData.description}
                     onChange={handleInputChange}
+                    className={quietInput}
                     required
                   />
                 </div>
 
                 <DialogFooter>
-                  <Button type="button" variant="outline" onClick={() => setIsEditOpen(false)}>Cancel</Button>
-                  <SubmitButton loading={isFormSubmitting} loadingText="Updating...">Update Transaction</SubmitButton>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setIsEditOpen(false)}
+                    className="h-9 border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] font-medium shadow-none sa-ease hover:bg-[color:var(--sa-raised)]"
+                  >
+                    Cancel
+                  </Button>
+                  <SubmitButton
+                    loading={isFormSubmitting}
+                    loadingText="Updating..."
+                    className="h-9 bg-[color:var(--sa-accent)] font-medium text-white shadow-none sa-ease hover:bg-[color:var(--sa-accent)]/90"
+                  >
+                    Update transaction
+                  </SubmitButton>
                 </DialogFooter>
               </form>
             </DialogContent>
@@ -619,116 +726,115 @@ export default function FinanceManagement() {
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <Card>
-          <CardContent className="p-6 flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-slate-500 dark:text-slate-400">Total Revenue</p>
-              <h3 className="text-2xl font-bold text-slate-900 dark:text-white">
-                ZK {stats?.totalRevenue.toLocaleString() || '0'}
-              </h3>
-              <p className="text-xs text-green-500 flex items-center mt-1">
-                <TrendingUp className="h-3 w-3 mr-1" />
-                {stats?.monthlyRevenue ? `+ZK ${stats.monthlyRevenue.toLocaleString()} this month` : 'No data'}
-              </p>
-            </div>
-            <div className="h-12 w-12 bg-green-100 dark:bg-green-900 rounded-full flex items-center justify-center">
-              <DollarSign className="h-6 w-6 text-green-600 dark:text-green-400" />
-            </div>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <Card className={quietCard}>
+          <CardContent className="p-5">
+            <p className="text-xs font-medium text-[color:var(--sa-text-3)]">Total revenue</p>
+            <p className="mt-2 text-2xl font-medium leading-none tabular-nums text-[color:var(--sa-text)]">
+              ZK {stats?.totalRevenue.toLocaleString() || '0'}
+            </p>
+            <p className="mt-2 flex items-center gap-1 text-xs tabular-nums text-[color:var(--sa-positive)]">
+              <TrendingUp className="h-4 w-4" strokeWidth={1.5} />
+              {stats?.monthlyRevenue ? `+ZK ${stats.monthlyRevenue.toLocaleString()} this month` : 'No data'}
+            </p>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardContent className="p-6 flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-slate-500 dark:text-slate-400">Total Expenses</p>
-              <h3 className="text-2xl font-bold text-slate-900 dark:text-white">
-                ZK {stats?.totalExpenses.toLocaleString() || '0'}
-              </h3>
-              <p className="text-xs text-red-500 flex items-center mt-1">
-                <TrendingDown className="h-3 w-3 mr-1" />
-                {stats?.monthlyExpenses ? `+ZK ${stats.monthlyExpenses.toLocaleString()} this month` : 'No data'}
-              </p>
-            </div>
-            <div className="h-12 w-12 bg-red-100 dark:bg-red-900 rounded-full flex items-center justify-center">
-              <CreditCard className="h-6 w-6 text-red-600 dark:text-red-400" />
-            </div>
+        <Card className={quietCard}>
+          <CardContent className="p-5">
+            <p className="text-xs font-medium text-[color:var(--sa-text-3)]">Total expenses</p>
+            <p className="mt-2 text-2xl font-medium leading-none tabular-nums text-[color:var(--sa-text)]">
+              ZK {stats?.totalExpenses.toLocaleString() || '0'}
+            </p>
+            <p className="mt-2 flex items-center gap-1 text-xs tabular-nums text-[color:var(--sa-negative)]">
+              <TrendingDown className="h-4 w-4" strokeWidth={1.5} />
+              {stats?.monthlyExpenses ? `+ZK ${stats.monthlyExpenses.toLocaleString()} this month` : 'No data'}
+            </p>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardContent className="p-6 flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-slate-500 dark:text-slate-400">Net Income</p>
-              <h3 className={`text-2xl font-bold ${((stats?.netIncome || 0) >= 0) ? 'text-slate-900 dark:text-white' : 'text-red-600'}`}>
-                ZK {stats?.netIncome.toLocaleString() || '0'}
-              </h3>
-              <p className="text-xs text-slate-500 flex items-center mt-1">
-                Lifetime net income
-              </p>
-            </div>
-            <div className="h-12 w-12 bg-blue-100 dark:bg-blue-900 rounded-full flex items-center justify-center">
-              <DollarSign className="h-6 w-6 text-blue-600 dark:text-blue-400" />
-            </div>
+        <Card className={quietCard}>
+          <CardContent className="p-5">
+            <p className="text-xs font-medium text-[color:var(--sa-text-3)]">Net income</p>
+            <p className={`mt-2 text-2xl font-medium leading-none tabular-nums ${((stats?.netIncome || 0) >= 0) ? 'text-[color:var(--sa-text)]' : 'text-[color:var(--sa-negative)]'}`}>
+              ZK {stats?.netIncome.toLocaleString() || '0'}
+            </p>
+            <p className={caption + " mt-2"}>
+              Lifetime net income
+            </p>
           </CardContent>
         </Card>
       </div>
 
       {/* Transactions Table */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Recent Transactions</CardTitle>
-          <CardDescription>Latest financial activities</CardDescription>
+      <Card className={quietCard}>
+        <CardHeader className="border-b border-[color:var(--sa-hairline)] pb-4">
+          <CardTitle className="text-base font-medium text-[color:var(--sa-text)]">Recent transactions</CardTitle>
+          <CardDescription className="text-sm text-[color:var(--sa-text-3)]">Latest financial activity</CardDescription>
         </CardHeader>
-        <CardContent>
-          <div className="rounded-md border">
+        <CardContent className="pt-5">
+          <div>
             <Table>
               <TableHeader>
-                <TableRow>
-                  <TableHead>Description</TableHead>
-                  <TableHead>Category</TableHead>
-                  <TableHead>Type</TableHead>
-                  <TableHead>Date</TableHead>
-                  <TableHead className="text-right">Amount</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                <TableRow className="border-b border-[color:var(--sa-hairline)] hover:bg-transparent">
+                  <TableHead className="h-10 text-xs font-medium text-[color:var(--sa-text-3)]">Description</TableHead>
+                  <TableHead className="h-10 text-xs font-medium text-[color:var(--sa-text-3)]">Category</TableHead>
+                  <TableHead className="h-10 text-xs font-medium text-[color:var(--sa-text-3)]">Type</TableHead>
+                  <TableHead className="h-10 text-xs font-medium text-[color:var(--sa-text-3)]">Date</TableHead>
+                  <TableHead className="h-10 text-right text-xs font-medium text-[color:var(--sa-text-3)]">Amount</TableHead>
+                  <TableHead className="h-10 text-right text-xs font-medium text-[color:var(--sa-text-3)]">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {isLoading ? (
-                  <TableRow>
-                    <TableCell colSpan={6} className="text-center py-8">
-                      <Loader2 className="h-8 w-8 animate-spin mx-auto text-slate-400" />
-                      <p className="mt-2 text-sm text-slate-500">Loading transactions...</p>
+                  <TableRow className="border-b border-[color:var(--sa-hairline)] hover:bg-transparent">
+                    <TableCell colSpan={6} className="py-8 text-center">
+                      <Loader2 className="mx-auto h-5 w-5 animate-spin text-[color:var(--sa-text-3)]" strokeWidth={1.5} />
+                      <p className="mt-2 text-sm text-[color:var(--sa-text-3)]">Loading transactions</p>
                     </TableCell>
                   </TableRow>
                 ) : transactions.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={6} className="text-center py-8 text-slate-500">
-                      No transactions found. Click "Record Transaction" to add one.
+                  <TableRow className="border-b border-[color:var(--sa-hairline)] hover:bg-transparent">
+                    <TableCell colSpan={6} className="py-8 text-center text-sm text-[color:var(--sa-text-3)]">
+                      No transactions found. Record a transaction to add one.
                     </TableCell>
                   </TableRow>
                 ) : (
                   transactions.map((trx) => (
-                    <TableRow key={trx.id}>
-                      <TableCell className="font-medium">{trx.description}</TableCell>
-                      <TableCell>{trx.category}</TableCell>
-                      <TableCell>
-                        <Badge variant={trx.type === 'income' ? 'outline' : 'secondary'}
-                          className={trx.type === 'income' ? 'text-green-600 border-green-200 bg-green-50' : 'text-red-600 border-red-200 bg-red-50'}>
+                    <TableRow key={trx.id} className="border-b border-[color:var(--sa-hairline)] sa-ease hover:bg-[color:var(--sa-raised)]/60">
+                      <TableCell className="py-3 text-sm font-medium text-[color:var(--sa-text)]">{trx.description}</TableCell>
+                      <TableCell className="py-3 text-sm text-[color:var(--sa-text-2)]">{trx.category}</TableCell>
+                      <TableCell className="py-3">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[color:var(--sa-text-2)]">
+                          <span
+                            className={`h-1.5 w-1.5 rounded-full ${
+                              trx.type === 'income' ? 'bg-[color:var(--sa-positive)]' : 'bg-[color:var(--sa-negative)]'
+                            }`}
+                          />
                           {trx.type.charAt(0).toUpperCase() + trx.type.slice(1)}
-                        </Badge>
+                        </span>
                       </TableCell>
-                      <TableCell>{trx.date}</TableCell>
-                      <TableCell className={`text-right font-medium ${trx.type === 'income' ? 'text-green-600' : 'text-red-600'}`}>
+                      <TableCell className="py-3 text-sm tabular-nums text-[color:var(--sa-text-2)]">{trx.date}</TableCell>
+                      <TableCell className={`py-3 text-right text-sm font-medium tabular-nums ${trx.type === 'income' ? 'text-[color:var(--sa-positive)]' : 'text-[color:var(--sa-negative)]'}`}>
                         {trx.type === 'income' ? '+' : '-'}ZK {Number(trx.amount).toLocaleString()}
                       </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex justify-end gap-2">
-                          <Button variant="ghost" size="icon" onClick={() => handleEditClick(trx)}>
-                            <Edit className="h-4 w-4" />
+                      <TableCell className="py-3 text-right">
+                        <div className="flex justify-end gap-1">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 text-[color:var(--sa-text-3)] sa-ease hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-text)]"
+                            onClick={() => handleEditClick(trx)}
+                          >
+                            <Edit className="h-4 w-4" strokeWidth={1.5} />
                           </Button>
-                          <Button variant="ghost" size="icon" onClick={() => setDeleteTargetId(trx.id)}>
-                            <Trash2 className="h-4 w-4 text-red-500" />
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 text-[color:var(--sa-text-3)] sa-ease hover:bg-[color:var(--sa-raised)] hover:text-[color:var(--sa-negative)]"
+                            onClick={() => setDeleteTargetId(trx.id)}
+                          >
+                            <Trash2 className="h-4 w-4" strokeWidth={1.5} />
                           </Button>
                         </div>
                       </TableCell>
@@ -757,9 +863,9 @@ export default function FinanceManagement() {
       <ConfirmDialog
         open={!!deleteTargetId}
         onOpenChange={(open) => !open && setDeleteTargetId(null)}
-        title="Delete Transaction?"
+        title="Delete transaction?"
         description="Are you sure you want to delete this financial transaction? This action cannot be undone."
-        confirmLabel="Delete Transaction"
+        confirmLabel="Delete transaction"
         variant="danger"
         loading={isDeleting}
         onConfirm={handleDelete}
