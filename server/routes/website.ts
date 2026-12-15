@@ -4,7 +4,7 @@ import {
   buildSubjectTeacherMap,
   formatTeacherDisplayName,
 } from "../lib/teacher-utils.js";
-import { requireSchoolRole } from "./school.js";
+import { requireSchoolRole, getClassRankings } from "./school.js";
 import { rateLimiter } from "../middleware/rateLimiter.js";
 
 const router = Router();
@@ -481,7 +481,7 @@ router.get(
   "/public-verify-results",
   rateLimiter({ windowMs: 15 * 60 * 1000, max: 20 }),
   async (req: Request, res: Response) => {
-    const { studentNumber, term, academicYear } = req.query;
+    const { studentNumber, term, academicYear, examType: requestedExamType } = req.query;
 
     if (!studentNumber || !term || !academicYear) {
       return res.status(400).json({ message: "Student Number, term, and academic year are required" });
@@ -523,7 +523,7 @@ router.get(
         .from("student_grades")
         .select(`
           *,
-          subjects(name, code, department)
+          subjects(id, name, code, department)
         `)
         .eq("student_id", studentId)
         .eq("academic_year", academicYear)
@@ -546,113 +546,234 @@ router.get(
       const classId = (enrollment?.classes as any)?.id || null;
 
       let subjectTeacherMap = new Map<string, string | null>();
+      let classSubjects: any[] = [];
       if (classId) {
-        const { data: classSubjects } = await supabaseAdmin
+        const { data: classSubjectRows } = await supabaseAdmin
           .from("class_subjects")
-          .select("subject_id, teacher_name, profiles(id, full_name)")
+          .select("subject_id, teacher_name, subjects(id, name, code, department), profiles(id, full_name)")
           .eq("class_id", classId);
 
-
-        subjectTeacherMap = buildSubjectTeacherMap(classSubjects || []);
+        classSubjects = classSubjectRows || [];
+        subjectTeacherMap = buildSubjectTeacherMap(classSubjects);
       }
 
-      // Deduplicate grades as done in student portal
+      // Resolve the requested exam type the same way the report-card endpoint does.
+      // When the portal does not specify one, prefer End of Term, otherwise use
+      // whatever exam type the recorded standard grades carry.
+      const requestedExam = typeof requestedExamType === "string" ? requestedExamType.trim() : "";
+      let resolvedExamType = requestedExam;
+      if (!resolvedExamType) {
+        const standardExamTypes = (rawGrades || [])
+          .filter((g: any) => !g.test_type || g.test_type === "none")
+          .map((g: any) => g.exam_type)
+          .filter((t: any) => t && !["Test 1", "Test 2", "Test 3"].includes(t));
+        resolvedExamType = standardExamTypes.includes("End of Term")
+          ? "End of Term"
+          : (standardExamTypes[0] || "End of Term");
+      }
+
+      // Keep test rows alongside the selected exam type, mirroring the report-card
+      // preview/print endpoint so test averages are computed from every test.
+      const filteredGrades = (rawGrades || []).filter((g: any) => {
+        if (!resolvedExamType) return true;
+        if (g.exam_type === resolvedExamType) return true;
+        if (g.test_type && g.test_type !== "" && g.test_type !== "none") return true;
+        if (["Test 1", "Test 2", "Test 3"].includes(g.exam_type)) return true;
+        if (g.exam_type === "Term") return true;
+        return false;
+      });
+
+      // Deduplicate by subject + exam_type + test_type (same key as report-card),
+      // keeping the most recently calculated duplicate.
       const gradesMap = new Map<string, any>();
-      if (rawGrades && rawGrades.length > 0) {
-        const sortedGrades = [...rawGrades].sort((a, b) => {
+      if (filteredGrades.length > 0) {
+        const sortedGrades = [...filteredGrades].sort((a, b) => {
           const timeA = new Date(a.calculated_at || a.created_at).getTime();
           const timeB = new Date(b.calculated_at || b.created_at).getTime();
           return timeB - timeA;
         });
 
         for (const grade of sortedGrades) {
-          const subjectCode = grade.subjects?.code || grade.subject_id;
-          if (!gradesMap.has(subjectCode)) {
-            gradesMap.set(subjectCode, grade);
+          const subId = grade.subject_id || grade.subjects?.id || grade.subjects?.code;
+          if (!subId) continue;
+          const key = `${subId}-${grade.exam_type}-${grade.test_type || ""}`;
+          if (!gradesMap.has(key)) {
+            gradesMap.set(key, grade);
           }
         }
       }
-      
-      const grades = Array.from(gradesMap.values()).map((grade: any) => {
-        const teacherName = subjectTeacherMap.get(grade.subject_id) || null;
-        return {
+
+      const gradesBySubject = new Map<string, any[]>();
+      for (const grade of gradesMap.values()) {
+        const subId = grade.subject_id || grade.subjects?.id;
+        if (!subId) continue;
+        if (!gradesBySubject.has(subId)) {
+          gradesBySubject.set(subId, []);
+        }
+        gradesBySubject.get(subId)!.push(grade);
+      }
+
+      // Merge all class subjects so the portal matches the report-card preview:
+      // recorded subjects carry every test row and subjects without grades render
+      // as placeholders rather than disappearing.
+      const grades: any[] = [];
+      const addGradeWithTeacher = (grade: any, teacherName: string | null) => {
+        const resolvedTeacher = teacherName ?? subjectTeacherMap.get(grade.subject_id) ?? null;
+        grades.push({
           ...grade,
           subjects: grade.subjects
-            ? { ...grade.subjects, teacherName }
+            ? { ...grade.subjects, teacherName: resolvedTeacher }
             : grade.subjects,
+        });
+      };
+
+      const processedSubjectIds = new Set<string>();
+      for (const cs of classSubjects) {
+        const subject = cs.subjects;
+        if (!subject?.id) continue;
+        processedSubjectIds.add(subject.id);
+        const teacherName = subjectTeacherMap.get(subject.id) || null;
+        const subjectGrades = gradesBySubject.get(subject.id) || [];
+        if (subjectGrades.length > 0) {
+          subjectGrades.forEach((g) => addGradeWithTeacher(g, teacherName));
+        } else {
+          grades.push({
+            id: `missing-${subject.id}`,
+            student_id: studentId,
+            subject_id: subject.id,
+            subjects: { ...subject, teacherName },
+            percentage: null,
+            grade: "ABSENT",
+            remarks: "Not Recorded",
+            term,
+            exam_type: resolvedExamType,
+            test_type: "",
+            academic_year: academicYear,
+          });
+        }
+      }
+
+      // Preserve any recorded grades for subjects not present in class_subjects.
+      for (const [subId, subjectGrades] of gradesBySubject.entries()) {
+        if (!processedSubjectIds.has(subId)) {
+          subjectGrades.forEach((g) => addGradeWithTeacher(g, null));
+        }
+      }
+
+      // Resolve one final percentage per subject exactly like the report card.
+      const schoolTestTypes = school?.test_types_enabled
+        ? (Array.isArray(school?.test_types) && school.test_types.length > 0
+            ? school.test_types
+            : ["Test 1", "Test 2", "Test 3"])
+        : [];
+      const finalScoreMode = school?.final_score_mode === "latest" ? "latest" : "average";
+
+      const resolveSubjectPercentage = (subjectGrades: any[]): number | null => {
+        const getTestScore = (testType: string): number | null => {
+          const match = subjectGrades.find(
+            (g: any) =>
+              (g.test_type === testType || g.exam_type === testType) &&
+              g.percentage !== null &&
+              g.percentage !== undefined &&
+              g.percentage !== "",
+          );
+          return match ? Number(match.percentage) : null;
         };
-      });
+
+        const examRow = subjectGrades.find((g: any) => {
+          const hasTestType = g.test_type && g.test_type !== "" && g.test_type !== "none";
+          if (hasTestType) return false;
+          return g.exam_type === resolvedExamType || g.exam_type === "Term";
+        });
+        if (examRow && examRow.percentage !== null && examRow.percentage !== undefined && examRow.percentage !== "") {
+          return Number(examRow.percentage);
+        }
+
+        if (schoolTestTypes.length > 0) {
+          const scores = schoolTestTypes
+            .map((tt: string) => getTestScore(tt))
+            .filter((score: number | null) => score !== null) as number[];
+          if (scores.length > 0) {
+            return finalScoreMode === "latest"
+              ? scores[scores.length - 1]
+              : parseFloat((scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1));
+          }
+        }
+
+        const fallback = subjectGrades
+          .map((g: any) =>
+            g.percentage !== null && g.percentage !== undefined && g.percentage !== ""
+              ? Number(g.percentage)
+              : null,
+          )
+          .filter((v: number | null) => v !== null) as number[];
+        if (fallback.length > 0) {
+          return parseFloat((fallback.reduce((a, b) => a + b, 0) / fallback.length).toFixed(1));
+        }
+        return null;
+      };
+
       const termResults = [];
-      if (grades.length > 0) {
-        const total = grades.reduce((sum: number, g: any) => sum + (g.percentage || 0), 0);
-        const avg = grades.length > 0 ? (total / grades.length).toFixed(1) : 0;
-        
+      if (gradesMap.size > 0) {
+        const subjectPercentages = Array.from(gradesBySubject.values())
+          .map((subjectGrades) => resolveSubjectPercentage(subjectGrades))
+          .filter((pct): pct is number => pct !== null);
+        const avg = subjectPercentages.length > 0
+          ? (subjectPercentages.reduce((sum, pct) => sum + pct, 0) / subjectPercentages.length).toFixed(1)
+          : 0;
+
         termResults.push({
-           term: term,
-           academicYear: academicYear,
-           average: avg,
-           grades: grades
+          term: term,
+          academicYear: academicYear,
+          average: avg,
+          examType: resolvedExamType,
+          grades: grades,
         });
       }
 
-      // 6. Compute class rankings (same logic as getClassRankings in school.ts)
+      // 6. Compute class rankings, average and published keys using the same logic
+      // as the report-card endpoint so portal and print/preview agree.
       let position = 0;
       let totalStudents = 0;
       let classAverage = 0;
+      let classGradesKeys: string[] = [];
 
       if (classId) {
+        const rankingsData = await getClassRankings(
+          classId,
+          term as string,
+          resolvedExamType,
+          academicYear as string,
+        );
+        position = rankingsData.rankings[studentId] || 0;
+        totalStudents = rankingsData.totalStudents;
+        classAverage = rankingsData.classAverage;
+
         const { data: classEnrollments } = await supabaseAdmin
           .from("enrollments")
           .select("student_id")
           .eq("class_id", classId)
           .eq("academic_year", academicYear as string);
 
-        if (classEnrollments && classEnrollments.length > 0) {
-          const classStudentIds = classEnrollments.map((e: any) => e.student_id);
-          totalStudents = classStudentIds.length;
-
-          let gradesQuery = supabaseAdmin
+        const classStudentIds = classEnrollments?.map((e: any) => e.student_id) || [];
+        if (classStudentIds.length > 0) {
+          const { data: classGrades } = await supabaseAdmin
             .from("student_grades")
-            .select("student_id, percentage")
+            .select("subject_id, exam_type, test_type")
             .in("student_id", classStudentIds)
             .eq("term", term as string)
-            .eq("academic_year", academicYear as string);
-
-          const { data: classGrades } = await gradesQuery;
-
-          // Compute per-student average
-          const studentAverages: Record<string, { total: number; count: number }> = {};
-          classStudentIds.forEach((id: string) => {
-            studentAverages[id] = { total: 0, count: 0 };
-          });
+            .eq("academic_year", academicYear as string)
+            .not("percentage", "is", null);
 
           if (classGrades) {
-            classGrades.forEach((g: any) => {
-              if (g.percentage !== null && g.percentage !== undefined && g.percentage !== "") {
-                studentAverages[g.student_id].total += Number(g.percentage);
-                studentAverages[g.student_id].count += 1;
-              }
-            });
+            classGradesKeys = Array.from(
+              new Set(
+                classGrades.map(
+                  (g: any) => `${g.subject_id}-${g.exam_type}-${g.test_type || ""}`,
+                ),
+              ),
+            );
           }
-
-          let classTotal = 0;
-          let classCount = 0;
-
-          const averagesList = Object.entries(studentAverages).map(([id, data]) => {
-            const avg = data.count > 0 ? data.total / data.count : 0;
-            if (data.count > 0) {
-              classTotal += avg;
-              classCount += 1;
-            }
-            return { id, avg };
-          });
-
-          averagesList.sort((a, b) => b.avg - a.avg);
-          averagesList.forEach((item, index) => {
-            if (item.id === studentId) position = index + 1;
-          });
-
-          classAverage = classCount > 0 ? classTotal / classCount : 0;
         }
       }
 
@@ -678,7 +799,9 @@ router.get(
         school: school,
         gradingScale: gradingScale || [],
         termResults: termResults,
-        assignedSubjects: [] 
+        classGradesKeys,
+        examType: resolvedExamType,
+        assignedSubjects: []
       };
 
       res.json(response);

@@ -201,10 +201,11 @@ export default function CheckResultsModal({ trigger }: { trigger?: React.ReactNo
                         student: resultData.student,
                         school: resultData.school,
                         gradingScale: resultData.gradingScale,
+                        classGradesKeys: resultData.classGradesKeys,
                         grades: resultData.termResults[0].grades
                       }}
                       term={`Term ${resultData.termResults[0].term}`}
-                      examType={resultData.termResults[0].grades?.[0]?.exam_type || examType}
+                      examType={resultData.examType || resultData.termResults[0].examType || resultData.termResults[0].grades?.[0]?.exam_type || examType}
                       academicYear={resultData.termResults[0].academicYear}
                       className="w-full h-full shadow-none border-none m-0 p-0"
                     />

@@ -265,10 +265,11 @@ export default function CheckResults() {
                     student: resultData.student,
                     school: resultData.school,
                     gradingScale: resultData.gradingScale,
+                    classGradesKeys: resultData.classGradesKeys,
                     grades: resultData.termResults[0].grades
                   }}
                   term={resultData.termResults[0].term}
-                  examType={resultData.termResults[0].grades?.[0]?.exam_type || 'End of Term'}
+                  examType={resultData.examType || resultData.termResults[0].examType || resultData.termResults[0].grades?.[0]?.exam_type || 'End of Term'}
                   academicYear={resultData.termResults[0].academicYear}
                   className="shadow-none border-none m-0"
                 />
@@ -307,10 +308,11 @@ export default function CheckResults() {
                 student: resultData.student,
                 school: resultData.school,
                 gradingScale: resultData.gradingScale,
+                classGradesKeys: resultData.classGradesKeys,
                 grades: resultData.termResults[0].grades
               }}
               term={resultData.termResults[0].term}
-              examType={resultData.termResults[0].grades?.[0]?.exam_type || 'End of Term'}
+              examType={resultData.examType || resultData.termResults[0].examType || resultData.termResults[0].grades?.[0]?.exam_type || 'End of Term'}
               academicYear={resultData.termResults[0].academicYear}
               className="shadow-none border-none m-0 p-0 w-full"
             />

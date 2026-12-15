@@ -122,7 +122,7 @@ function matchesCompulsorySubjectServer(subjectName: string, configuredSubject: 
 }
 
 // Helper to calculate class rankings and averages
-async function getClassRankings(classId: string, term: string, examType: string, academicYear: string) {
+export async function getClassRankings(classId: string, term: string, examType: string, academicYear: string) {
   // Fetch class level (needed to detect senior secondary) alongside school_id
   const { data: classObj } = await supabaseAdmin
     .from('classes')

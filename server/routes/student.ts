@@ -442,9 +442,10 @@ router.get('/grades', requireStudent, async (req: Request, res: Response) => {
       });
 
       for (const grade of sortedGrades) {
-        // Use subject code as the dedup key — handles multiple DB rows for the same subject
-        const subjectCode = grade.subjects?.code || grade.subject_id;
-        const key = `${grade.academic_year}-${grade.term}-${subjectCode}`;
+        // Key by year + term + subject + exam/test so separate tests for the
+        // same subject are preserved and only true duplicates collapse.
+        const subjectId = grade.subject_id || grade.subjects?.id || grade.subjects?.code;
+        const key = `${grade.academic_year}-${grade.term}-${subjectId}-${grade.exam_type || ''}-${grade.test_type || ''}`;
         if (!gradesMap.has(key)) {
           gradesMap.set(key, grade);
         }
