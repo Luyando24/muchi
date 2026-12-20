@@ -1383,7 +1383,7 @@ router.post('/system/fix-class-enrollments', requireSystemAdmin, async (req: Req
           } else {
             await supabaseAdmin
               .from('enrollments')
-              .insert({ student_id: student.id, class_id: match.id, school_id: school.id, academic_year: academicYear, status: 'Active' });
+              .insert({ student_id: student.id, class_id: match.id, academic_year: academicYear, status: 'Active' });
           }
           totalFixed++;
         }

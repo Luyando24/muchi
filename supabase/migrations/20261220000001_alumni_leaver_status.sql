@@ -88,8 +88,8 @@ BEGIN
                status = 'Active'
          WHERE id = v_enrollment_id;
       ELSE
-        INSERT INTO public.enrollments (school_id, student_id, class_id, academic_year, status)
-        VALUES (p_school_id, v_student_id, v_target_class_id, p_target_academic_year, 'Active')
+        INSERT INTO public.enrollments (student_id, class_id, academic_year, status)
+        VALUES (v_student_id, v_target_class_id, p_target_academic_year, 'Active')
         RETURNING id INTO v_enrollment_id;
       END IF;
 

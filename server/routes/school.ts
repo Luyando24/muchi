@@ -2115,7 +2115,6 @@ router.post(
               await supabaseAdmin.from("enrollments").insert({
                 student_id: student.id,
                 class_id: bestMatch.id,
-                school_id: schoolId,
                 academic_year: activeYear,
                 status: "Active",
               });
@@ -2593,7 +2592,6 @@ router.put(
             await supabaseAdmin
               .from("enrollments")
               .insert({
-                school_id: schoolId,
                 student_id: id,
                 class_id: classId,
                 academic_year: academicYear,
@@ -2801,7 +2799,6 @@ router.post(
       const { error: enrollError } = await supabaseAdmin
         .from("enrollments")
         .insert({
-          school_id: schoolId,
           student_id: authData.user.id,
           class_id: classId,
           academic_year: academicYear,
@@ -2912,7 +2909,6 @@ router.post(
         const { data: newEnrollment, error } = await supabaseAdmin
           .from("enrollments")
           .insert({
-            school_id: schoolId,
             student_id: id,
             class_id: classId,
             academic_year: academicYear,
@@ -3249,8 +3245,8 @@ async function loadPromotionContext(schoolId: string) {
     fetchAll(
       supabaseAdmin
         .from("enrollments")
-        .select("id, student_id, class_id, academic_year")
-        .eq("school_id", schoolId)
+        .select("id, student_id, class_id, academic_year, profiles!inner(school_id)")
+        .eq("profiles.school_id", schoolId)
         .order("id", { ascending: true })
     ) as Promise<PromotionEnrollmentRow[]>,
     fetchAll(
@@ -3607,7 +3603,6 @@ async function processPromotionsFallback(
         const { data: newEnrollment, error: insertError } = await supabaseAdmin
           .from("enrollments")
           .insert({
-            school_id: schoolId,
             student_id: studentId,
             class_id: targetClassId,
             academic_year: targetAcademicYear,
@@ -3713,8 +3708,8 @@ router.post(
       if (targetClassIds.length > 0) {
         const { data: existingEnrollments, error: existingError } = await supabaseAdmin
           .from("enrollments")
-          .select("class_id")
-          .eq("school_id", schoolId)
+          .select("class_id, classes!inner(school_id)")
+          .eq("classes.school_id", schoolId)
           .eq("academic_year", String(targetAcademicYear))
           .in("class_id", targetClassIds);
 
