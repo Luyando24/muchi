@@ -33,13 +33,13 @@ import { Button } from '@/components/ui/button';
 import { SubmitButton } from '@/components/ui/submit-button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
 import SchoolDashboard from '@/components/school-admin/SchoolDashboard';
 import StudentManagement from '@/components/school-admin/StudentManagement';
 import TeacherManagement from '@/components/school-admin/TeacherManagement';
 import AcademicManagement from '@/components/school-admin/AcademicManagement';
+import GraduationReview from '@/components/school-admin/GraduationReview';
 import GradebookView from '@/components/school-admin/GradebookView';
 import FinanceManagement from '@/components/school-admin/FinanceManagement';
 import SchoolFeesManagement from '@/components/school-admin/SchoolFeesManagement';
@@ -140,8 +140,6 @@ export default function SchoolAdminPortal() {
       className: string;
     }>;
   } | null>(null);
-  const [graduationSelectedIds, setGraduationSelectedIds] = useState<string[]>([]);
-  const [isGraduationSaving, setIsGraduationSaving] = useState(false);
   const [seasonalSnoozeLabel, setSeasonalSnoozeLabel] = useState("Remind me in 5 minutes");
   const reminderTimerRef = useRef<number | null>(null);
   const loadSeasonalReminderRef = useRef<(schoolId: string) => Promise<void>>(async () => {});
@@ -474,6 +472,15 @@ export default function SchoolAdminPortal() {
       return;
     }
 
+    // Keep the review page clear of reminder dialogs while the admin is working there.
+    const currentSegment = window.location.pathname.split('/').filter(Boolean).pop();
+    if (currentSegment === 'graduation') {
+      clearReminderTimer();
+      setShowPromotionReminder(false);
+      setShowGraduationReminder(false);
+      return;
+    }
+
     const snooze = getReminderSnoozeState(schoolId);
     setSeasonalSnoozeLabel(getReminderDismissLabel(schoolId));
     if (snooze.snoozed) {
@@ -497,7 +504,6 @@ export default function SchoolAdminPortal() {
           targetAcademicYear: candidatesRes.targetAcademicYear || '',
           students: candidates,
         });
-        setGraduationSelectedIds(candidates.map((s: any) => s.studentId));
         setPromotionReminderInfo(null);
         setShowPromotionReminder(false);
         setShowGraduationReminder(true);
@@ -508,7 +514,6 @@ export default function SchoolAdminPortal() {
           unmovedByClass: summary.unmovedByClass || [],
         });
         setGraduationReminderInfo(null);
-        setGraduationSelectedIds([]);
         setShowGraduationReminder(false);
         setShowPromotionReminder(true);
       } else {
@@ -731,66 +736,10 @@ export default function SchoolAdminPortal() {
     }
   };
 
-  const toggleGraduationStudent = (studentId: string) => {
-    setGraduationSelectedIds((prev) =>
-      prev.includes(studentId) ? prev.filter((id) => id !== studentId) : [...prev, studentId]
-    );
-  };
-
-  const toggleAllGraduationStudents = () => {
-    if (!graduationReminderInfo) return;
-    setGraduationSelectedIds((prev) =>
-      prev.length === graduationReminderInfo.students.length
-        ? []
-        : graduationReminderInfo.students.map((s) => s.studentId)
-    );
-  };
-
-  const handleBulkGraduate = async () => {
-    if (!graduationReminderInfo || graduationSelectedIds.length === 0) return;
-    setIsGraduationSaving(true);
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) return;
-      const selected = new Set(graduationSelectedIds);
-      const promotions = graduationReminderInfo.students
-        .filter((s) => selected.has(s.studentId))
-        .map((s) => ({ studentId: s.studentId, action: 'promote', targetClassId: null }));
-      const targetAcademicYear =
-        graduationReminderInfo.targetAcademicYear ||
-        schoolSettings?.academic_year ||
-        new Date().getFullYear().toString();
-
-      const result = await syncFetch('/api/school/promotions/process', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${session.access_token}`,
-        },
-        body: JSON.stringify({ targetAcademicYear, promotions }),
-      });
-
-      if (result?.offline) {
-        toast({ title: 'Offline Mode', description: 'Graduation updates queued for sync.' });
-      } else {
-        toast({
-          title: 'Students marked as graduated',
-          description: result?.message || `${promotions.length} students marked as Alumni.`,
-        });
-      }
-      clearReminderTimer();
-      setShowGraduationReminder(false);
-      setGraduationReminderInfo(null);
-      setGraduationSelectedIds([]);
-    } catch (err: any) {
-      toast({
-        title: 'Error',
-        description: err.message || 'Failed to mark students as graduated',
-        variant: 'destructive',
-      });
-    } finally {
-      setIsGraduationSaving(false);
-    }
+  const handleReviewGraduation = () => {
+    clearReminderTimer();
+    setShowGraduationReminder(false);
+    navigate(`${portalBase}/graduation`);
   };
 
   const handleClaimReward = async () => {
@@ -1020,6 +969,12 @@ export default function SchoolAdminPortal() {
               </div>
             } />
 
+            <Route path="graduation" element={
+              <div className="space-y-6">
+                <GraduationReview />
+              </div>
+            } />
+
             <Route path="gradebook" element={
               <div className="space-y-6">
                 <GradebookView />
@@ -1172,46 +1127,13 @@ export default function SchoolAdminPortal() {
                   {graduationReminderInfo.students.length === 1 ? 'student has' : 'students have'} not been marked as graduated or left
                 </span>
                 {graduationReminderInfo.targetAcademicYear ? ` for ${graduationReminderInfo.targetAcademicYear}` : ''}.
-                Select who to mark as Alumni. Deselect anyone who should stay active.
+                Open the full list to review each student and deselect anyone who should stay active.
               </DialogDescription>
             </DialogHeader>
-            <div className="overflow-hidden rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)]">
-              <div className="flex items-center justify-between gap-3 border-b border-[color:var(--sa-hairline)] px-3 py-2">
-                <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-[color:var(--sa-text-2)]">
-                  <Checkbox
-                    checked={
-                      graduationReminderInfo.students.length > 0 &&
-                      graduationSelectedIds.length === graduationReminderInfo.students.length
-                    }
-                    onCheckedChange={toggleAllGraduationStudents}
-                    aria-label="Select all final-grade students"
-                  />
-                  Select all
-                </label>
-                <span className="text-xs tabular-nums text-[color:var(--sa-text-3)]">
-                  {graduationSelectedIds.length} of {graduationReminderInfo.students.length} selected
-                </span>
-              </div>
-              <div className="max-h-64 divide-y divide-[color:var(--sa-hairline)] overflow-y-auto">
-                {graduationReminderInfo.students.map((student) => (
-                  <label
-                    key={student.studentId}
-                    className="flex cursor-pointer items-center gap-3 px-3 py-2.5 hover:bg-[color:var(--sa-card)]"
-                  >
-                    <Checkbox
-                      checked={graduationSelectedIds.includes(student.studentId)}
-                      onCheckedChange={() => toggleGraduationStudent(student.studentId)}
-                      aria-label={`Select ${student.fullName}`}
-                    />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium text-[color:var(--sa-text)]">{student.fullName}</span>
-                      <span className="block text-xs tabular-nums text-[color:var(--sa-text-3)]">
-                        {student.studentNumber || 'No Student ID'} · {student.className}
-                      </span>
-                    </span>
-                  </label>
-                ))}
-              </div>
+            <div className="rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] px-3 py-2.5 text-center">
+              <span className="text-xs tabular-nums text-[color:var(--sa-text-3)]">
+                {graduationReminderInfo.students.length} {graduationReminderInfo.students.length === 1 ? 'student' : 'students'} awaiting review
+              </span>
             </div>
             <p className="text-xs leading-relaxed text-[color:var(--sa-text-3)]">
               Marking a student as graduated only changes their status to Alumni. No records, past results or enrollments are deleted.
@@ -1221,17 +1143,14 @@ export default function SchoolAdminPortal() {
                 variant="outline"
                 className="h-9 rounded-lg border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] text-sm font-medium text-[color:var(--sa-text)] shadow-none hover:bg-[color:var(--sa-raised)] sa-ease"
                 onClick={handleSeasonalReminderDismiss}
-                disabled={isGraduationSaving}
               >
                 {seasonalSnoozeLabel}
               </Button>
               <Button
                 className="h-9 rounded-lg bg-[color:var(--sa-accent)] text-sm font-medium text-white shadow-none hover:bg-[color:var(--sa-accent)]/90 sa-ease"
-                onClick={handleBulkGraduate}
-                disabled={isGraduationSaving || graduationSelectedIds.length === 0}
+                onClick={handleReviewGraduation}
               >
-                {isGraduationSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" strokeWidth={1.5} />}
-                Graduate {graduationSelectedIds.length} {graduationSelectedIds.length === 1 ? 'student' : 'students'}
+                Review and continue
               </Button>
             </DialogFooter>
           </DialogContent>
