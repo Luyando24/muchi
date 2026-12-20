@@ -1,6 +1,8 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { standardizeSubjectName, standardizeClassName, standardizeDepartmentName } from '@shared/name-standardization';
+import { getPromotionSeasonTargetYear } from '@shared/promotion-season';
 import { Plus, Trash2, Edit, Save, Search, Settings, BookOpen, Calculator, CheckCircle2, AlertTriangle, Loader2, ClipboardList, Send, ArrowRightLeft, Download, Layers, Building, Calendar, Printer, FileSpreadsheet, Lock, ShieldAlert, GraduationCap, UserMinus, UserPlus } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -158,8 +160,40 @@ const generateSubjectCode = (name: string) => {
   return words.map(w => w[0]).join('').substring(0, 3).toUpperCase();
 };
 
+const ACADEMIC_TAB_IDS = [
+  'classes',
+  'departments',
+  'subjects',
+  'allocations',
+  'timetable',
+  'grading-scales',
+  'grading-weights',
+  'promotions',
+  'grade-calculation',
+  'printer',
+];
+
 export default function AcademicManagement() {
-  const [activeTab, setActiveTab] = useState('classes');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [activeTab, setActiveTab] = useState(() => {
+    const tab = searchParams.get('tab');
+    return tab && ACADEMIC_TAB_IDS.includes(tab) ? tab : 'classes';
+  });
+
+  useEffect(() => {
+    const tab = searchParams.get('tab');
+    if (tab && ACADEMIC_TAB_IDS.includes(tab)) {
+      setActiveTab(tab);
+    }
+  }, [searchParams]);
+
+  const handleActiveTabChange = (tab: string) => {
+    setActiveTab(tab);
+    const next = new URLSearchParams(searchParams);
+    if (tab === 'classes') next.delete('tab');
+    else next.set('tab', tab);
+    setSearchParams(next, { replace: true });
+  };
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [classes, setClasses] = useState<Class[]>([]);
   const [teachers, setTeachers] = useState<Teacher[]>([]);
@@ -337,6 +371,156 @@ export default function AcademicManagement() {
     }
   };
 
+
+  // Bulk class upgrade state
+  const [bulkUpgradeSourceClassId, setBulkUpgradeSourceClassId] = useState('');
+  const [bulkUpgradeTargetYear, setBulkUpgradeTargetYear] = useState('');
+  const [bulkUpgradePreview, setBulkUpgradePreview] = useState<any | null>(null);
+  const [bulkUpgradeTargetClassId, setBulkUpgradeTargetClassId] = useState('');
+  const [bulkUpgradeSelectedIds, setBulkUpgradeSelectedIds] = useState<string[]>([]);
+  const [isBulkUpgradeLoading, setIsBulkUpgradeLoading] = useState(false);
+  const [isBulkUpgradeSaving, setIsBulkUpgradeSaving] = useState(false);
+  const [isBulkUpgradeConfirmOpen, setIsBulkUpgradeConfirmOpen] = useState(false);
+
+  useEffect(() => {
+    if (schoolSettings?.academic_year) {
+      setBulkUpgradeTargetYear(getPromotionSeasonTargetYear(schoolSettings.academic_year));
+    }
+  }, [schoolSettings]);
+
+  const bulkUpgradeStudents: any[] = useMemo(
+    () => bulkUpgradePreview?.students || [],
+    [bulkUpgradePreview]
+  );
+
+  const selectedBulkUpgradeStudents = useMemo(() => {
+    const selected = new Set(bulkUpgradeSelectedIds);
+    return bulkUpgradeStudents.filter((s: any) => selected.has(s.studentId));
+  }, [bulkUpgradeStudents, bulkUpgradeSelectedIds]);
+
+  const bulkUpgradeTargetClassName = useMemo(() => {
+    const allClasses: any[] = bulkUpgradePreview?.allClasses || [];
+    return allClasses.find((c: any) => c.id === bulkUpgradeTargetClassId)?.name || '';
+  }, [bulkUpgradePreview, bulkUpgradeTargetClassId]);
+
+  const allBulkUpgradeSelected =
+    bulkUpgradeStudents.length > 0 &&
+    selectedBulkUpgradeStudents.length === bulkUpgradeStudents.length;
+
+  const fetchBulkUpgradePreview = async (
+    sourceClassId: string,
+    targetYear: string,
+    preferredTargetClassId?: string
+  ) => {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) return;
+    const params = new URLSearchParams({
+      sourceClassId,
+      targetAcademicYear: targetYear.trim(),
+    });
+    const response = await syncFetch(`/api/school/promotions/upgrade-preview?${params.toString()}`, {
+      headers: { 'Authorization': `Bearer ${session.access_token}` },
+      forceSync: true,
+    });
+    if (response) {
+      setBulkUpgradePreview(response);
+      setBulkUpgradeTargetClassId(
+        preferredTargetClassId || response.suggestedTargetClassId || ''
+      );
+      setBulkUpgradeSelectedIds((response.students || []).map((s: any) => s.studentId));
+    }
+  };
+
+  const handleBulkUpgradeSourceChange = (classId: string) => {
+    setBulkUpgradeSourceClassId(classId);
+    setBulkUpgradePreview(null);
+    setBulkUpgradeTargetClassId('');
+    setBulkUpgradeSelectedIds([]);
+  };
+
+  const handleBulkUpgradeYearChange = (year: string) => {
+    setBulkUpgradeTargetYear(year);
+    setBulkUpgradePreview(null);
+    setBulkUpgradeTargetClassId('');
+    setBulkUpgradeSelectedIds([]);
+  };
+
+  const handlePreviewBulkUpgrade = async () => {
+    if (!bulkUpgradeSourceClassId) {
+      toast({ title: "Error", description: "Please select a class to upgrade first", variant: "destructive" });
+      return;
+    }
+    if (!bulkUpgradeTargetYear.trim()) {
+      toast({ title: "Error", description: "Enter a target academic year", variant: "destructive" });
+      return;
+    }
+    setIsBulkUpgradeLoading(true);
+    try {
+      await fetchBulkUpgradePreview(bulkUpgradeSourceClassId, bulkUpgradeTargetYear);
+    } catch (err: any) {
+      toast({ title: "Error", description: err.message || "Failed to preview bulk upgrade", variant: "destructive" });
+    } finally {
+      setIsBulkUpgradeLoading(false);
+    }
+  };
+
+  const toggleBulkUpgradeStudent = (studentId: string) => {
+    setBulkUpgradeSelectedIds((prev) =>
+      prev.includes(studentId) ? prev.filter((id) => id !== studentId) : [...prev, studentId]
+    );
+  };
+
+  const toggleAllBulkUpgradeStudents = () => {
+    setBulkUpgradeSelectedIds(
+      allBulkUpgradeSelected ? [] : bulkUpgradeStudents.map((s: any) => s.studentId)
+    );
+  };
+
+  const handleBulkUpgradeConfirm = async () => {
+    if (!bulkUpgradePreview || !bulkUpgradeTargetClassId || selectedBulkUpgradeStudents.length === 0) return;
+    setIsBulkUpgradeSaving(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) return;
+
+      const targetYear = (bulkUpgradeTargetYear || bulkUpgradePreview.targetAcademicYear || '').trim();
+      const result = await syncFetch('/api/school/promotions/process', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({
+          targetAcademicYear: targetYear,
+          promotions: selectedBulkUpgradeStudents.map((s: any) => ({
+            studentId: s.studentId,
+            action: 'promote',
+            targetClassId: bulkUpgradeTargetClassId,
+          })),
+        }),
+      });
+
+      if (result?.offline) {
+        toast({ title: "Offline Mode", description: "Bulk upgrade queued for sync." });
+      } else {
+        toast({ title: "Students moved", description: result?.message || "Bulk upgrade processed successfully" });
+      }
+
+      setIsBulkUpgradeConfirmOpen(false);
+
+      if (!result?.offline) {
+        try {
+          await fetchBulkUpgradePreview(bulkUpgradeSourceClassId, targetYear, bulkUpgradeTargetClassId);
+        } catch (refreshErr) {
+          console.warn('Failed to refresh bulk upgrade preview:', refreshErr);
+        }
+      }
+    } catch (err: any) {
+      toast({ title: "Error", description: err.message || "Failed to move students", variant: "destructive" });
+    } finally {
+      setIsBulkUpgradeSaving(false);
+    }
+  };
 
   // Allocation State
   const [allocationClassId, setAllocationClassId] = useState<string>('');
@@ -1257,7 +1441,7 @@ export default function AcademicManagement() {
         </div>
       </div>
 
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+      <Tabs value={activeTab} onValueChange={handleActiveTabChange} className="w-full">
         <TabsList className="h-auto w-full flex-wrap justify-start gap-1 rounded-lg bg-[color:var(--sa-raised)] p-1">
           <TabsTrigger value="classes" className={tabTriggerClass}>
             <Layers className="h-4 w-4" strokeWidth={1.5} /> Classes
@@ -2805,6 +2989,197 @@ export default function AcademicManagement() {
         </TabsContent>
 
         <TabsContent value="promotions" className="mt-6 space-y-6">
+          <Card className={quietCard}>
+            <CardHeader className="border-b border-[color:var(--sa-hairline)] pb-4">
+              <CardTitle className={cardTitle}>Bulk class upgrade</CardTitle>
+              <CardDescription className={cardDescription}>
+                Move every student in a class to the next grade level for a new academic year. Students already enrolled in the target year are skipped, and you can exclude individual students before confirming.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6 pt-5">
+              <div className="flex flex-col gap-4 rounded-xl border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] p-4 md:flex-row md:items-end">
+                <div className="flex-1 space-y-2">
+                  <Label htmlFor="bulk-upgrade-source-class" className={fieldLabel}>Class to upgrade</Label>
+                  <Select value={bulkUpgradeSourceClassId} onValueChange={handleBulkUpgradeSourceChange}>
+                    <SelectTrigger id="bulk-upgrade-source-class">
+                      <SelectValue placeholder="Select current class" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {classes.map((cls) => (
+                        <SelectItem key={cls.id} value={cls.id}>{cls.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="w-full space-y-2 md:w-[200px]">
+                  <Label htmlFor="bulk-upgrade-target-year" className={fieldLabel}>Target academic year</Label>
+                  <Input
+                    id="bulk-upgrade-target-year"
+                    value={bulkUpgradeTargetYear}
+                    onChange={(e) => handleBulkUpgradeYearChange(e.target.value)}
+                    placeholder="e.g. 2027"
+                    className="tabular-nums"
+                  />
+                </div>
+                <Button
+                  onClick={handlePreviewBulkUpgrade}
+                  disabled={isBulkUpgradeLoading || !bulkUpgradeSourceClassId || !bulkUpgradeTargetYear.trim()}
+                  className={primaryButtonClass}
+                >
+                  {isBulkUpgradeLoading ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" strokeWidth={1.5} />
+                      Checking...
+                    </>
+                  ) : (
+                    "Preview students"
+                  )}
+                </Button>
+              </div>
+
+              {bulkUpgradePreview && (
+                <div className="space-y-5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className={chipClass}>
+                      Eligible
+                      <span className="font-medium tabular-nums text-[color:var(--sa-text)]">
+                        {bulkUpgradePreview.eligibleCount ?? bulkUpgradeStudents.length}
+                      </span>
+                    </span>
+                    <span className={chipClass}>
+                      Already moved
+                      <span className="font-medium tabular-nums text-[color:var(--sa-text)]">
+                        {bulkUpgradePreview.alreadyMovedCount ?? 0}
+                      </span>
+                    </span>
+                    <span className={chipClass}>
+                      Target year
+                      <span className="font-medium tabular-nums text-[color:var(--sa-text)]">
+                        {bulkUpgradePreview.targetAcademicYear}
+                      </span>
+                    </span>
+                  </div>
+
+                  {(bulkUpgradePreview.nextLevelClasses?.length ?? 0) === 0 && (
+                    <div className="flex items-start gap-2 rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] px-3 py-2.5 text-sm text-[color:var(--sa-text-2)]">
+                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" strokeWidth={1.5} />
+                      <p>
+                        No class exists at the next grade level. Create the next class first, or pick a target class manually. To graduate the final class, use academic promotions and repetitions below.
+                      </p>
+                    </div>
+                  )}
+
+                  {bulkUpgradeStudents.length === 0 ? (
+                    <div className={quietEmptyState}>
+                      No students in {bulkUpgradePreview.sourceClass?.name || 'this class'} still need to be moved to {bulkUpgradePreview.targetAcademicYear}.
+                    </div>
+                  ) : (
+                    <>
+                      <div className="grid gap-4 md:grid-cols-[280px_1fr]">
+                        <div className="space-y-2">
+                          <Label htmlFor="bulk-upgrade-target-class" className={fieldLabel}>Move selected students to</Label>
+                          <Select value={bulkUpgradeTargetClassId} onValueChange={setBulkUpgradeTargetClassId}>
+                            <SelectTrigger id="bulk-upgrade-target-class">
+                              <SelectValue placeholder="Select target class" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {(bulkUpgradePreview.allClasses || []).map((c: any) => (
+                                <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="flex items-center rounded-xl border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] px-4 py-3 text-sm text-[color:var(--sa-text-2)]">
+                          <p>
+                            <span className="font-medium tabular-nums text-[color:var(--sa-text)]">{selectedBulkUpgradeStudents.length}</span> of{' '}
+                            <span className="font-medium tabular-nums text-[color:var(--sa-text)]">{bulkUpgradeStudents.length}</span> students selected.
+                            {bulkUpgradeTargetClassId
+                              ? ` They will be enrolled in ${bulkUpgradeTargetClassName || 'the target class'} for ${bulkUpgradePreview.targetAcademicYear}.`
+                              : ' Choose a target class to continue.'}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="max-h-80 overflow-y-auto rounded-xl border border-[color:var(--sa-hairline)]">
+                        <Table>
+                          <TableHeader className="sticky top-0 z-10 bg-[color:var(--sa-raised)] [&_tr]:border-[color:var(--sa-hairline)]">
+                            <TableRow className="border-[color:var(--sa-hairline)] hover:bg-transparent">
+                              <TableHead className={cn(tableHeadClass, "w-[44px]")}>
+                                <Checkbox
+                                  checked={allBulkUpgradeSelected}
+                                  onCheckedChange={toggleAllBulkUpgradeStudents}
+                                  aria-label="Select all students"
+                                />
+                              </TableHead>
+                              <TableHead className={tableHeadClass}>Student name & ID</TableHead>
+                              <TableHead className={tableHeadClass}>Current grade</TableHead>
+                              <TableHead className={tableHeadClass}>Target year</TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {bulkUpgradeStudents.map((s: any) => (
+                              <TableRow
+                                key={s.studentId}
+                                className={cn(
+                                  tableRowClass,
+                                  bulkUpgradeSelectedIds.includes(s.studentId) && "sa-active-row"
+                                )}
+                              >
+                                <TableCell className="py-2.5">
+                                  <Checkbox
+                                    checked={bulkUpgradeSelectedIds.includes(s.studentId)}
+                                    onCheckedChange={() => toggleBulkUpgradeStudent(s.studentId)}
+                                    aria-label={`Select ${s.fullName}`}
+                                  />
+                                </TableCell>
+                                <TableCell className="py-2.5">
+                                  <p className="font-medium text-[color:var(--sa-text)]">{s.fullName}</p>
+                                  <p className="text-xs tabular-nums text-[color:var(--sa-text-3)]">
+                                    {s.studentNumber || 'No Student ID'}
+                                  </p>
+                                </TableCell>
+                                <TableCell className="py-2.5">
+                                  <span className={chipClass}>{s.currentClassName}</span>
+                                </TableCell>
+                                <TableCell className="py-2.5 tabular-nums text-[color:var(--sa-text-2)]">
+                                  {bulkUpgradePreview.targetAcademicYear}
+                                </TableCell>
+                              </TableRow>
+                            ))}
+                          </TableBody>
+                        </Table>
+                      </div>
+
+                      <div className="flex flex-col items-start justify-between gap-4 rounded-xl border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] p-4 sm:flex-row sm:items-center">
+                        <p className="text-sm text-[color:var(--sa-text-2)]">
+                          Past enrollments and results stay unchanged. Only the {bulkUpgradePreview.targetAcademicYear} enrollment is created or updated.
+                        </p>
+                        <Button
+                          onClick={() => setIsBulkUpgradeConfirmOpen(true)}
+                          disabled={selectedBulkUpgradeStudents.length === 0 || !bulkUpgradeTargetClassId}
+                          className={primaryButtonClass}
+                        >
+                          Move {selectedBulkUpgradeStudents.length} to {bulkUpgradeTargetClassName || 'target class'}
+                        </Button>
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          <ConfirmDialog
+            open={isBulkUpgradeConfirmOpen}
+            onOpenChange={setIsBulkUpgradeConfirmOpen}
+            title="Move students to the next class?"
+            description={`You are about to move ${selectedBulkUpgradeStudents.length} students from ${bulkUpgradePreview?.sourceClass?.name || 'the selected class'} to ${bulkUpgradeTargetClassName || 'the target class'} for the ${bulkUpgradePreview?.targetAcademicYear || bulkUpgradeTargetYear} academic year. Past enrollment and results are preserved.`}
+            confirmLabel="Move students"
+            variant="warning"
+            loading={isBulkUpgradeSaving}
+            onConfirm={handleBulkUpgradeConfirm}
+          />
+
           <Card className={quietCard}>
             <CardHeader className="border-b border-[color:var(--sa-hairline)] pb-4">
               <CardTitle className={cardTitle}>Academic promotions & repetitions</CardTitle>

@@ -9,6 +9,7 @@ import { ensureSchoolSettings } from "../lib/school-settings.js";
 import { findBestClassMatch, normalizeClassName } from "../lib/class-matching.js";
 import { groupClassSubjectAllocations } from "../lib/class-subject-allocations.js";
 import { standardizeSubjectName, standardizeClassName, standardizeDepartmentName } from "../../shared/name-standardization.js";
+import { isPromotionReminderSeason, getPromotionSeasonTargetYear } from "../../shared/promotion-season.js";
 import {
   isG57Class,
   isG14Class,
@@ -3127,6 +3128,447 @@ router.get(
   }
 );
 
+// ─── Bulk class upgrade helpers ─────────────────────────────────────────────
+
+type PromotionClassRow = {
+  id: string;
+  name: string;
+  level: string | null;
+};
+
+type PromotionStudentRow = {
+  id: string;
+  full_name: string | null;
+  student_number: string | null;
+  email: string | null;
+  grade: string | null;
+  enrollment_status: string | null;
+};
+
+type PromotionEnrollmentRow = {
+  id: string;
+  student_id: string;
+  class_id: string;
+  academic_year: string;
+};
+
+const promotionSummaryCache = new Map<string, { data: any; expiresAt: number }>();
+const PROMOTION_SUMMARY_TTL_MS = 60_000;
+
+function parseClassLevelNumber(cls: { level?: string | null; name?: string | null }): number | null {
+  for (const candidate of [cls?.level, cls?.name]) {
+    if (candidate === null || candidate === undefined) continue;
+    const match = String(candidate).match(/\d+/);
+    if (match) {
+      const value = parseInt(match[0], 10);
+      if (!Number.isNaN(value)) return value;
+    }
+  }
+  return null;
+}
+
+function getClassNameSuffix(className: string, level: number | null): string {
+  if (!className) return "";
+  let cleaned = className;
+  if (level !== null) {
+    const regex = new RegExp(`grade\\s*${level}|${level}`, "i");
+    cleaned = cleaned.replace(regex, "");
+  }
+  return cleaned.replace(/[-\s]+/g, "").trim().toLowerCase();
+}
+
+function getNextLevelClassesForSource(
+  sourceClass: PromotionClassRow,
+  allClasses: PromotionClassRow[]
+): PromotionClassRow[] {
+  const sourceLevel = parseClassLevelNumber(sourceClass);
+  if (sourceLevel === null) return [];
+  const nextLevel = sourceLevel + 1;
+  return allClasses.filter((c) => parseClassLevelNumber(c) === nextLevel);
+}
+
+function findSuggestedNextClassId(
+  sourceClass: PromotionClassRow,
+  nextLevelClasses: PromotionClassRow[]
+): string | null {
+  if (nextLevelClasses.length === 0) return null;
+  if (nextLevelClasses.length === 1) return nextLevelClasses[0].id;
+
+  const sourceLevel = parseClassLevelNumber(sourceClass);
+  const currentSuffix = getClassNameSuffix(sourceClass.name, sourceLevel);
+
+  if (currentSuffix) {
+    const suffixMatches = nextLevelClasses.filter(
+      (c) => getClassNameSuffix(c.name, parseClassLevelNumber(c)) === currentSuffix
+    );
+    if (suffixMatches.length > 0) return suffixMatches[0].id;
+
+    const substringMatches = nextLevelClasses.filter((c) => {
+      const targetSuffix = getClassNameSuffix(c.name, parseClassLevelNumber(c));
+      return targetSuffix !== "" && (targetSuffix.includes(currentSuffix) || currentSuffix.includes(targetSuffix));
+    });
+    if (substringMatches.length > 0) return substringMatches[0].id;
+  }
+
+  return nextLevelClasses[0].id;
+}
+
+function parseYearValue(value: string | null | undefined): number {
+  if (!value) return 0;
+  const match = String(value).match(/\d{4}/);
+  if (match) return parseInt(match[0], 10);
+  const parsed = parseInt(String(value), 10);
+  return Number.isNaN(parsed) ? 0 : parsed;
+}
+
+function compareEnrollmentYearDesc(a: PromotionEnrollmentRow, b: PromotionEnrollmentRow): number {
+  return parseYearValue(b.academic_year) - parseYearValue(a.academic_year);
+}
+
+async function loadPromotionContext(schoolId: string) {
+  const [students, enrollments, classes, settings] = await Promise.all([
+    fetchAll(
+      supabaseAdmin
+        .from("profiles")
+        .select("id, full_name, student_number, email, grade, enrollment_status")
+        .eq("school_id", schoolId)
+        .eq("role", "student")
+        .order("id", { ascending: true })
+    ) as Promise<PromotionStudentRow[]>,
+    fetchAll(
+      supabaseAdmin
+        .from("enrollments")
+        .select("id, student_id, class_id, academic_year")
+        .eq("school_id", schoolId)
+        .order("id", { ascending: true })
+    ) as Promise<PromotionEnrollmentRow[]>,
+    fetchAll(
+      supabaseAdmin
+        .from("classes")
+        .select("id, name, level")
+        .eq("school_id", schoolId)
+        .order("id", { ascending: true })
+    ) as Promise<PromotionClassRow[]>,
+    ensureSchoolSettings(schoolId),
+  ]);
+
+  const classById = new Map<string, PromotionClassRow>();
+  for (const cls of classes || []) classById.set(cls.id, cls);
+
+  const enrollmentsByStudent = new Map<string, PromotionEnrollmentRow[]>();
+  for (const enrollment of enrollments || []) {
+    const list = enrollmentsByStudent.get(enrollment.student_id);
+    if (list) list.push(enrollment);
+    else enrollmentsByStudent.set(enrollment.student_id, [enrollment]);
+  }
+
+  const activeStudents = (students || []).filter(
+    (s) => (s.enrollment_status || "Active") === "Active"
+  );
+
+  return {
+    schoolAcademicYear: (settings?.academic_year || new Date().getFullYear().toString()) as string,
+    students: activeStudents,
+    enrollmentsByStudent,
+    classes: classes || [],
+    classById,
+  };
+}
+
+// GET /api/school/promotions/unmoved-summary
+// Counts active students without an enrollment in the target academic year
+// during the 1 Dec – 30 Jan promotion window.
+router.get(
+  "/promotions/unmoved-summary",
+  requireSchoolRole(ADMIN_ROLES),
+  async (req: Request, res: Response) => {
+    const profile = (req as any).profile;
+    const schoolId = profile.school_id;
+
+    try {
+      const cached = promotionSummaryCache.get(schoolId);
+      if (cached && cached.expiresAt > Date.now()) {
+        return res.json(cached.data);
+      }
+
+      const context = await loadPromotionContext(schoolId);
+      const inSeason = isPromotionReminderSeason();
+      const targetAcademicYear = getPromotionSeasonTargetYear(context.schoolAcademicYear);
+
+      let payload: any = {
+        inSeason,
+        schoolAcademicYear: context.schoolAcademicYear,
+        targetAcademicYear,
+        unmovedCount: 0,
+        unmovedByClass: [] as Array<{ className: string; count: number }>,
+      };
+
+      if (inSeason) {
+        const classCounts = new Map<string, number>();
+        let unmovedCount = 0;
+
+        for (const student of context.students) {
+          if ((student.grade || "").trim().toLowerCase() === "graduated") continue;
+
+          const history = context.enrollmentsByStudent.get(student.id) || [];
+          if (history.some((e) => e.academic_year === targetAcademicYear)) continue;
+
+          const latest = [...history].sort(compareEnrollmentYearDesc)[0];
+          const latestClassName = latest ? context.classById.get(latest.class_id)?.name : null;
+          const className = latestClassName || (student.grade || "").trim() || "Unassigned";
+
+          unmovedCount++;
+          classCounts.set(className, (classCounts.get(className) || 0) + 1);
+        }
+
+        const unmovedByClass = Array.from(classCounts.entries())
+          .map(([className, count]) => ({ className, count }))
+          .sort((a, b) => b.count - a.count || a.className.localeCompare(b.className));
+
+        payload = {
+          ...payload,
+          unmovedCount,
+          unmovedByClass,
+        };
+      }
+
+      promotionSummaryCache.set(schoolId, {
+        data: payload,
+        expiresAt: Date.now() + PROMOTION_SUMMARY_TTL_MS,
+      });
+
+      res.json(payload);
+    } catch (error: any) {
+      console.error("Unmoved Students Summary Error:", error);
+      res.status(500).json({ message: error.message });
+    }
+  }
+);
+
+// GET /api/school/promotions/upgrade-preview
+// Lists active students currently in a source class who have not yet been
+// enrolled in the target academic year, with next-level class suggestions.
+router.get(
+  "/promotions/upgrade-preview",
+  requireSchoolRole(ADMIN_ROLES),
+  async (req: Request, res: Response) => {
+    const profile = (req as any).profile;
+    const schoolId = profile.school_id;
+    const sourceClassId = String(req.query.sourceClassId || "").trim();
+    const requestedTargetYear = String(req.query.targetAcademicYear || "").trim();
+
+    if (!sourceClassId) {
+      return res.status(400).json({ message: "sourceClassId is required" });
+    }
+
+    try {
+      const context = await loadPromotionContext(schoolId);
+      const sourceClass = context.classById.get(sourceClassId);
+      if (!sourceClass) {
+        return res.status(404).json({ message: "Class not found" });
+      }
+
+      const targetAcademicYear = requestedTargetYear || getPromotionSeasonTargetYear(context.schoolAcademicYear);
+      const nextLevelClasses = getNextLevelClassesForSource(sourceClass, context.classes);
+      const suggestedTargetClassId = findSuggestedNextClassId(sourceClass, nextLevelClasses);
+      const normalizedSourceName = sourceClass.name.trim().toLowerCase();
+
+      const students: Array<{
+        studentId: string;
+        fullName: string;
+        studentNumber: string | null;
+        email: string | null;
+        currentClassName: string;
+      }> = [];
+      let alreadyMovedCount = 0;
+
+      for (const student of context.students) {
+        if ((student.grade || "").trim().toLowerCase() === "graduated") continue;
+
+        const history = context.enrollmentsByStudent.get(student.id) || [];
+        const hasTargetEnrollment = history.some((e) => e.academic_year === targetAcademicYear);
+        const latestPrior = history
+          .filter((e) => e.academic_year !== targetAcademicYear)
+          .sort(compareEnrollmentYearDesc)[0];
+
+        let isFromSource = false;
+        if (latestPrior) {
+          isFromSource = latestPrior.class_id === sourceClassId;
+        } else if (history.length === 0) {
+          isFromSource = (student.grade || "").trim().toLowerCase() === normalizedSourceName;
+        }
+
+        if (!isFromSource) continue;
+
+        if (hasTargetEnrollment) {
+          alreadyMovedCount++;
+          continue;
+        }
+
+        students.push({
+          studentId: student.id,
+          fullName: student.full_name || "Unnamed student",
+          studentNumber: student.student_number || null,
+          email: student.email || null,
+          currentClassName: sourceClass.name,
+        });
+      }
+
+      students.sort((a, b) => a.fullName.localeCompare(b.fullName));
+
+      res.json({
+        sourceClass: { id: sourceClass.id, name: sourceClass.name, level: sourceClass.level },
+        targetAcademicYear,
+        schoolAcademicYear: context.schoolAcademicYear,
+        allClasses: context.classes,
+        nextLevelClasses,
+        suggestedTargetClassId,
+        eligibleCount: students.length,
+        alreadyMovedCount,
+        students,
+      });
+    } catch (error: any) {
+      console.error("Upgrade Preview Error:", error);
+      res.status(500).json({ message: error.message });
+    }
+  }
+);
+
+// Pre-migration fallback: non-transactional per-student loop. Only used when
+// the process_school_promotions RPC has not been deployed yet.
+async function processPromotionsFallback(
+  schoolId: string,
+  targetAcademicYear: string,
+  promotions: any[]
+): Promise<{ processedCount: number; graduatedCount: number }> {
+  let processedCount = 0;
+  let graduatedCount = 0;
+
+  for (const p of promotions) {
+    const { studentId, action, targetClassId } = p;
+
+    if (action === "promote" && !targetClassId) {
+      // Graduating
+      const { error: profileError } = await supabaseAdmin
+        .from("profiles")
+        .update({
+          grade: "Graduated",
+          enrollment_status: "Graduated"
+        })
+        .eq("id", studentId)
+        .eq("school_id", schoolId);
+
+      if (profileError) throw profileError;
+      graduatedCount++;
+    } else {
+      // Promoting or Repeating into a class
+      if (!targetClassId) {
+        console.warn(`Skipping student ${studentId} promotion due to missing targetClassId`);
+        continue;
+      }
+
+      // 1. Upsert enrollment for target academic year
+      const { data: existingEnrollment } = await supabaseAdmin
+        .from("enrollments")
+        .select("id")
+        .eq("student_id", studentId)
+        .eq("academic_year", targetAcademicYear)
+        .maybeSingle();
+
+      let enrollmentId = existingEnrollment?.id;
+
+      if (existingEnrollment) {
+        const { error: updateError } = await supabaseAdmin
+          .from("enrollments")
+          .update({
+            class_id: targetClassId,
+            status: "Active"
+          })
+          .eq("id", existingEnrollment.id);
+
+        if (updateError) throw updateError;
+      } else {
+        const { data: newEnrollment, error: insertError } = await supabaseAdmin
+          .from("enrollments")
+          .insert({
+            school_id: schoolId,
+            student_id: studentId,
+            class_id: targetClassId,
+            academic_year: targetAcademicYear,
+            status: "Active"
+          })
+          .select()
+          .single();
+
+        if (insertError) throw insertError;
+        enrollmentId = newEnrollment.id;
+      }
+
+      // 2. Fetch target class name to update profile
+      const { data: classData, error: classError } = await supabaseAdmin
+        .from("classes")
+        .select("name")
+        .eq("id", targetClassId)
+        .eq("school_id", schoolId)
+        .single();
+
+      if (classError || !classData) throw new Error("Target class not found");
+
+      // 3. Update profile current grade and ensure enrollment status is Active
+      const { error: profileError } = await supabaseAdmin
+        .from("profiles")
+        .update({
+          grade: classData.name,
+          enrollment_status: "Active"
+        })
+        .eq("id", studentId)
+        .eq("school_id", schoolId);
+
+      if (profileError) throw profileError;
+
+      // 4. Auto-subscribe to class subjects for target year
+      try {
+        const { data: classSubjects, error: subjectsError } = await supabaseAdmin
+          .from("class_subjects")
+          .select("subject_id")
+          .eq("class_id", targetClassId);
+
+        if (subjectsError) {
+          console.error("Error fetching class subjects for promotion:", subjectsError);
+        } else if (classSubjects && classSubjects.length > 0 && enrollmentId) {
+          // Delete existing subjects for this enrollment
+          await supabaseAdmin
+            .from("student_subjects")
+            .delete()
+            .eq("enrollment_id", enrollmentId);
+
+          const studentSubjects = classSubjects.map((cs: any) => ({
+            student_id: studentId,
+            subject_id: cs.subject_id,
+            class_id: targetClassId,
+            academic_year: targetAcademicYear,
+            enrollment_id: enrollmentId
+          }));
+
+          const { error: insertSubjError } = await supabaseAdmin
+            .from("student_subjects")
+            .insert(studentSubjects);
+
+          if (insertSubjError) {
+            console.error("Error inserting student subjects during promotion:", insertSubjError);
+          }
+        }
+      } catch (subError) {
+        console.error("Auto-subject subscription failed during promotion (non-critical):", subError);
+      }
+
+      processedCount++;
+    }
+  }
+
+  return { processedCount, graduatedCount };
+}
+
 // POST /api/school/promotions/process
 // Process promotions/repetitions for multiple students
 router.post(
@@ -3145,127 +3587,39 @@ router.post(
       let processedCount = 0;
       let graduatedCount = 0;
 
-      for (const p of promotions) {
-        const { studentId, action, targetClassId } = p;
-
-        if (action === "promote" && !targetClassId) {
-          // Graduating
-          const { error: profileError } = await supabaseAdmin
-            .from("profiles")
-            .update({
-              grade: "Graduated",
-              enrollment_status: "Graduated"
-            })
-            .eq("id", studentId)
-            .eq("school_id", schoolId);
-
-          if (profileError) throw profileError;
-          graduatedCount++;
-        } else {
-          // Promoting or Repeating into a class
-          if (!targetClassId) {
-            console.warn(`Skipping student ${studentId} promotion due to missing targetClassId`);
-            continue;
-          }
-
-          // 1. Upsert enrollment for target academic year
-          const { data: existingEnrollment } = await supabaseAdmin
-            .from("enrollments")
-            .select("id")
-            .eq("student_id", studentId)
-            .eq("academic_year", targetAcademicYear)
-            .maybeSingle();
-
-          let enrollmentId = existingEnrollment?.id;
-
-          if (existingEnrollment) {
-            const { error: updateError } = await supabaseAdmin
-              .from("enrollments")
-              .update({
-                class_id: targetClassId,
-                status: "Active"
-              })
-              .eq("id", existingEnrollment.id);
-
-            if (updateError) throw updateError;
-          } else {
-            const { data: newEnrollment, error: insertError } = await supabaseAdmin
-              .from("enrollments")
-              .insert({
-                school_id: schoolId,
-                student_id: studentId,
-                class_id: targetClassId,
-                academic_year: targetAcademicYear,
-                status: "Active"
-              })
-              .select()
-              .single();
-
-            if (insertError) throw insertError;
-            enrollmentId = newEnrollment.id;
-          }
-
-          // 2. Fetch target class name to update profile
-          const { data: classData, error: classError } = await supabaseAdmin
-            .from("classes")
-            .select("name")
-            .eq("id", targetClassId)
-            .eq("school_id", schoolId)
-            .single();
-
-          if (classError || !classData) throw new Error("Target class not found");
-
-          // 3. Update profile current grade and ensure enrollment status is Active
-          const { error: profileError } = await supabaseAdmin
-            .from("profiles")
-            .update({
-              grade: classData.name,
-              enrollment_status: "Active"
-            })
-            .eq("id", studentId)
-            .eq("school_id", schoolId);
-
-          if (profileError) throw profileError;
-
-          // 4. Auto-subscribe to class subjects for target year
-          try {
-            const { data: classSubjects, error: subjectsError } = await supabaseAdmin
-              .from("class_subjects")
-              .select("subject_id")
-              .eq("class_id", targetClassId);
-
-            if (subjectsError) {
-              console.error("Error fetching class subjects for promotion:", subjectsError);
-            } else if (classSubjects && classSubjects.length > 0 && enrollmentId) {
-              // Delete existing subjects for this enrollment
-              await supabaseAdmin
-                .from("student_subjects")
-                .delete()
-                .eq("enrollment_id", enrollmentId);
-
-              const studentSubjects = classSubjects.map((cs: any) => ({
-                student_id: studentId,
-                subject_id: cs.subject_id,
-                class_id: targetClassId,
-                academic_year: targetAcademicYear,
-                enrollment_id: enrollmentId
-              }));
-
-              const { error: insertSubjError } = await supabaseAdmin
-                .from("student_subjects")
-                .insert(studentSubjects);
-
-              if (insertSubjError) {
-                console.error("Error inserting student subjects during promotion:", insertSubjError);
-              }
-            }
-          } catch (subError) {
-            console.error("Auto-subject subscription failed during promotion (non-critical):", subError);
-          }
-
-          processedCount++;
+      // Single-transaction RPC: any failure rolls back the whole batch, so
+      // students are never left half-promoted or half-graduated.
+      const { data: rpcData, error: rpcError } = await supabaseAdmin.rpc(
+        "process_school_promotions",
+        {
+          p_school_id: schoolId,
+          p_target_academic_year: targetAcademicYear,
+          p_promotions: promotions,
         }
+      );
+
+      if (!rpcError) {
+        const result = (rpcData || {}) as { processedCount?: number; graduatedCount?: number };
+        processedCount = Number(result.processedCount ?? 0);
+        graduatedCount = Number(result.graduatedCount ?? 0);
+      } else if (
+        rpcError.code === "PGRST202" ||
+        rpcError.code === "42883" ||
+        /could not find the function/i.test(rpcError.message || "") ||
+        /function public\.process_school_promotions.*does not exist/i.test(rpcError.message || "")
+      ) {
+        // Legacy fallback for databases where the migration has not been applied yet.
+        console.warn("process_school_promotions RPC unavailable; using non-transactional fallback");
+        ({ processedCount, graduatedCount } = await processPromotionsFallback(
+          schoolId,
+          targetAcademicYear,
+          promotions
+        ));
+      } else {
+        throw new Error(rpcError.message || "Failed to process promotions");
       }
+
+      promotionSummaryCache.delete(schoolId);
 
       res.json({
         message: `Successfully processed promotions: ${processedCount} students enrolled, ${graduatedCount} students graduated.`,

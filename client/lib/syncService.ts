@@ -39,7 +39,8 @@ export const invalidateCache = async (mutationUrl: string, cacheKey?: string) =>
     const isGradeOrResultMutation = cleanUrl.includes('/grades') || cleanUrl.includes('/results');
     const isStudentMutation = cleanUrl.includes('/students') || cleanUrl.includes('/enroll') || cleanUrl.includes('/create-student');
     const isSelfAssignMutation = cleanUrl.includes('self-assign') || cleanUrl.includes('assign');
-    if (isGradeOrResultMutation || isStudentMutation || isSelfAssignMutation) {
+    const isPromotionMutation = cleanUrl.includes('/promotions');
+    if (isGradeOrResultMutation || isStudentMutation || isSelfAssignMutation || isPromotionMutation) {
       const allEntries = await db.cache.toArray();
       for (const entry of allEntries) {
         const key = entry.url;
@@ -53,7 +54,8 @@ export const invalidateCache = async (mutationUrl: string, cacheKey?: string) =>
           key.includes('classes') ||
           key.includes('subjects') ||
           key.includes('dashboard-stats') ||
-          key.includes('timetable')
+          key.includes('timetable') ||
+          key.includes('promotions')
         ) {
           await db.cache.delete(key);
         }

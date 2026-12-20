@@ -61,6 +61,7 @@ import { markSettingsCompletionPopupEligibleInOneMinute } from '@/lib/settingsCo
 import { getProfileSchoolId, schoolCacheKey } from '@/lib/schoolScope';
 import SubscriptionReminder from '@/components/common/SubscriptionReminder';
 import SetupReminder from '@/components/common/SetupReminder';
+import { isPromotionReminderSeason } from '@shared/promotion-season';
 import {
   Dialog,
   DialogContent,
@@ -109,6 +110,12 @@ export default function SchoolAdminPortal() {
   const [showTutorial, setShowTutorial] = useState(false);
   const [showSubscriptionReminder, setShowSubscriptionReminder] = useState(false);
   const [showSetupReminder, setShowSetupReminder] = useState(false);
+  const [showPromotionReminder, setShowPromotionReminder] = useState(false);
+  const [promotionReminderInfo, setPromotionReminderInfo] = useState<{
+    unmovedCount: number;
+    targetAcademicYear: string;
+    unmovedByClass: Array<{ className: string; count: number }>;
+  } | null>(null);
   const [setupStats, setSetupStats] = useState({ classes: 0, subjects: 0, teachers: 0, students: 0, assignments: 0 });
   const [setupRewardClaimed, setSetupRewardClaimed] = useState(false);
   const [setupRewardDays, setSetupRewardDays] = useState(30);
@@ -310,6 +317,30 @@ export default function SchoolAdminPortal() {
                   if (!setupDismissedUntil || Date.now() > parseInt(setupDismissedUntil)) {
                     setShowSetupReminder(true);
                   }
+                }
+              }
+            }
+
+            // Seasonal year-end promotion reminder (1 December – 30 January)
+            if (isPromotionReminderSeason()) {
+              const promoDismissedUntil = localStorage.getItem(`school_promotion_reminder_dismissed_until_${schoolId}`);
+              const promoSnoozed = !!promoDismissedUntil && Date.now() <= parseInt(promoDismissedUntil, 10);
+              if (!promoSnoozed) {
+                try {
+                  const summary = await syncFetch('/api/school/promotions/unmoved-summary', {
+                    headers: { Authorization: `Bearer ${session.access_token}` },
+                    forceSync: true,
+                  });
+                  if (summary?.inSeason && (summary.unmovedCount || 0) > 0) {
+                    setPromotionReminderInfo({
+                      unmovedCount: summary.unmovedCount,
+                      targetAcademicYear: summary.targetAcademicYear,
+                      unmovedByClass: summary.unmovedByClass || [],
+                    });
+                    setShowPromotionReminder(true);
+                  }
+                } catch (promoErr) {
+                  console.warn('Failed to load promotion reminder summary:', promoErr);
                 }
               }
             }
@@ -539,6 +570,14 @@ export default function SchoolAdminPortal() {
 
   const handleCloseSetupReminder = () => {
     setShowSetupReminder(false);
+  };
+
+  const handleSnoozePromotionReminder = () => {
+    if (schoolIdForReminder) {
+      const snoozeUntil = Date.now() + 24 * 60 * 60 * 1000; // 1 day
+      localStorage.setItem(`school_promotion_reminder_dismissed_until_${schoolIdForReminder}`, snoozeUntil.toString());
+    }
+    setShowPromotionReminder(false);
   };
 
   const handleClaimReward = async () => {
@@ -896,6 +935,68 @@ export default function SchoolAdminPortal() {
         onRefreshStats={() => setRefreshTrigger(prev => prev + 1)}
         isMandatory={setupReminderMandatory}
       />
+
+      {showPromotionReminder && promotionReminderInfo && !isIctMissing && !isBoardingMissing && !showTutorial && !showSubscriptionReminder && !showSetupReminder && (
+        <Dialog
+          open
+          onOpenChange={(open) => {
+            if (!open) setShowPromotionReminder(false);
+          }}
+        >
+          <DialogContent className="sm:max-w-[480px] border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-[0_8px_24px_rgba(0,0,0,0.08)]">
+            <DialogHeader className="space-y-3">
+              <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)]">
+                <GraduationCap className="h-5 w-5 text-[color:var(--sa-text-2)]" strokeWidth={1.5} />
+              </div>
+              <DialogTitle className="text-center text-lg font-medium text-[color:var(--sa-text)]">
+                Year-end class upgrades
+              </DialogTitle>
+              <DialogDescription className="text-center text-sm leading-relaxed text-[color:var(--sa-text-2)]">
+                <span className="font-medium text-[color:var(--sa-text)]">
+                  {promotionReminderInfo.unmovedCount} active {promotionReminderInfo.unmovedCount === 1 ? 'student has' : 'students have'} not been moved
+                </span>{' '}
+                into the {promotionReminderInfo.targetAcademicYear} academic year yet.
+              </DialogDescription>
+            </DialogHeader>
+            {promotionReminderInfo.unmovedByClass.length > 0 && (
+              <div className="max-h-52 space-y-1.5 overflow-y-auto rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] p-3">
+                {promotionReminderInfo.unmovedByClass.slice(0, 12).map((item) => (
+                  <div key={item.className} className="flex items-center justify-between gap-3 text-sm">
+                    <span className="truncate text-[color:var(--sa-text-2)]">{item.className}</span>
+                    <span className="shrink-0 font-medium tabular-nums text-[color:var(--sa-text)]">{item.count}</span>
+                  </div>
+                ))}
+                {promotionReminderInfo.unmovedByClass.length > 12 && (
+                  <p className="pt-1 text-xs text-[color:var(--sa-text-3)]">
+                    +{promotionReminderInfo.unmovedByClass.length - 12} more classes
+                  </p>
+                )}
+              </div>
+            )}
+            <p className="text-sm leading-relaxed text-[color:var(--sa-text-2)]">
+              Move them to the next grade level in bulk under Academics, Promotions. Students already enrolled in {promotionReminderInfo.targetAcademicYear} are skipped.
+            </p>
+            <DialogFooter className="gap-2 sm:justify-between">
+              <Button
+                variant="outline"
+                className="h-9 rounded-lg border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] text-sm font-medium text-[color:var(--sa-text)] shadow-none hover:bg-[color:var(--sa-raised)] sa-ease"
+                onClick={handleSnoozePromotionReminder}
+              >
+                Remind me after 1 day
+              </Button>
+              <Button
+                className="h-9 rounded-lg bg-[color:var(--sa-accent)] text-sm font-medium text-white shadow-none hover:bg-[color:var(--sa-accent)]/90 sa-ease"
+                onClick={() => {
+                  setShowPromotionReminder(false);
+                  navigate(`${portalBase}/academics?tab=promotions`);
+                }}
+              >
+                Review students
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
 
       {/* Mobile Bottom Navigation */}
       <div className="lg:hidden fixed bottom-0 left-0 right-0 bg-[color:var(--sa-card)] border-t border-[color:var(--sa-hairline)] z-40 px-2 py-1.5 safe-area-bottom">
