@@ -4044,14 +4044,46 @@ router.post(
   async (req: Request, res: Response) => {
     const profile = (req as any).profile;
     const schoolId = profile.school_id;
-    const { term, fromExamType, toExamType, academicYear, classId, subjectId } = req.body;
+    const {
+      term,
+      fromExamType,
+      toExamType,
+      academicYear,
+      classId,
+      classIds,
+      subjectId,
+      fromTerm,
+      toTerm,
+      fromAcademicYear,
+      toAcademicYear,
+    } = req.body;
 
-    if (!term || !fromExamType || !toExamType || !academicYear || !classId) {
+    const sourceTerm = String(fromTerm || term || "").trim();
+    const destTerm = String(toTerm || term || "").trim();
+    const sourceYear = String(fromAcademicYear || academicYear || "").trim();
+    const destYear = String(toAcademicYear || academicYear || "").trim();
+
+    if (!sourceTerm || !destTerm || !sourceYear || !destYear || !fromExamType || !toExamType) {
       return res.status(400).json({ message: "Missing required fields for migration" });
     }
 
-    if (fromExamType.trim().toLowerCase() === toExamType.trim().toLowerCase()) {
-      return res.status(400).json({ message: "Source and destination assessment types must be different" });
+    const rawClassIds = Array.isArray(classIds) && classIds.length > 0
+      ? classIds.map((id: any) => String(id)).filter(Boolean)
+      : classId
+        ? [String(classId)]
+        : [];
+    const isAllClasses = rawClassIds.length === 0 || rawClassIds.includes("all");
+
+    if (!isAllClasses && rawClassIds.length === 0) {
+      return res.status(400).json({ message: "Select at least one class" });
+    }
+
+    if (
+      fromExamType.trim().toLowerCase() === toExamType.trim().toLowerCase() &&
+      sourceTerm === destTerm &&
+      sourceYear === destYear
+    ) {
+      return res.status(400).json({ message: "Source and destination are the same" });
     }
 
     const isAllSubjects = !subjectId || subjectId === "all";
@@ -4082,33 +4114,47 @@ router.post(
       const destExamType = toIsTest ? "Term" : toExamType.trim();
       const destTestType = toIsTest ? toExamType.trim() : "";
 
-      // 2. Get students in this class
-      let studentIds: string[] = [];
-      if (classId && classId !== "all") {
-        const { data: enrollments } = await supabaseAdmin
-          .from("enrollments")
-          .select("student_id")
-          .eq("class_id", classId)
-          .eq("academic_year", academicYear)
-          .limit(100000);
+      // 2. Resolve the source classes and their students
+      let classQuery = supabaseAdmin
+        .from("classes")
+        .select("id")
+        .eq("school_id", schoolId);
+      if (!isAllClasses) {
+        classQuery = classQuery.in("id", rawClassIds);
+      }
+      const { data: classRows, error: classError } = await classQuery;
+      if (classError) throw classError;
+      const targetClassIds = (classRows || []).map((c: any) => c.id).filter(Boolean);
 
-        studentIds = enrollments?.map((e) => e.student_id) || [];
-        if (studentIds.length === 0) {
-          return res.json({ message: "No students found in this class." });
-        }
+      if (!isAllClasses && targetClassIds.length === 0) {
+        return res.status(400).json({ message: "Selected classes were not found for this school" });
       }
 
-      // 3. Query existing source grades for this class / subject(s)
+      let enrollments: Array<{ student_id: string; class_id: string | null }> = [];
+      if (targetClassIds.length > 0) {
+        const { data: enrollmentRows, error: enrollmentError } = await supabaseAdmin
+          .from("enrollments")
+          .select("student_id, class_id")
+          .in("class_id", targetClassIds)
+          .eq("academic_year", sourceYear)
+          .limit(100000);
+        if (enrollmentError) throw enrollmentError;
+        enrollments = enrollmentRows || [];
+      }
+
+      const studentIds = Array.from(new Set(enrollments.map((e) => e.student_id).filter(Boolean)));
+      if (studentIds.length === 0) {
+        return res.json({ message: "No students found in the selected classes for that academic year." });
+      }
+
+      // 3. Query existing source grades for the selected classes / subject(s)
       let sourceQuery = supabaseAdmin
         .from("student_grades")
         .select("id, student_id, subject_id, exam_type, test_type, percentage, grade, comments, status")
         .eq("school_id", schoolId)
-        .eq("term", term)
-        .eq("academic_year", academicYear);
-
-      if (studentIds.length > 0) {
-        sourceQuery = sourceQuery.in("student_id", studentIds);
-      }
+        .eq("term", sourceTerm)
+        .eq("academic_year", sourceYear)
+        .in("student_id", studentIds);
 
       if (!isAllSubjects) {
         sourceQuery = sourceQuery.eq("subject_id", subjectId);
@@ -4151,8 +4197,8 @@ router.post(
         school_id: schoolId,
         student_id: g.student_id,
         subject_id: g.subject_id,
-        term: term,
-        academic_year: academicYear,
+        term: destTerm,
+        academic_year: destYear,
         exam_type: destExamType,
         test_type: destTestType,
         percentage: g.percentage,
@@ -4191,8 +4237,8 @@ router.post(
             .from("student_grades")
             .delete()
             .eq("school_id", schoolId)
-            .eq("term", term)
-            .eq("academic_year", academicYear)
+            .eq("term", destTerm)
+            .eq("academic_year", destYear)
             .eq("exam_type", toExamType.trim())
             .in("student_id", studentChunk);
           if (!isAllSubjects) {
@@ -4208,8 +4254,8 @@ router.post(
             .from("student_grades")
             .delete()
             .eq("school_id", schoolId)
-            .eq("term", term)
-            .eq("academic_year", academicYear)
+            .eq("term", destTerm)
+            .eq("academic_year", destYear)
             .eq("test_type", toExamType.trim())
             .in("student_id", studentChunk);
           if (!isAllSubjects) {
@@ -4227,24 +4273,35 @@ router.post(
       }
 
       // 6. Invalidate caches and trigger background precomputations
-      if (classId && classId !== "all") {
-        invalidateCache({ schoolId, classId, term, examType: fromExamType, academicYear });
-        invalidateCache({ schoolId, classId, term, examType: toExamType, academicYear });
-        invalidateCache({ schoolId, classId, term, examType: "Term", academicYear });
+      const movedStudentIds = new Set(uniqueSourceGrades.map((g) => g.student_id));
+      const affectedClassIds = Array.from(
+        new Set(
+          enrollments
+            .filter((e) => movedStudentIds.has(e.student_id) && e.class_id)
+            .map((e) => e.class_id as string)
+        )
+      );
+
+      for (const affectedClassId of affectedClassIds) {
+        invalidateCache({ schoolId, classId: affectedClassId, term: sourceTerm, examType: fromExamType, academicYear: sourceYear });
+        invalidateCache({ schoolId, classId: affectedClassId, term: destTerm, examType: toExamType, academicYear: destYear });
+        invalidateCache({ schoolId, classId: affectedClassId, term: destTerm, examType: "Term", academicYear: destYear });
         schedulePrecompute({
           schoolId,
-          classId,
-          term,
+          classId: affectedClassId,
+          term: destTerm,
           examType: toExamType,
-          academicYear,
+          academicYear: destYear,
         });
-      } else {
+      }
+
+      if (isAllClasses) {
         invalidateAndRecomputeSchool(schoolId);
       }
 
       const scopeDescription = isAllSubjects ? "across ALL subjects" : "for selected subject";
       res.json({
-        message: `Successfully moved ${movedCount} grade records from ${fromExamType} to ${toExamType} ${scopeDescription}.`,
+        message: `Successfully moved ${movedCount} grade records from ${fromExamType} to ${toExamType} (${destTerm} ${destYear}) ${scopeDescription}.`,
         count: movedCount,
       });
     } catch (error: any) {

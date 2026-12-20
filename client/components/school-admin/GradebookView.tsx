@@ -13,12 +13,14 @@ import {
   Users,
   ArrowRightLeft,
   Trash2,
-  Clock
+  Clock,
+  Layers
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   Select,
   SelectContent,
@@ -237,6 +239,14 @@ export default function GradebookView() {
     ['Test 1', 'Test 2', 'Test 3', 'Mid Term', 'End of Term'].forEach(t => list.add(t));
     return Array.from(list).filter(t => t && t.trim() !== (currentActiveAssessment || '').trim());
   }, [validExamTypes, validTestTypes, currentActiveAssessment]);
+
+  const allAssessmentOptions = useMemo(() => {
+    const list = new Set<string>();
+    validExamTypes.forEach(t => list.add(t));
+    validTestTypes.forEach(t => list.add(t));
+    ['Test 1', 'Test 2', 'Test 3', 'Mid Term', 'End of Term'].forEach(t => list.add(t));
+    return Array.from(list).filter(t => t && t.trim() !== '');
+  }, [validExamTypes, validTestTypes]);
 
   // Determine class section using intelligent detection based on school settings + class name
   const currentClassObj = classes.find(c => c.id === selectedClass);
@@ -773,6 +783,107 @@ export default function GradebookView() {
   const [isClearModalOpen, setIsClearModalOpen] = useState(false);
   const [targetExamType, setTargetExamType] = useState<string>('');
 
+  const [isBulkMoveModalOpen, setIsBulkMoveModalOpen] = useState(false);
+  const [isBulkMoving, setIsBulkMoving] = useState(false);
+  const [bulkMoveClassIds, setBulkMoveClassIds] = useState<string[]>([]);
+  const [bulkMoveSubject, setBulkMoveSubject] = useState<string>('all');
+  const [bulkMoveFromTerm, setBulkMoveFromTerm] = useState<string>('Term 1');
+  const [bulkMoveFromYear, setBulkMoveFromYear] = useState<string>('');
+  const [bulkMoveFromAssessment, setBulkMoveFromAssessment] = useState<string>('');
+  const [bulkMoveToTerm, setBulkMoveToTerm] = useState<string>('Term 1');
+  const [bulkMoveToYear, setBulkMoveToYear] = useState<string>('');
+  const [bulkMoveToAssessment, setBulkMoveToAssessment] = useState<string>('');
+
+  const bulkMoveYearOptions = useMemo(() => {
+    const year = new Date().getFullYear();
+    const set = new Set<string>([
+      (year - 1).toString(),
+      year.toString(),
+      (year + 1).toString(),
+    ]);
+    [selectedYear, bulkMoveFromYear, bulkMoveToYear].forEach((y) => {
+      if (y && y.trim() !== '') set.add(y);
+    });
+    return Array.from(set).sort();
+  }, [selectedYear, bulkMoveFromYear, bulkMoveToYear]);
+
+  const openBulkMoveModal = () => {
+    const fallbackYear = selectedYear || new Date().getFullYear().toString();
+    const fallbackTerm = selectedTerm || 'Term 1';
+    setBulkMoveClassIds(selectedClass ? [selectedClass] : []);
+    setBulkMoveSubject(selectedSubject || 'all');
+    setBulkMoveFromTerm(fallbackTerm);
+    setBulkMoveFromYear(fallbackYear);
+    setBulkMoveFromAssessment(currentActiveAssessment || allAssessmentOptions[0] || '');
+    setBulkMoveToTerm(fallbackTerm);
+    setBulkMoveToYear(fallbackYear);
+    setBulkMoveToAssessment('');
+    setIsBulkMoveModalOpen(true);
+  };
+
+  const handleBulkMove = async () => {
+    if (
+      bulkMoveClassIds.length === 0 ||
+      !bulkMoveFromTerm || !bulkMoveFromYear || !bulkMoveFromAssessment ||
+      !bulkMoveToTerm || !bulkMoveToYear || !bulkMoveToAssessment
+    ) {
+      toast({
+        title: 'Missing details',
+        description: 'Select at least one class, a source and a destination.',
+        variant: 'destructive',
+      });
+      return;
+    }
+    if (
+      bulkMoveFromTerm === bulkMoveToTerm &&
+      bulkMoveFromYear === bulkMoveToYear &&
+      bulkMoveFromAssessment.trim().toLowerCase() === bulkMoveToAssessment.trim().toLowerCase()
+    ) {
+      toast({
+        title: 'Nothing to move',
+        description: 'Source and destination must differ in term, year or assessment type.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setIsBulkMoving(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) return;
+
+      const result = await syncFetch('/api/school/grades/migrate', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session.access_token}`
+        },
+        body: JSON.stringify({
+          classIds: bulkMoveClassIds,
+          subjectId: bulkMoveSubject || 'all',
+          fromTerm: bulkMoveFromTerm,
+          fromAcademicYear: bulkMoveFromYear,
+          fromExamType: bulkMoveFromAssessment,
+          toTerm: bulkMoveToTerm,
+          toAcademicYear: bulkMoveToYear,
+          toExamType: bulkMoveToAssessment,
+        })
+      });
+
+      if (result?.offline) {
+        toast({ title: 'Offline Mode', description: 'Bulk move queued and will sync when online.' });
+      } else {
+        toast({ title: 'Success', description: result?.message || 'Grades moved successfully' });
+      }
+      setIsBulkMoveModalOpen(false);
+      loadGradebookData();
+    } catch (error: any) {
+      toast({ title: 'Error', description: error.message, variant: 'destructive' });
+    } finally {
+      setIsBulkMoving(false);
+    }
+  };
+
   const handleSubmit = async () => {
     // Block submission if any grade is invalid (> maxAllowed)
     const hasInvalidGrades = Object.values(grades).some(g => g.percentage !== '' && Number(g.percentage) > maxAllowed);
@@ -918,6 +1029,16 @@ export default function GradebookView() {
                 >
                   <ArrowRightLeft className="h-4 w-4" strokeWidth={1.5} />
                   Move
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={openBulkMoveModal}
+                  disabled={validClasses.length === 0}
+                  className="h-9 flex-1 gap-1.5 border-[color:var(--sa-hairline)] px-3 text-xs font-medium shadow-none sa-ease sm:flex-none"
+                >
+                  <Layers className="h-4 w-4" strokeWidth={1.5} />
+                  Bulk move
                 </Button>
                 <Button 
                   variant="outline" 
@@ -1142,6 +1263,191 @@ export default function GradebookView() {
             <Button onClick={handleMigrate} disabled={loading || !targetExamType} className="h-9 w-full gap-1.5 bg-[color:var(--sa-accent)] text-sm font-medium text-white shadow-none hover:bg-[color:var(--sa-accent)]/90 sa-ease sm:w-auto">
               {loading ? <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} /> : <ArrowRightLeft className="h-4 w-4" strokeWidth={1.5} />}
               Confirm move
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Bulk Move Dialog */}
+      <Dialog open={isBulkMoveModalOpen} onOpenChange={setIsBulkMoveModalOpen}>
+        <DialogContent className="border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-[0_8px_24px_rgba(0,0,0,0.08)] sm:max-w-[560px]">
+          <DialogHeader className="space-y-2">
+            <DialogTitle className="text-base font-medium text-[color:var(--sa-text)]">Bulk move grades</DialogTitle>
+            <DialogDescription className="text-sm leading-relaxed text-[color:var(--sa-text-2)]">
+              Move grade records from multiple classes to a different term, academic year or assessment type.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="max-h-[65vh] space-y-5 overflow-y-auto py-1 pr-1">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <Label className="text-sm font-medium text-[color:var(--sa-text-2)]">Source classes</Label>
+                <span className="text-xs tabular-nums text-[color:var(--sa-text-3)]">
+                  {bulkMoveClassIds.length} of {validClasses.length} selected
+                </span>
+              </div>
+              <div className="overflow-hidden rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)]">
+                <div className="flex items-center justify-between border-b border-[color:var(--sa-hairline)] px-3 py-2">
+                  <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-[color:var(--sa-text-2)]">
+                    <Checkbox
+                      checked={validClasses.length > 0 && bulkMoveClassIds.length === validClasses.length}
+                      onCheckedChange={() =>
+                        setBulkMoveClassIds((prev) =>
+                          prev.length === validClasses.length ? [] : validClasses.map((c) => c.id)
+                        )
+                      }
+                      aria-label="Select all classes"
+                    />
+                    Select all
+                  </label>
+                </div>
+                <div className="max-h-40 divide-y divide-[color:var(--sa-hairline)] overflow-y-auto">
+                  {validClasses.map((c) => (
+                    <label
+                      key={c.id}
+                      className="flex cursor-pointer items-center gap-2.5 px-3 py-2 text-sm text-[color:var(--sa-text)] hover:bg-[color:var(--sa-card)]"
+                    >
+                      <Checkbox
+                        checked={bulkMoveClassIds.includes(c.id)}
+                        onCheckedChange={() =>
+                          setBulkMoveClassIds((prev) =>
+                            prev.includes(c.id) ? prev.filter((id) => id !== c.id) : [...prev, c.id]
+                          )
+                        }
+                        aria-label={`Select ${c.name}`}
+                      />
+                      {c.name}
+                    </label>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <p className="text-sm font-medium text-[color:var(--sa-text-2)]">From</p>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-medium text-[color:var(--sa-text-3)]">Academic year</Label>
+                  <Select value={bulkMoveFromYear} onValueChange={setBulkMoveFromYear}>
+                    <SelectTrigger className="h-9 text-sm">
+                      <SelectValue placeholder="Year" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {bulkMoveYearOptions.map((year) => (
+                        <SelectItem key={year} value={year}>{year}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-medium text-[color:var(--sa-text-3)]">Term</Label>
+                  <Select value={bulkMoveFromTerm} onValueChange={setBulkMoveFromTerm}>
+                    <SelectTrigger className="h-9 text-sm">
+                      <SelectValue placeholder="Term" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Term 1">Term 1</SelectItem>
+                      <SelectItem value="Term 2">Term 2</SelectItem>
+                      <SelectItem value="Term 3">Term 3</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-medium text-[color:var(--sa-text-3)]">Assessment</Label>
+                  <Select value={bulkMoveFromAssessment} onValueChange={setBulkMoveFromAssessment}>
+                    <SelectTrigger className="h-9 text-sm">
+                      <SelectValue placeholder="Select" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {allAssessmentOptions.map((type) => (
+                        <SelectItem key={type} value={type}>{type}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5 sm:col-span-3">
+                  <Label className="text-xs font-medium text-[color:var(--sa-text-3)]">Subject</Label>
+                  <Select value={bulkMoveSubject} onValueChange={setBulkMoveSubject}>
+                    <SelectTrigger className="h-9 text-sm">
+                      <SelectValue placeholder="Subject" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All subjects</SelectItem>
+                      {validSubjects.map((s) => (
+                        <SelectItem key={s.id} value={s.id}>{s.name} ({s.code})</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-3 border-t border-[color:var(--sa-hairline)] pt-4">
+              <p className="text-sm font-medium text-[color:var(--sa-text-2)]">To</p>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-medium text-[color:var(--sa-text-3)]">Academic year</Label>
+                  <Select value={bulkMoveToYear} onValueChange={setBulkMoveToYear}>
+                    <SelectTrigger className="h-9 text-sm">
+                      <SelectValue placeholder="Year" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {bulkMoveYearOptions.map((year) => (
+                        <SelectItem key={year} value={year}>{year}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-medium text-[color:var(--sa-text-3)]">Term</Label>
+                  <Select value={bulkMoveToTerm} onValueChange={setBulkMoveToTerm}>
+                    <SelectTrigger className="h-9 text-sm">
+                      <SelectValue placeholder="Term" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Term 1">Term 1</SelectItem>
+                      <SelectItem value="Term 2">Term 2</SelectItem>
+                      <SelectItem value="Term 3">Term 3</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-medium text-[color:var(--sa-text-3)]">Assessment</Label>
+                  <Select value={bulkMoveToAssessment} onValueChange={setBulkMoveToAssessment}>
+                    <SelectTrigger className="h-9 text-sm">
+                      <SelectValue placeholder="Select" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {allAssessmentOptions.map((type) => (
+                        <SelectItem key={type} value={type}>{type}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </div>
+
+            <p className="text-xs leading-relaxed text-[color:var(--sa-text-3)]">
+              Source grades are moved, not copied. Existing destination grades for the same students, subjects and assessment are overwritten.
+            </p>
+          </div>
+
+          <DialogFooter className="gap-2 pt-2 sm:gap-2">
+            <Button
+              variant="outline"
+              onClick={() => setIsBulkMoveModalOpen(false)}
+              disabled={isBulkMoving}
+              className="h-9 w-full border-[color:var(--sa-hairline)] text-sm font-medium shadow-none sm:w-auto"
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={() => void handleBulkMove()}
+              disabled={isBulkMoving || bulkMoveClassIds.length === 0 || !bulkMoveFromAssessment || !bulkMoveToAssessment}
+              className="h-9 w-full gap-1.5 bg-[color:var(--sa-accent)] text-sm font-medium text-white shadow-none hover:bg-[color:var(--sa-accent)]/90 sa-ease sm:w-auto"
+            >
+              {isBulkMoving ? <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} /> : <Layers className="h-4 w-4" strokeWidth={1.5} />}
+              Move grades
             </Button>
           </DialogFooter>
         </DialogContent>
