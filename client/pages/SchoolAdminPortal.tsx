@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate, useLocation, Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
 import {
@@ -33,6 +33,7 @@ import { Button } from '@/components/ui/button';
 import { SubmitButton } from '@/components/ui/submit-button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
 import SchoolDashboard from '@/components/school-admin/SchoolDashboard';
@@ -61,7 +62,19 @@ import { markSettingsCompletionPopupEligibleInOneMinute } from '@/lib/settingsCo
 import { getProfileSchoolId, schoolCacheKey } from '@/lib/schoolScope';
 import SubscriptionReminder from '@/components/common/SubscriptionReminder';
 import SetupReminder from '@/components/common/SetupReminder';
+import {
+  SUBSCRIPTION_EXTENSION_MS,
+  extendSubscriptionReminder,
+  formatExtensionAvailableDate,
+  getSubscriptionReminderExtensionState,
+} from '@/lib/subscriptionReminder';
 import { isPromotionReminderSeason } from '@shared/promotion-season';
+import {
+  clearReminderSnooze,
+  getReminderDismissLabel,
+  getReminderSnoozeState,
+  recordReminderDismissal,
+} from '@/lib/seasonalReminder';
 import {
   Dialog,
   DialogContent,
@@ -116,11 +129,28 @@ export default function SchoolAdminPortal() {
     targetAcademicYear: string;
     unmovedByClass: Array<{ className: string; count: number }>;
   } | null>(null);
+  const [showGraduationReminder, setShowGraduationReminder] = useState(false);
+  const [graduationReminderInfo, setGraduationReminderInfo] = useState<{
+    finalGrade: string;
+    targetAcademicYear: string;
+    students: Array<{
+      studentId: string;
+      fullName: string;
+      studentNumber: string | null;
+      className: string;
+    }>;
+  } | null>(null);
+  const [graduationSelectedIds, setGraduationSelectedIds] = useState<string[]>([]);
+  const [isGraduationSaving, setIsGraduationSaving] = useState(false);
+  const [seasonalSnoozeLabel, setSeasonalSnoozeLabel] = useState("Remind me in 5 minutes");
+  const reminderTimerRef = useRef<number | null>(null);
+  const loadSeasonalReminderRef = useRef<(schoolId: string) => Promise<void>>(async () => {});
   const [setupStats, setSetupStats] = useState({ classes: 0, subjects: 0, teachers: 0, students: 0, assignments: 0 });
   const [setupRewardClaimed, setSetupRewardClaimed] = useState(false);
   const [setupRewardDays, setSetupRewardDays] = useState(30);
   const [setupReminderMandatory, setSetupReminderMandatory] = useState(false);
-  const [subscriptionReminderMandatory, setSubscriptionReminderMandatory] = useState(false);
+  const [subscriptionExtensionAvailable, setSubscriptionExtensionAvailable] = useState(true);
+  const [subscriptionNextExtendAt, setSubscriptionNextExtendAt] = useState<number | null>(null);
   const [schoolNameForReminder, setSchoolNameForReminder] = useState("");
   const [schoolIdForReminder, setSchoolIdForReminder] = useState("");
   const [subscriptionVariant, setSubscriptionVariant] = useState<'renew' | 'onboarding'>('renew');
@@ -149,6 +179,39 @@ export default function SchoolAdminPortal() {
   }, []);
 
   const [refreshTrigger, setRefreshTrigger] = useState(0);
+
+  const subscriptionReopenTimerRef = useRef<number | null>(null);
+  const scheduleSubscriptionReopenRef = useRef<(delayMs: number, schoolId: string) => void>(() => {});
+
+  const clearSubscriptionReopenTimer = useCallback(() => {
+    if (subscriptionReopenTimerRef.current !== null) {
+      window.clearTimeout(subscriptionReopenTimerRef.current);
+      subscriptionReopenTimerRef.current = null;
+    }
+  }, []);
+
+  const scheduleSubscriptionReopen = useCallback((delayMs: number, schoolId: string) => {
+    clearSubscriptionReopenTimer();
+    subscriptionReopenTimerRef.current = window.setTimeout(() => {
+      subscriptionReopenTimerRef.current = null;
+      const state = getSubscriptionReminderExtensionState(schoolId);
+      if (state.hidden) {
+        scheduleSubscriptionReopenRef.current(state.msHiddenRemaining, schoolId);
+        return;
+      }
+      setSubscriptionExtensionAvailable(state.canExtend);
+      setSubscriptionNextExtendAt(state.nextExtendAt);
+      setShowSubscriptionReminder(true);
+    }, Math.max(1000, delayMs));
+  }, [clearSubscriptionReopenTimer]);
+
+  useEffect(() => {
+    scheduleSubscriptionReopenRef.current = scheduleSubscriptionReopen;
+  }, [scheduleSubscriptionReopen]);
+
+  useEffect(() => {
+    return () => clearSubscriptionReopenTimer();
+  }, [clearSubscriptionReopenTimer]);
 
   // Check license and pre-fetch critical data for offline use
   useEffect(() => {
@@ -272,41 +335,47 @@ export default function SchoolAdminPortal() {
               const isSetupComplete = classesCount >= 5 && (subjectsCount || 0) >= 5 && allocationsCount >= 10;
               // Set mandatory flag if registered > 5 days and setup is incomplete
               setSetupReminderMandatory(daysSinceReg > 5 && !isSetupComplete);
-              setSubscriptionReminderMandatory(daysSinceReg > 5 && !isSetupComplete);
 
               // C. Determine reminder to show (prioritize license if expired/needs renewal)
               let showingLicenseReminder = false;
               if (daysSinceReg > trialPeriod && !hasLicense) {
-                const dismissedUntil = localStorage.getItem(`school_license_reminder_dismissed_until_${schoolId}`);
-                if (!dismissedUntil || Date.now() > parseInt(dismissedUntil)) {
-                  // Determine variant based on school size & category
-                  const isPrivate = school.category?.toLowerCase().includes('private');
-                  let isOnboarded = isPrivate;
+                // Determine variant based on school size & category
+                const isPrivate = school.category?.toLowerCase().includes('private');
+                let isOnboarded = isPrivate;
 
-                  if (!isPrivate) {
-                    // Count teachers and students in parallel
-                    const [teacherRes, studentRes] = await Promise.all([
-                      supabase
-                        .from('profiles')
-                        .select('id', { count: 'exact', head: true })
-                        .eq('school_id', schoolId)
-                        .eq('role', 'teacher')
-                        .or('employment_status.neq.Terminated,employment_status.is.null'),
-                      supabase
-                        .from('profiles')
-                        .select('id', { count: 'exact', head: true })
-                        .eq('school_id', schoolId)
-                        .eq('role', 'student')
-                    ]);
-                    const teacherCount = teacherRes.count || 0;
-                    const studentCount = studentRes.count || 0;
-                    isOnboarded = teacherCount > 20 && studentCount > 500;
-                  }
-
-                  setSubscriptionVariant(hasEverHadLicense || isOnboarded ? 'renew' : 'onboarding');
-                  setShowSubscriptionReminder(true);
-                  showingLicenseReminder = true;
+                if (!isPrivate) {
+                  // Count teachers and students in parallel
+                  const [teacherRes, studentRes] = await Promise.all([
+                    supabase
+                      .from('profiles')
+                      .select('id', { count: 'exact', head: true })
+                      .eq('school_id', schoolId)
+                      .eq('role', 'teacher')
+                      .or('employment_status.neq.Terminated,employment_status.is.null'),
+                    supabase
+                      .from('profiles')
+                      .select('id', { count: 'exact', head: true })
+                      .eq('school_id', schoolId)
+                      .eq('role', 'student')
+                  ]);
+                  const teacherCount = teacherRes.count || 0;
+                  const studentCount = studentRes.count || 0;
+                  isOnboarded = teacherCount > 20 && studentCount > 500;
                 }
+
+                setSubscriptionVariant(hasEverHadLicense || isOnboarded ? 'renew' : 'onboarding');
+
+                // The payment reminder cannot be dismissed indefinitely. A school
+                // can extend it by 30 minutes once every 30 days.
+                const extensionState = getSubscriptionReminderExtensionState(schoolId);
+                setSubscriptionExtensionAvailable(extensionState.canExtend);
+                setSubscriptionNextExtendAt(extensionState.nextExtendAt);
+                if (extensionState.hidden) {
+                  scheduleSubscriptionReopen(extensionState.msHiddenRemaining, schoolId);
+                } else {
+                  setShowSubscriptionReminder(true);
+                }
+                showingLicenseReminder = true;
               }
 
               // Show setup completion reminder if subscription reminder isn't active AND no valid license
@@ -317,30 +386,6 @@ export default function SchoolAdminPortal() {
                   if (!setupDismissedUntil || Date.now() > parseInt(setupDismissedUntil)) {
                     setShowSetupReminder(true);
                   }
-                }
-              }
-            }
-
-            // Seasonal year-end promotion reminder (1 December – 30 January)
-            if (isPromotionReminderSeason()) {
-              const promoDismissedUntil = localStorage.getItem(`school_promotion_reminder_dismissed_until_${schoolId}`);
-              const promoSnoozed = !!promoDismissedUntil && Date.now() <= parseInt(promoDismissedUntil, 10);
-              if (!promoSnoozed) {
-                try {
-                  const summary = await syncFetch('/api/school/promotions/unmoved-summary', {
-                    headers: { Authorization: `Bearer ${session.access_token}` },
-                    forceSync: true,
-                  });
-                  if (summary?.inSeason && (summary.unmovedCount || 0) > 0) {
-                    setPromotionReminderInfo({
-                      unmovedCount: summary.unmovedCount,
-                      targetAcademicYear: summary.targetAcademicYear,
-                      unmovedByClass: summary.unmovedByClass || [],
-                    });
-                    setShowPromotionReminder(true);
-                  }
-                } catch (promoErr) {
-                  console.warn('Failed to load promotion reminder summary:', promoErr);
                 }
               }
             }
@@ -406,6 +451,91 @@ export default function SchoolAdminPortal() {
 
     initializePortal();
   }, [refreshTrigger]);
+
+  const clearReminderTimer = useCallback(() => {
+    if (reminderTimerRef.current !== null) {
+      window.clearTimeout(reminderTimerRef.current);
+      reminderTimerRef.current = null;
+    }
+  }, []);
+
+  const scheduleReminderCheck = useCallback((delayMs: number, schoolId: string) => {
+    clearReminderTimer();
+    const safeDelay = Math.max(1000, Math.min(delayMs + 500, 24 * 60 * 60 * 1000 + 60_000));
+    reminderTimerRef.current = window.setTimeout(() => {
+      void loadSeasonalReminderRef.current(schoolId);
+    }, safeDelay);
+  }, [clearReminderTimer]);
+
+  const loadSeasonalReminderForSchool = useCallback(async (schoolId: string) => {
+    if (!schoolId || !isPromotionReminderSeason()) {
+      setShowPromotionReminder(false);
+      setShowGraduationReminder(false);
+      return;
+    }
+
+    const snooze = getReminderSnoozeState(schoolId);
+    setSeasonalSnoozeLabel(getReminderDismissLabel(schoolId));
+    if (snooze.snoozed) {
+      scheduleReminderCheck(snooze.msRemaining, schoolId);
+      return;
+    }
+
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) return;
+      const headers = { Authorization: `Bearer ${session.access_token}` };
+      const [candidatesRes, summary] = await Promise.all([
+        syncFetch('/api/school/promotions/graduation-candidates', { headers, forceSync: true }).catch(() => null),
+        syncFetch('/api/school/promotions/unmoved-summary', { headers, forceSync: true }).catch(() => null),
+      ]);
+
+      const candidates = candidatesRes?.students || [];
+      if (candidates.length > 0 && candidatesRes?.inSeason) {
+        setGraduationReminderInfo({
+          finalGrade: candidatesRes.finalGrade || 'Grade 12',
+          targetAcademicYear: candidatesRes.targetAcademicYear || '',
+          students: candidates,
+        });
+        setGraduationSelectedIds(candidates.map((s: any) => s.studentId));
+        setPromotionReminderInfo(null);
+        setShowPromotionReminder(false);
+        setShowGraduationReminder(true);
+      } else if (summary?.inSeason && (summary.unmovedCount || 0) > 0) {
+        setPromotionReminderInfo({
+          unmovedCount: summary.unmovedCount,
+          targetAcademicYear: summary.targetAcademicYear,
+          unmovedByClass: summary.unmovedByClass || [],
+        });
+        setGraduationReminderInfo(null);
+        setGraduationSelectedIds([]);
+        setShowGraduationReminder(false);
+        setShowPromotionReminder(true);
+      } else {
+        clearReminderTimer();
+        clearReminderSnooze(schoolId);
+        setShowGraduationReminder(false);
+        setShowPromotionReminder(false);
+        setGraduationReminderInfo(null);
+        setPromotionReminderInfo(null);
+      }
+    } catch (err) {
+      console.warn('Failed to load seasonal reminder:', err);
+    }
+  }, [clearReminderTimer, scheduleReminderCheck]);
+
+  useEffect(() => {
+    loadSeasonalReminderRef.current = loadSeasonalReminderForSchool;
+  }, [loadSeasonalReminderForSchool]);
+
+  useEffect(() => {
+    return () => clearReminderTimer();
+  }, [clearReminderTimer]);
+
+  useEffect(() => {
+    if (!schoolIdForReminder) return;
+    void loadSeasonalReminderForSchool(schoolIdForReminder);
+  }, [location.pathname, schoolIdForReminder, loadSeasonalReminderForSchool]);
 
   const isIctMissing = userRole === 'school_admin' && schoolSettings && (
     !schoolSettings.ict_name?.trim() ||
@@ -556,8 +686,27 @@ export default function SchoolAdminPortal() {
     }
   };
 
-  const handleCloseReminder = () => {
+  const handleExtendSubscriptionReminder = () => {
+    if (!schoolIdForReminder) return;
+    const result = extendSubscriptionReminder(schoolIdForReminder);
+    if (!result.extended) {
+      const state = getSubscriptionReminderExtensionState(schoolIdForReminder);
+      setSubscriptionExtensionAvailable(state.canExtend);
+      setSubscriptionNextExtendAt(state.nextExtendAt);
+      toast({
+        title: "Extension unavailable",
+        description: `Extensions can be used once every 30 days. Available again on ${formatExtensionAvailableDate(state.nextExtendAt)}.`,
+      });
+      return;
+    }
+    setSubscriptionExtensionAvailable(false);
+    setSubscriptionNextExtendAt(result.nextExtendAt);
     setShowSubscriptionReminder(false);
+    scheduleSubscriptionReopen(SUBSCRIPTION_EXTENSION_MS, schoolIdForReminder);
+    toast({
+      title: "Reminder extended for 30 minutes",
+      description: `You can extend it again on ${formatExtensionAvailableDate(result.nextExtendAt)}.`,
+    });
   };
 
   const handleSnoozeSetupReminder = () => {
@@ -572,12 +721,76 @@ export default function SchoolAdminPortal() {
     setShowSetupReminder(false);
   };
 
-  const handleSnoozePromotionReminder = () => {
-    if (schoolIdForReminder) {
-      const snoozeUntil = Date.now() + 24 * 60 * 60 * 1000; // 1 day
-      localStorage.setItem(`school_promotion_reminder_dismissed_until_${schoolIdForReminder}`, snoozeUntil.toString());
-    }
+  const handleSeasonalReminderDismiss = () => {
     setShowPromotionReminder(false);
+    setShowGraduationReminder(false);
+    if (schoolIdForReminder) {
+      const { durationMs } = recordReminderDismissal(schoolIdForReminder);
+      setSeasonalSnoozeLabel(getReminderDismissLabel(schoolIdForReminder));
+      scheduleReminderCheck(durationMs, schoolIdForReminder);
+    }
+  };
+
+  const toggleGraduationStudent = (studentId: string) => {
+    setGraduationSelectedIds((prev) =>
+      prev.includes(studentId) ? prev.filter((id) => id !== studentId) : [...prev, studentId]
+    );
+  };
+
+  const toggleAllGraduationStudents = () => {
+    if (!graduationReminderInfo) return;
+    setGraduationSelectedIds((prev) =>
+      prev.length === graduationReminderInfo.students.length
+        ? []
+        : graduationReminderInfo.students.map((s) => s.studentId)
+    );
+  };
+
+  const handleBulkGraduate = async () => {
+    if (!graduationReminderInfo || graduationSelectedIds.length === 0) return;
+    setIsGraduationSaving(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) return;
+      const selected = new Set(graduationSelectedIds);
+      const promotions = graduationReminderInfo.students
+        .filter((s) => selected.has(s.studentId))
+        .map((s) => ({ studentId: s.studentId, action: 'promote', targetClassId: null }));
+      const targetAcademicYear =
+        graduationReminderInfo.targetAcademicYear ||
+        schoolSettings?.academic_year ||
+        new Date().getFullYear().toString();
+
+      const result = await syncFetch('/api/school/promotions/process', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({ targetAcademicYear, promotions }),
+      });
+
+      if (result?.offline) {
+        toast({ title: 'Offline Mode', description: 'Graduation updates queued for sync.' });
+      } else {
+        toast({
+          title: 'Students marked as graduated',
+          description: result?.message || `${promotions.length} students marked as Alumni.`,
+        });
+      }
+      clearReminderTimer();
+      setShowGraduationReminder(false);
+      setGraduationReminderInfo(null);
+      setGraduationSelectedIds([]);
+    } catch (err: any) {
+      toast({
+        title: 'Error',
+        description: err.message || 'Failed to mark students as graduated',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsGraduationSaving(false);
+    }
   };
 
   const handleClaimReward = async () => {
@@ -902,7 +1115,6 @@ export default function SchoolAdminPortal() {
 
       <SubscriptionReminder
         isOpen={showSubscriptionReminder}
-        onClose={handleCloseReminder}
         schoolName={schoolNameForReminder}
         variant={subscriptionVariant}
         hadLicense={hasEverLicensed}
@@ -916,7 +1128,10 @@ export default function SchoolAdminPortal() {
         rewardDays={setupRewardDays}
         rewardClaimed={setupRewardClaimed}
         onClaimReward={handleClaimReward}
-        isMandatory={subscriptionReminderMandatory}
+        isMandatory
+        extensionAvailable={subscriptionExtensionAvailable}
+        extensionNextAvailableAt={subscriptionNextExtendAt}
+        onExtend={handleExtendSubscriptionReminder}
       />
 
       <SetupReminder
@@ -936,11 +1151,98 @@ export default function SchoolAdminPortal() {
         isMandatory={setupReminderMandatory}
       />
 
+      {showGraduationReminder && graduationReminderInfo && !isIctMissing && !isBoardingMissing && !showTutorial && !showSubscriptionReminder && !showSetupReminder && (
+        <Dialog
+          open
+          onOpenChange={(open) => {
+            if (!open) handleSeasonalReminderDismiss();
+          }}
+        >
+          <DialogContent className="sm:max-w-[520px] border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-[0_8px_24px_rgba(0,0,0,0.08)]">
+            <DialogHeader className="space-y-3">
+              <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)]">
+                <GraduationCap className="h-5 w-5 text-[color:var(--sa-text-2)]" strokeWidth={1.5} />
+              </div>
+              <DialogTitle className="text-center text-lg font-medium text-[color:var(--sa-text)]">
+                Mark final-grade students as graduated
+              </DialogTitle>
+              <DialogDescription className="text-center text-sm leading-relaxed text-[color:var(--sa-text-2)]">
+                <span className="font-medium text-[color:var(--sa-text)]">
+                  {graduationReminderInfo.students.length} {graduationReminderInfo.finalGrade}{' '}
+                  {graduationReminderInfo.students.length === 1 ? 'student has' : 'students have'} not been marked as graduated or left
+                </span>
+                {graduationReminderInfo.targetAcademicYear ? ` for ${graduationReminderInfo.targetAcademicYear}` : ''}.
+                Select who to mark as Alumni. Deselect anyone who should stay active.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="overflow-hidden rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)]">
+              <div className="flex items-center justify-between gap-3 border-b border-[color:var(--sa-hairline)] px-3 py-2">
+                <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-[color:var(--sa-text-2)]">
+                  <Checkbox
+                    checked={
+                      graduationReminderInfo.students.length > 0 &&
+                      graduationSelectedIds.length === graduationReminderInfo.students.length
+                    }
+                    onCheckedChange={toggleAllGraduationStudents}
+                    aria-label="Select all final-grade students"
+                  />
+                  Select all
+                </label>
+                <span className="text-xs tabular-nums text-[color:var(--sa-text-3)]">
+                  {graduationSelectedIds.length} of {graduationReminderInfo.students.length} selected
+                </span>
+              </div>
+              <div className="max-h-64 divide-y divide-[color:var(--sa-hairline)] overflow-y-auto">
+                {graduationReminderInfo.students.map((student) => (
+                  <label
+                    key={student.studentId}
+                    className="flex cursor-pointer items-center gap-3 px-3 py-2.5 hover:bg-[color:var(--sa-card)]"
+                  >
+                    <Checkbox
+                      checked={graduationSelectedIds.includes(student.studentId)}
+                      onCheckedChange={() => toggleGraduationStudent(student.studentId)}
+                      aria-label={`Select ${student.fullName}`}
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium text-[color:var(--sa-text)]">{student.fullName}</span>
+                      <span className="block text-xs tabular-nums text-[color:var(--sa-text-3)]">
+                        {student.studentNumber || 'No Student ID'} · {student.className}
+                      </span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </div>
+            <p className="text-xs leading-relaxed text-[color:var(--sa-text-3)]">
+              Marking a student as graduated only changes their status to Alumni. No records, past results or enrollments are deleted.
+            </p>
+            <DialogFooter className="gap-2 sm:justify-between">
+              <Button
+                variant="outline"
+                className="h-9 rounded-lg border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] text-sm font-medium text-[color:var(--sa-text)] shadow-none hover:bg-[color:var(--sa-raised)] sa-ease"
+                onClick={handleSeasonalReminderDismiss}
+                disabled={isGraduationSaving}
+              >
+                {seasonalSnoozeLabel}
+              </Button>
+              <Button
+                className="h-9 rounded-lg bg-[color:var(--sa-accent)] text-sm font-medium text-white shadow-none hover:bg-[color:var(--sa-accent)]/90 sa-ease"
+                onClick={handleBulkGraduate}
+                disabled={isGraduationSaving || graduationSelectedIds.length === 0}
+              >
+                {isGraduationSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" strokeWidth={1.5} />}
+                Graduate {graduationSelectedIds.length} {graduationSelectedIds.length === 1 ? 'student' : 'students'}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
+
       {showPromotionReminder && promotionReminderInfo && !isIctMissing && !isBoardingMissing && !showTutorial && !showSubscriptionReminder && !showSetupReminder && (
         <Dialog
           open
           onOpenChange={(open) => {
-            if (!open) setShowPromotionReminder(false);
+            if (!open) handleSeasonalReminderDismiss();
           }}
         >
           <DialogContent className="sm:max-w-[480px] border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] shadow-[0_8px_24px_rgba(0,0,0,0.08)]">
@@ -980,9 +1282,9 @@ export default function SchoolAdminPortal() {
               <Button
                 variant="outline"
                 className="h-9 rounded-lg border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] text-sm font-medium text-[color:var(--sa-text)] shadow-none hover:bg-[color:var(--sa-raised)] sa-ease"
-                onClick={handleSnoozePromotionReminder}
+                onClick={handleSeasonalReminderDismiss}
               >
-                Remind me after 1 day
+                {seasonalSnoozeLabel}
               </Button>
               <Button
                 className="h-9 rounded-lg bg-[color:var(--sa-accent)] text-sm font-medium text-white shadow-none hover:bg-[color:var(--sa-accent)]/90 sa-ease"

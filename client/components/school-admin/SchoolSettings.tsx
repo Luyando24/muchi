@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { ZAMBIAN_REGIONS } from '@/lib/regions';
 import { standardizeSubjectName } from '@shared/name-standardization';
+import { FINAL_GRADE_OPTIONS, DEFAULT_FINAL_GRADE } from '@shared/final-grade';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -65,6 +66,7 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
     name: '',
     academic_year: '',
     current_term: '',
+    final_grade: DEFAULT_FINAL_GRADE as string,
     exam_types: [] as string[],
     test_types: [] as string[],
     test_types_enabled: true,
@@ -176,6 +178,7 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
         name: data.name || '',
         academic_year: data.academic_year || '',
         current_term: data.current_term || '',
+        final_grade: data.final_grade || DEFAULT_FINAL_GRADE,
         exam_types: data.exam_types || ['Mid Term', 'End of Term'],
         test_types: data.test_types || [],
         test_types_enabled: data.test_types_enabled ?? false,
@@ -708,6 +711,31 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
                           {isMinistryCalendarSynced
                             ? "Active term and academic year are managed automatically by the Ministry of Education school calendar. School administrators cannot modify these values directly."
                             : "Ministry calendar auto-sync is currently disabled by government policy. You can manually set your school's academic year and active term above."}
+                        </p>
+                      </div>
+
+                      <div className="space-y-2 md:col-span-2">
+                        <Label htmlFor="final_grade" className={fieldLabel}>Final grade</Label>
+                        <Select
+                          value={formData.final_grade}
+                          onValueChange={(value) =>
+                            setFormData(prev => ({ ...prev, final_grade: value }))
+                          }
+                        >
+                          <SelectTrigger id="final_grade" className="w-full font-medium md:max-w-xs">
+                            <SelectValue placeholder="Select final grade" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {Array.from(new Set([
+                              ...FINAL_GRADE_OPTIONS,
+                              ...(formData.final_grade ? [formData.final_grade] : []),
+                            ])).map((grade) => (
+                              <SelectItem key={grade} value={grade}>{grade}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <p className={caption}>
+                          Final class level at this school. Students in this grade are prompted for bulk graduation between 1 December and 30 January.
                         </p>
                       </div>
                     </div>

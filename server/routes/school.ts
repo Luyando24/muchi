@@ -10,6 +10,13 @@ import { findBestClassMatch, normalizeClassName } from "../lib/class-matching.js
 import { groupClassSubjectAllocations } from "../lib/class-subject-allocations.js";
 import { standardizeSubjectName, standardizeClassName, standardizeDepartmentName } from "../../shared/name-standardization.js";
 import { isPromotionReminderSeason, getPromotionSeasonTargetYear } from "../../shared/promotion-season.js";
+import { normalizeStudentEnrollmentStatus } from "../../shared/student-status.js";
+import {
+  isClassAtFinalGrade,
+  isGradeLabelAtFinalGrade,
+  normalizeFinalGrade,
+  resolveFinalGrade,
+} from "../../shared/final-grade.js";
 import {
   isG57Class,
   isG14Class,
@@ -1250,7 +1257,7 @@ router.get(
         email: student.email || "", // Email might not be in profile, strictly speaking it's in auth.users, but maybe we copied it?
         grade: student.grade || "Unassigned",
         gender: student.gender || "Not specified",
-        status: student.enrollment_status || "Active",
+        status: normalizeStudentEnrollmentStatus(student.enrollment_status) || "Active",
         fees: noTuitionFeesSet && (!student.fees_status || student.fees_status === "Pending") 
               ? "Paid/Free Education" 
               : (student.fees_status || "Pending"),
@@ -1463,6 +1470,8 @@ router.get(
       const response = {
         profile: {
           ...student,
+          enrollment_status:
+            normalizeStudentEnrollmentStatus(student.enrollment_status) || student.enrollment_status,
           className: enrollment?.classes?.name || student.grade || "Unassigned",
           academicYear:
             enrollment?.academic_year || new Date().getFullYear().toString(),
@@ -2539,7 +2548,7 @@ router.put(
           grade: className,
           gender,
           guardian_name: guardian,
-          enrollment_status: status,
+          enrollment_status: normalizeStudentEnrollmentStatus(status) ?? status,
           fees_status: fees,
           phone_number,
           address,
@@ -3153,7 +3162,9 @@ type PromotionEnrollmentRow = {
 };
 
 const promotionSummaryCache = new Map<string, { data: any; expiresAt: number }>();
+const graduationCandidatesCache = new Map<string, { data: any; expiresAt: number }>();
 const PROMOTION_SUMMARY_TTL_MS = 60_000;
+const MAX_EXISTING_STUDENTS_FOR_BULK_MOVE = 5;
 
 function parseClassLevelNumber(cls: { level?: string | null; name?: string | null }): number | null {
   for (const candidate of [cls?.level, cls?.name]) {
@@ -3268,12 +3279,99 @@ async function loadPromotionContext(schoolId: string) {
 
   return {
     schoolAcademicYear: (settings?.academic_year || new Date().getFullYear().toString()) as string,
+    finalGrade: resolveFinalGrade(settings?.final_grade, classes || []),
     students: activeStudents,
     enrollmentsByStudent,
     classes: classes || [],
     classById,
   };
 }
+
+function getStudentFinalGradeClass(
+  student: PromotionStudentRow,
+  history: PromotionEnrollmentRow[],
+  classById: Map<string, PromotionClassRow>,
+  finalGrade: string
+): PromotionClassRow | null {
+  const latest = [...history].sort(compareEnrollmentYearDesc)[0];
+  if (latest) {
+    const latestClass = classById.get(latest.class_id);
+    if (latestClass) {
+      return isClassAtFinalGrade(latestClass, finalGrade) ? latestClass : null;
+    }
+  }
+  if (student.grade && isGradeLabelAtFinalGrade(student.grade, finalGrade)) {
+    return { id: "", name: student.grade, level: student.grade };
+  }
+  return null;
+}
+
+// GET /api/school/promotions/graduation-candidates
+// Active students currently in the configured final grade who have not yet
+// been marked as Alumni (graduated) or Leaver.
+router.get(
+  "/promotions/graduation-candidates",
+  requireSchoolRole(ADMIN_ROLES),
+  async (req: Request, res: Response) => {
+    const profile = (req as any).profile;
+    const schoolId = profile.school_id;
+
+    try {
+      const cached = graduationCandidatesCache.get(schoolId);
+      if (cached && cached.expiresAt > Date.now()) {
+        return res.json(cached.data);
+      }
+
+      const context = await loadPromotionContext(schoolId);
+      const inSeason = isPromotionReminderSeason();
+      const targetAcademicYear = getPromotionSeasonTargetYear(context.schoolAcademicYear);
+
+      const students: Array<{
+        studentId: string;
+        fullName: string;
+        studentNumber: string | null;
+        className: string;
+      }> = [];
+
+      for (const student of context.students) {
+        const history = context.enrollmentsByStudent.get(student.id) || [];
+        const finalClass = getStudentFinalGradeClass(
+          student,
+          history,
+          context.classById,
+          context.finalGrade
+        );
+        if (!finalClass) continue;
+        students.push({
+          studentId: student.id,
+          fullName: student.full_name || "Unnamed student",
+          studentNumber: student.student_number || null,
+          className: finalClass.name || context.finalGrade,
+        });
+      }
+
+      students.sort((a, b) => a.fullName.localeCompare(b.fullName));
+
+      const payload = {
+        inSeason,
+        finalGrade: context.finalGrade,
+        targetAcademicYear,
+        count: students.length,
+        students,
+      };
+
+      graduationCandidatesCache.set(schoolId, {
+        data: payload,
+        expiresAt: Date.now() + PROMOTION_SUMMARY_TTL_MS,
+      });
+
+      res.json(payload);
+    } catch (error: any) {
+      console.error("Graduation Candidates Error:", error);
+      res.status(500).json({ message: error.message });
+    }
+  }
+);
 
 // GET /api/school/promotions/unmoved-summary
 // Counts active students without an enrollment in the target academic year
@@ -3312,6 +3410,10 @@ router.get(
 
           const history = context.enrollmentsByStudent.get(student.id) || [];
           if (history.some((e) => e.academic_year === targetAcademicYear)) continue;
+
+          if (getStudentFinalGradeClass(student, history, context.classById, context.finalGrade)) {
+            continue;
+          }
 
           const latest = [...history].sort(compareEnrollmentYearDesc)[0];
           const latestClassName = latest ? context.classById.get(latest.class_id)?.name : null;
@@ -3416,6 +3518,18 @@ router.get(
 
       students.sort((a, b) => a.fullName.localeCompare(b.fullName));
 
+      const targetEnrollmentCounts: Record<string, number> = {};
+      for (const history of context.enrollmentsByStudent.values()) {
+        for (const enrollment of history) {
+          if (enrollment.academic_year !== targetAcademicYear) continue;
+          targetEnrollmentCounts[enrollment.class_id] =
+            (targetEnrollmentCounts[enrollment.class_id] || 0) + 1;
+        }
+      }
+      const blockedTargetClassIds = Object.entries(targetEnrollmentCounts)
+        .filter(([, count]) => count > MAX_EXISTING_STUDENTS_FOR_BULK_MOVE)
+        .map(([classId]) => classId);
+
       res.json({
         sourceClass: { id: sourceClass.id, name: sourceClass.name, level: sourceClass.level },
         targetAcademicYear,
@@ -3426,6 +3540,9 @@ router.get(
         eligibleCount: students.length,
         alreadyMovedCount,
         students,
+        targetEnrollmentCounts,
+        blockedTargetClassIds,
+        bulkMoveExistingLimit: MAX_EXISTING_STUDENTS_FOR_BULK_MOVE,
       });
     } catch (error: any) {
       console.error("Upgrade Preview Error:", error);
@@ -3448,12 +3565,11 @@ async function processPromotionsFallback(
     const { studentId, action, targetClassId } = p;
 
     if (action === "promote" && !targetClassId) {
-      // Graduating
+      // Graduating: status-only change, final grade/class is preserved
       const { error: profileError } = await supabaseAdmin
         .from("profiles")
         .update({
-          grade: "Graduated",
-          enrollment_status: "Graduated"
+          enrollment_status: "Alumni"
         })
         .eq("id", studentId)
         .eq("school_id", schoolId);
@@ -3584,6 +3700,64 @@ router.post(
     }
 
     try {
+      // Bulk class movements are blocked when the destination class already has
+      // more than the allowed number of students for the target academic year.
+      const targetClassIds = Array.from(
+        new Set(
+          (promotions as any[])
+            .map((item) => (item?.targetClassId ? String(item.targetClassId) : null))
+            .filter((id): id is string => Boolean(id))
+        )
+      );
+
+      if (targetClassIds.length > 0) {
+        const { data: existingEnrollments, error: existingError } = await supabaseAdmin
+          .from("enrollments")
+          .select("class_id")
+          .eq("school_id", schoolId)
+          .eq("academic_year", String(targetAcademicYear))
+          .in("class_id", targetClassIds);
+
+        if (existingError) throw existingError;
+
+        const existingCounts = new Map<string, number>();
+        for (const row of existingEnrollments || []) {
+          const classId = (row as any).class_id as string;
+          existingCounts.set(classId, (existingCounts.get(classId) || 0) + 1);
+        }
+
+        const blockedClassIds = targetClassIds.filter(
+          (classId) => (existingCounts.get(classId) || 0) > MAX_EXISTING_STUDENTS_FOR_BULK_MOVE
+        );
+
+        if (blockedClassIds.length > 0) {
+          const { data: blockedClassesData } = await supabaseAdmin
+            .from("classes")
+            .select("id, name")
+            .eq("school_id", schoolId)
+            .in("id", blockedClassIds);
+          const nameById = new Map<string, string>();
+          for (const row of blockedClassesData || []) {
+            nameById.set((row as any).id, (row as any).name);
+          }
+
+          const blockedClasses = blockedClassIds.map((classId) => ({
+            classId,
+            className: nameById.get(classId) || "Target class",
+            existingCount: existingCounts.get(classId) || 0,
+            limit: MAX_EXISTING_STUDENTS_FOR_BULK_MOVE,
+          }));
+
+          return res.status(409).json({
+            message: `Bulk movement blocked: ${blockedClasses
+              .map((b) => `${b.className} already has ${b.existingCount} students for ${targetAcademicYear} (limit ${b.limit})`)
+              .join("; ")}.`,
+            code: "BULK_MOVE_CLASS_LIMIT_EXCEEDED",
+            blockedClasses,
+          });
+        }
+      }
+
       let processedCount = 0;
       let graduatedCount = 0;
 
@@ -3620,6 +3794,7 @@ router.post(
       }
 
       promotionSummaryCache.delete(schoolId);
+      graduationCandidatesCache.delete(schoolId);
 
       res.json({
         message: `Successfully processed promotions: ${processedCount} students enrolled, ${graduatedCount} students graduated.`,
@@ -10178,6 +10353,7 @@ router.put(
       name,
       academic_year,
       current_term,
+      final_grade,
       exam_types,
       test_types,
       test_types_enabled,
@@ -10259,6 +10435,8 @@ router.put(
 
       const updatePayload: any = {
         name,
+        final_grade:
+          final_grade === undefined ? undefined : normalizeFinalGrade(final_grade),
         exam_types: ["Mid Term", "End of Term"],
         test_types,
         test_types_enabled,
@@ -10318,6 +10496,9 @@ router.put(
         .single();
 
       if (error) throw error;
+
+      promotionSummaryCache.delete(schoolId);
+      graduationCandidatesCache.delete(schoolId);
       
       // Feature request: apply coat of arms to all schools globally if it was updated
       if (coat_of_arms_url !== undefined) {

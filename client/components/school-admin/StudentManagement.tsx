@@ -837,7 +837,10 @@ export default function StudentManagement({ initialViewId, onClearViewId }: { in
                         <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[color:var(--sa-text-2)]">
                           <span className={cn(
                             "h-1.5 w-1.5 rounded-full",
-                            student.status === 'Active' ? 'bg-[color:var(--sa-positive)]' : 'bg-[color:var(--sa-negative)]'
+                            student.status === 'Active' ? 'bg-[color:var(--sa-positive)]' :
+                            student.status === 'Suspended' ? 'bg-amber-500' :
+                            student.status === 'Alumni' ? 'bg-[color:var(--sa-accent)]' :
+                            'bg-[color:var(--sa-text-3)]'
                           )} />
                           {student.status}
                         </span>
@@ -948,6 +951,8 @@ export default function StudentManagement({ initialViewId, onClearViewId }: { in
                     <SelectItem value="Active">Active</SelectItem>
                     <SelectItem value="Suspended">Suspended</SelectItem>
                     <SelectItem value="Inactive">Inactive</SelectItem>
+                    <SelectItem value="Leaver">Leaver</SelectItem>
+                    <SelectItem value="Alumni">Alumni</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

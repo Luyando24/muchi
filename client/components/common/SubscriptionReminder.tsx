@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { MessageCircle, Phone, Loader2, CheckCircle2 } from 'lucide-react';
+import { MessageCircle, Phone, Loader2, CheckCircle2, Clock } from 'lucide-react';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { formatExtensionAvailableDate } from '@/lib/subscriptionReminder';
 
 interface SubscriptionReminderProps {
   isOpen: boolean;
-  onClose: () => void;
+  onClose?: () => void;
   schoolName: string;
   variant?: 'renew' | 'onboarding';
   hadLicense?: boolean;
@@ -14,6 +15,9 @@ interface SubscriptionReminderProps {
   rewardClaimed?: boolean;
   onClaimReward?: () => Promise<void>;
   isMandatory?: boolean;
+  extensionAvailable?: boolean;
+  extensionNextAvailableAt?: number | null;
+  onExtend?: () => void;
 }
 
 export default function SubscriptionReminder({ 
@@ -26,7 +30,10 @@ export default function SubscriptionReminder({
   rewardDays = 30,
   rewardClaimed = false,
   onClaimReward,
-  isMandatory = false
+  isMandatory = false,
+  extensionAvailable = false,
+  extensionNextAvailableAt = null,
+  onExtend
 }: SubscriptionReminderProps) {
   const [whatsappNumber, setWhatsappNumber] = useState("260570260374");
   const [loading, setLoading] = useState(false);
@@ -67,8 +74,8 @@ export default function SubscriptionReminder({
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => { if (!open && !isMandatory) onClose(); }}>
-      <DialogContent className="sm:max-w-[550px] p-0 overflow-hidden bg-white border-slate-200 text-slate-900 rounded-2xl shadow-2xl">
+    <Dialog open={isOpen} onOpenChange={(open) => { if (!open && !isMandatory) onClose?.(); }}>
+      <DialogContent hideClose={isMandatory} className="sm:max-w-[550px] p-0 overflow-hidden bg-white border-slate-200 text-slate-900 rounded-2xl shadow-2xl">
         <div className="p-6 sm:p-8 space-y-6">
           <div>
             <span className="text-xs font-bold uppercase tracking-widest text-indigo-600">
@@ -236,6 +243,26 @@ export default function SubscriptionReminder({
               </a>
             </Button>
           </div>
+
+          {onExtend && (
+            <div className="space-y-2 border-t border-slate-100 pt-4">
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full border-slate-200 text-slate-700 hover:bg-slate-50 font-medium py-5 text-sm rounded-xl flex items-center justify-center gap-2"
+                onClick={onExtend}
+                disabled={loading || !extensionAvailable}
+              >
+                <Clock className="h-4 w-4" />
+                Extend for 30 minutes
+              </Button>
+              <p className="text-xs text-slate-500 text-center">
+                {extensionAvailable
+                  ? 'Dismisses this reminder for 30 minutes. Can be used once every 30 days.'
+                  : `Extension already used. Available again on ${formatExtensionAvailableDate(extensionNextAvailableAt)}.`}
+              </p>
+            </div>
+          )}
         </div>
       </DialogContent>
     </Dialog>

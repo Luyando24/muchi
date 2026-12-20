@@ -58,6 +58,7 @@ export interface School {
   // Settings
   academic_year?: string;
   current_term?: string;
+  final_grade?: string;
   exam_types?: string[];
   test_types?: string[];
   test_types_enabled?: boolean;

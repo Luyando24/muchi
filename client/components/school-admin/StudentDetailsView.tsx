@@ -496,10 +496,11 @@ export default function StudentDetailsView({ studentId, onBack, userRole = 'scho
                   className={cn(
                     "h-1.5 w-1.5 rounded-full",
                     profile.enrollment_status === 'Active' ? "bg-[color:var(--sa-positive)]" :
-                    profile.enrollment_status === 'Graduated' ? "bg-[color:var(--sa-accent)]" : "bg-[color:var(--sa-text-3)]"
+                    profile.enrollment_status === 'Suspended' ? "bg-amber-500" :
+                    profile.enrollment_status === 'Alumni' || profile.enrollment_status === 'Graduated' ? "bg-[color:var(--sa-accent)]" : "bg-[color:var(--sa-text-3)]"
                   )}
                 />
-                {profile.enrollment_status || 'Unknown'}
+                {profile.enrollment_status === 'Graduated' ? 'Alumni' : (profile.enrollment_status || 'Unknown')}
               </span>
             </div>
           </div>
@@ -943,6 +944,22 @@ export default function StudentDetailsView({ studentId, onBack, userRole = 'scho
               <div className="space-y-2">
                 <Label className={fieldLabel}>Guardian contact</Label>
                 <Input value={profileForm.guardian_contact || ''} onChange={e => setProfileForm({...profileForm, guardian_contact: e.target.value})} />
+              </div>
+              <div className="space-y-2">
+                <Label className={fieldLabel}>Status</Label>
+                <Select value={profileForm.status || 'Active'} onValueChange={v => setProfileForm({...profileForm, status: v})}>
+                  <SelectTrigger><SelectValue placeholder="Select status" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Active">Active</SelectItem>
+                    <SelectItem value="Suspended">Suspended</SelectItem>
+                    <SelectItem value="Inactive">Inactive</SelectItem>
+                    <SelectItem value="Leaver">Leaver</SelectItem>
+                    <SelectItem value="Alumni">Alumni</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2 self-end">
+                <p className={caption}>Leaver marks a student who left before finishing. Alumni marks a graduate.</p>
               </div>
             </div>
             <DialogFooter className="gap-2">

@@ -403,6 +403,16 @@ export default function AcademicManagement() {
     return allClasses.find((c: any) => c.id === bulkUpgradeTargetClassId)?.name || '';
   }, [bulkUpgradePreview, bulkUpgradeTargetClassId]);
 
+  const bulkUpgradeExistingLimit: number = bulkUpgradePreview?.bulkMoveExistingLimit ?? 5;
+  const bulkUpgradeBlockedTargetClassIds: string[] = useMemo(
+    () => bulkUpgradePreview?.blockedTargetClassIds || [],
+    [bulkUpgradePreview]
+  );
+  const bulkUpgradeTargetExistingCount: number =
+    bulkUpgradePreview?.targetEnrollmentCounts?.[bulkUpgradeTargetClassId] ?? 0;
+  const isBulkUpgradeTargetBlocked =
+    !!bulkUpgradeTargetClassId && bulkUpgradeBlockedTargetClassIds.includes(bulkUpgradeTargetClassId);
+
   const allBulkUpgradeSelected =
     bulkUpgradeStudents.length > 0 &&
     selectedBulkUpgradeStudents.length === bulkUpgradeStudents.length;
@@ -424,8 +434,14 @@ export default function AcademicManagement() {
     });
     if (response) {
       setBulkUpgradePreview(response);
+      const blocked = new Set<string>(response.blockedTargetClassIds || []);
+      const suggested = response.suggestedTargetClassId || '';
+      const firstOpenNextLevel = (response.nextLevelClasses || []).find(
+        (c: any) => !blocked.has(c.id)
+      )?.id;
       setBulkUpgradeTargetClassId(
-        preferredTargetClassId || response.suggestedTargetClassId || ''
+        preferredTargetClassId ||
+          (suggested && !blocked.has(suggested) ? suggested : firstOpenNextLevel || suggested || '')
       );
       setBulkUpgradeSelectedIds((response.students || []).map((s: any) => s.studentId));
     }
@@ -477,7 +493,12 @@ export default function AcademicManagement() {
   };
 
   const handleBulkUpgradeConfirm = async () => {
-    if (!bulkUpgradePreview || !bulkUpgradeTargetClassId || selectedBulkUpgradeStudents.length === 0) return;
+    if (
+      !bulkUpgradePreview ||
+      !bulkUpgradeTargetClassId ||
+      selectedBulkUpgradeStudents.length === 0 ||
+      isBulkUpgradeTargetBlocked
+    ) return;
     setIsBulkUpgradeSaving(true);
     try {
       const { data: { session } } = await supabase.auth.getSession();
@@ -3083,9 +3104,15 @@ export default function AcademicManagement() {
                               <SelectValue placeholder="Select target class" />
                             </SelectTrigger>
                             <SelectContent>
-                              {(bulkUpgradePreview.allClasses || []).map((c: any) => (
-                                <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
-                              ))}
+                              {(bulkUpgradePreview.allClasses || []).map((c: any) => {
+                                const existingCount = bulkUpgradePreview.targetEnrollmentCounts?.[c.id] ?? 0;
+                                const blocked = bulkUpgradeBlockedTargetClassIds.includes(c.id);
+                                return (
+                                  <SelectItem key={c.id} value={c.id} disabled={blocked}>
+                                    {c.name}{existingCount > 0 ? ` · ${existingCount} already` : ''}{blocked ? ' (blocked)' : ''}
+                                  </SelectItem>
+                                );
+                              })}
                             </SelectContent>
                           </Select>
                         </div>
@@ -3099,6 +3126,15 @@ export default function AcademicManagement() {
                           </p>
                         </div>
                       </div>
+
+                      {isBulkUpgradeTargetBlocked && (
+                        <div className="flex items-start gap-2 rounded-lg border border-[color:var(--sa-hairline)] bg-[color:var(--sa-raised)] px-3 py-2.5 text-sm text-[color:var(--sa-text-2)]">
+                          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" strokeWidth={1.5} />
+                          <p>
+                            {bulkUpgradeTargetClassName || 'The target class'} already has {bulkUpgradeTargetExistingCount} students for {bulkUpgradePreview.targetAcademicYear} (limit {bulkUpgradeExistingLimit}). Bulk movement into this class is blocked. Choose another target class.
+                          </p>
+                        </div>
+                      )}
 
                       <div className="max-h-80 overflow-y-auto rounded-xl border border-[color:var(--sa-hairline)]">
                         <Table>
@@ -3156,7 +3192,7 @@ export default function AcademicManagement() {
                         </p>
                         <Button
                           onClick={() => setIsBulkUpgradeConfirmOpen(true)}
-                          disabled={selectedBulkUpgradeStudents.length === 0 || !bulkUpgradeTargetClassId}
+                          disabled={selectedBulkUpgradeStudents.length === 0 || !bulkUpgradeTargetClassId || isBulkUpgradeTargetBlocked}
                           className={primaryButtonClass}
                         >
                           Move {selectedBulkUpgradeStudents.length} to {bulkUpgradeTargetClassName || 'target class'}
@@ -3270,9 +3306,9 @@ export default function AcademicManagement() {
                               </TableCell>
                               <TableCell className="py-2.5">
                                 {isGraduating ? (
-                                  <span className={cn(chipClass, "text-[color:var(--sa-positive)]")}>
-                                    <span className="h-1.5 w-1.5 rounded-full bg-[color:var(--sa-positive)]" />
-                                    Graduated
+                                  <span className={cn(chipClass, "text-[color:var(--sa-accent-text)]")}>
+                                    <span className="h-1.5 w-1.5 rounded-full bg-[color:var(--sa-accent)]" />
+                                    Alumni
                                   </span>
                                 ) : (
                                   <Select 

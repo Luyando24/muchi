@@ -1,5 +1,6 @@
 import "./global.css";
 import "./styles/card-animations.css";
+import "./styles/new-year-celebration.css";
 
 import { Toaster } from "@/components/ui/toaster";
 import { createRoot } from "react-dom/client";
@@ -9,6 +10,7 @@ import { ThemeProvider as NextThemeProvider } from "next-themes";
 const ThemeProvider = NextThemeProvider as any;
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import ProtectedRoute from "./components/ProtectedRoute";
+import NewYearCelebration from "./components/common/NewYearCelebration";
 import Index from "./pages/Index";
 import Login from "./pages/Login";
 import TeacherRegister from "./pages/TeacherRegister";
@@ -44,6 +46,7 @@ const Providers = ({ children }: { children: React.ReactNode }) => (
     <Sonner />
     <ThemeProvider attribute="class" defaultTheme="light">
       <BrowserRouter>
+        <NewYearCelebration />
         {children}
       </BrowserRouter>
     </ThemeProvider>

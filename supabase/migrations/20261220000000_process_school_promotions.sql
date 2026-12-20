@@ -41,10 +41,9 @@ BEGIN
     END IF;
 
     IF v_action = 'promote' AND v_target_class_id IS NULL THEN
-      -- Graduating: profile-only change
+      -- Graduating: status-only change, final grade/class is preserved
       UPDATE public.profiles
-         SET grade = 'Graduated',
-             enrollment_status = 'Graduated'
+         SET enrollment_status = 'Alumni'
        WHERE id = v_student_id
          AND school_id = p_school_id;
 

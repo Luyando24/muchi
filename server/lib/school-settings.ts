@@ -1,5 +1,6 @@
 
 import { supabaseAdmin } from './supabase.js';
+import { inferDefaultFinalGrade } from '../../shared/final-grade.js';
 
 // Helper to ensure settings exist (auto-set logic)
 export async function ensureSchoolSettings(schoolId: string) {
@@ -125,6 +126,19 @@ export async function ensureSchoolSettings(schoolId: string) {
   if (school.simplified_assessment_mode === undefined || school.simplified_assessment_mode === null) {
     updates.simplified_assessment_mode = true;
     updated = true;
+  }
+
+  if (!school.final_grade) {
+    try {
+      const { data: classRows } = await supabaseAdmin
+        .from('classes')
+        .select('name, level')
+        .eq('school_id', schoolId);
+      updates.final_grade = inferDefaultFinalGrade(classRows || []);
+      updated = true;
+    } catch (err) {
+      console.error('Failed to infer default final grade:', err);
+    }
   }
 
   if (school.school_type == null) {
