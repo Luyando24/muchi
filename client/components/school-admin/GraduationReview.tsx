@@ -280,7 +280,7 @@ export default function GraduationReview() {
             )}
           </div>
 
-          <div className="rounded-xl border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] px-4 py-3">
+          <div className="sticky bottom-4 z-10 rounded-xl border border-[color:var(--sa-hairline)] bg-[color:var(--sa-card)] px-4 py-3 shadow-[0_8px_24px_rgba(0,0,0,0.08)]">
             <p className="text-xs leading-relaxed text-[color:var(--sa-text-3)]">
               Marking a student as graduated only changes their status to Alumni. No records, past results or enrollments are deleted.
             </p>

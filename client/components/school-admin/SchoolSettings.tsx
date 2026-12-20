@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { ZAMBIAN_REGIONS } from '@/lib/regions';
 import { standardizeSubjectName } from '@shared/name-standardization';
-import { FINAL_GRADE_OPTIONS, DEFAULT_FINAL_GRADE } from '@shared/final-grade';
+import { FINAL_GRADE_OPTIONS, DEFAULT_FINAL_GRADE, resolveFinalGrade } from '@shared/final-grade';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -178,7 +178,7 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
         name: data.name || '',
         academic_year: data.academic_year || '',
         current_term: data.current_term || '',
-        final_grade: data.final_grade || DEFAULT_FINAL_GRADE,
+        final_grade: resolveFinalGrade(data.final_grade),
         exam_types: data.exam_types || ['Mid Term', 'End of Term'],
         test_types: data.test_types || [],
         test_types_enabled: data.test_types_enabled ?? false,
@@ -726,10 +726,7 @@ export default function SchoolSettings({ onSettingsSaved }: SchoolSettingsProps 
                             <SelectValue placeholder="Select final grade" />
                           </SelectTrigger>
                           <SelectContent>
-                            {Array.from(new Set([
-                              ...FINAL_GRADE_OPTIONS,
-                              ...(formData.final_grade ? [formData.final_grade] : []),
-                            ])).map((grade) => (
+                            {FINAL_GRADE_OPTIONS.map((grade) => (
                               <SelectItem key={grade} value={grade}>{grade}</SelectItem>
                             ))}
                           </SelectContent>

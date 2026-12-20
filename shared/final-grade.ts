@@ -1,11 +1,12 @@
-export const FINAL_GRADE_OPTIONS = ["Grade 12", "Form 5"] as const;
+export const FINAL_GRADE_OPTIONS = ["Grade 12"] as const;
 export const DEFAULT_FINAL_GRADE = "Grade 12";
-export const FORM_FINAL_GRADE = "Form 5";
 
 export function normalizeFinalGrade(value?: string | null): string | null {
   if (value === null || value === undefined) return null;
   const trimmed = String(value).trim();
-  return trimmed === "" ? null : trimmed;
+  if (trimmed === "") return null;
+  if (trimmed.toLowerCase() === "form 5") return DEFAULT_FINAL_GRADE;
+  return trimmed;
 }
 
 export function extractGradeLevelNumber(value?: string | null): number | null {
@@ -17,19 +18,16 @@ export function extractGradeLevelNumber(value?: string | null): number | null {
 }
 
 export function inferDefaultFinalGrade(
-  classes: Array<{ name?: string | null; level?: string | null }> = []
+  _classes: Array<{ name?: string | null; level?: string | null }> = []
 ): string {
-  const usesFormNaming = classes.some((cls) =>
-    /\bform\b/i.test(`${cls?.level || ""} ${cls?.name || ""}`)
-  );
-  return usesFormNaming ? FORM_FINAL_GRADE : DEFAULT_FINAL_GRADE;
+  return DEFAULT_FINAL_GRADE;
 }
 
 export function resolveFinalGrade(
   configured: string | null | undefined,
-  classes: Array<{ name?: string | null; level?: string | null }> = []
+  _classes: Array<{ name?: string | null; level?: string | null }> = []
 ): string {
-  return normalizeFinalGrade(configured) || inferDefaultFinalGrade(classes);
+  return normalizeFinalGrade(configured) || DEFAULT_FINAL_GRADE;
 }
 
 export function isClassAtFinalGrade(
