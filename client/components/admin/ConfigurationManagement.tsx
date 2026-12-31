@@ -16,7 +16,6 @@ import {
   Package,
   Pencil,
   Ticket,
-  Check,
   ClipboardCopy
 } from 'lucide-react';
 import { 
@@ -388,7 +387,7 @@ export default function ConfigurationManagement() {
 
   const handleGenerateCode = async () => {
     if (!newCodePlan) {
-      toast({ variant: "destructive", title: "Wait", description: "Please select a plan for this code" });
+      toast({ variant: "destructive", title: "Please wait", description: "Please select a plan for this code" });
       return;
     }
     setIsAdding(true);
@@ -415,7 +414,7 @@ export default function ConfigurationManagement() {
       const newCodeData = await res.json();
       setLicenseCodes(prev => [newCodeData, ...prev]);
       setNewDescription('');
-      toast({ title: "Code Generated", description: "The new license code is ready to use." });
+      toast({ title: "Code generated", description: "The new license code is ready to use" });
     } catch (error: any) {
       toast({ variant: "destructive", title: "Error", description: error.message });
     } finally {
@@ -445,36 +444,36 @@ export default function ConfigurationManagement() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-semibold text-slate-900 dark:text-white">Metadata Configuration</h2>
-          <p className="text-slate-600 dark:text-slate-400">Manage global lists for categories and countries used across the system.</p>
+          <h2 className="text-2xl font-medium text-foreground">Metadata configuration</h2>
+          <p className="text-[13px] text-muted-foreground">Manage global lists for categories and countries used across the system.</p>
         </div>
         <Button variant="outline" onClick={fetchData} disabled={isLoading} className="self-start sm:self-auto">
-          <RefreshCw className={cn("h-4 w-4 mr-2", isLoading && "animate-spin")} />
+          <RefreshCw className={cn("mr-2 h-4 w-4", isLoading && "animate-spin")} />
           Reload
         </Button>
       </div>
 
       <Tabs defaultValue="categories" className="w-full">
-        <TabsList className="flex overflow-x-auto w-full max-w-full h-auto gap-1 bg-slate-100 p-1 dark:bg-slate-800 rounded-lg border scrollbar-none">
-          <TabsTrigger value="categories" className="font-semibold text-sm py-2.5 px-4 shrink-0 flex items-center gap-2">
+        <TabsList className="flex w-full max-w-full h-auto justify-start gap-1 overflow-x-auto bg-muted/50 p-1 rounded-lg border border-border scrollbar-none">
+          <TabsTrigger value="categories" className="font-medium text-sm py-2.5 px-4 shrink-0 flex items-center gap-2">
             <Building className="h-4 w-4" />
             Categories
           </TabsTrigger>
-          <TabsTrigger value="types" className="font-semibold text-sm py-2.5 px-4 shrink-0 flex items-center gap-2">
+          <TabsTrigger value="types" className="font-medium text-sm py-2.5 px-4 shrink-0 flex items-center gap-2">
             <Package className="h-4 w-4" />
             Types
           </TabsTrigger>
-          <TabsTrigger value="countries" className="font-semibold text-sm py-2.5 px-4 shrink-0 flex items-center gap-2">
+          <TabsTrigger value="countries" className="font-medium text-sm py-2.5 px-4 shrink-0 flex items-center gap-2">
             <Globe className="h-4 w-4" />
             Countries
           </TabsTrigger>
-          <TabsTrigger value="plans" className="font-semibold text-sm py-2.5 px-4 shrink-0 flex items-center gap-2">
+          <TabsTrigger value="plans" className="font-medium text-sm py-2.5 px-4 shrink-0 flex items-center gap-2">
             <CreditCard className="h-4 w-4" />
             Plans
           </TabsTrigger>
-          <TabsTrigger value="codes" className="font-semibold text-sm py-2.5 px-4 shrink-0 flex items-center gap-2">
+          <TabsTrigger value="codes" className="font-medium text-sm py-2.5 px-4 shrink-0 flex items-center gap-2">
             <Ticket className="h-4 w-4" />
-            License Codes
+            License codes
           </TabsTrigger>
         </TabsList>
 
@@ -482,58 +481,59 @@ export default function ConfigurationManagement() {
         <TabsContent value="categories" className="mt-6">
           <Card>
             <CardHeader>
-              <CardTitle>Manage Categories</CardTitle>
-              <CardDescription>These options will appear during school registration and in settings.</CardDescription>
+              <CardTitle className="text-base font-medium">Manage categories</CardTitle>
+              <CardDescription>These options appear during school registration and in settings.</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="flex flex-col sm:flex-row gap-4 mb-6">
                 <div className="flex-1 space-y-2">
                   <Input 
-                    placeholder="New category name (e.g. Technical School)" 
+                    placeholder="New category name (e.g. Technical school)" 
                     value={newName} 
                     onChange={(e) => setNewName(e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && handleAddCategory()}
                   />
                 </div>
                 <Button onClick={handleAddCategory} disabled={isAdding || !newName.trim()} className="w-full sm:w-auto">
-                  {isAdding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4 mr-2" />}
-                  Add Category
+                  {isAdding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="mr-2 h-4 w-4" />}
+                  Add category
                 </Button>
               </div>
 
-              <div className="border rounded-md overflow-x-auto w-full">
+              <div className="rounded-lg border border-border overflow-x-auto w-full">
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Category Name</TableHead>
-                      <TableHead>Created At</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
+                      <TableHead className="text-xs">Category</TableHead>
+                      <TableHead className="text-xs">Created</TableHead>
+                      <TableHead className="text-xs text-right">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {isLoading ? (
                       <TableRow>
                         <TableCell colSpan={3} className="text-center py-8">
-                          <Loader2 className="h-6 w-6 animate-spin mx-auto text-slate-400" />
+                          <Loader2 className="h-4 w-4 animate-spin mx-auto text-muted-foreground" />
                         </TableCell>
                       </TableRow>
                     ) : categories.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={3} className="text-center py-8 text-slate-500">
-                          No categories found. Add one above.
+                        <TableCell colSpan={3} className="text-center py-8 text-[13px] text-muted-foreground">
+                          No categories yet. Add one above.
                         </TableCell>
                       </TableRow>
                     ) : (
                       categories.map((cat) => (
                         <TableRow key={cat.id}>
-                          <TableCell className="font-medium">{cat.name}</TableCell>
-                          <TableCell className="text-slate-500 text-sm">{new Date(cat.created_at).toLocaleDateString()}</TableCell>
-                          <TableCell className="text-right">
+                          <TableCell className="py-3 font-medium text-foreground">{cat.name}</TableCell>
+                          <TableCell className="py-3 text-[13px] tabular-nums text-muted-foreground">{new Date(cat.created_at).toLocaleDateString()}</TableCell>
+                          <TableCell className="py-3 text-right">
                             <Button 
                               variant="ghost" 
                               size="sm" 
+                              title="Delete category"
                               onClick={() => handleDeleteCategory(cat.id)}
-                              className="text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"
+                              className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive"
                             >
                               <Trash2 className="h-4 w-4" />
                             </Button>
@@ -551,21 +551,21 @@ export default function ConfigurationManagement() {
         <TabsContent value="types" className="mt-6">
           <Card>
             <CardHeader>
-              <CardTitle>Manage Institution Types</CardTitle>
-              <CardDescription>Configure primary, secondary, and other school types.</CardDescription>
+              <CardTitle className="text-base font-medium">Manage types</CardTitle>
+              <CardDescription>Configure primary, secondary and other school types.</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6 items-end">
                 <div className="space-y-2">
-                  <Label>Type Name</Label>
+                  <Label>Type name</Label>
                   <Input 
-                    placeholder="e.g. Technical College" 
+                    placeholder="e.g. Technical college" 
                     value={newName} 
                     onChange={(e) => setNewName(e.target.value)}
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>Grade Range / Description</Label>
+                  <Label>Grade range / description</Label>
                   <Input 
                     placeholder="e.g. (Grades 1-12)" 
                     value={newDescription} 
@@ -573,46 +573,47 @@ export default function ConfigurationManagement() {
                   />
                 </div>
                 <Button onClick={handleAddType} disabled={isAdding || !newName.trim()}>
-                  {isAdding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4 mr-2" />}
-                  Add Type
+                  {isAdding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="mr-2 h-4 w-4" />}
+                  Add type
                 </Button>
               </div>
 
-              <div className="border rounded-md overflow-x-auto w-full">
+              <div className="rounded-lg border border-border overflow-x-auto w-full">
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Type Name</TableHead>
-                      <TableHead>Description</TableHead>
-                      <TableHead>Created At</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
+                      <TableHead className="text-xs">Type</TableHead>
+                      <TableHead className="text-xs">Description</TableHead>
+                      <TableHead className="text-xs">Created</TableHead>
+                      <TableHead className="text-xs text-right">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {isLoading ? (
                       <TableRow>
                         <TableCell colSpan={4} className="text-center py-8">
-                          <Loader2 className="h-6 w-6 animate-spin mx-auto text-slate-400" />
+                          <Loader2 className="h-4 w-4 animate-spin mx-auto text-muted-foreground" />
                         </TableCell>
                       </TableRow>
                     ) : schoolTypes.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={4} className="text-center py-8 text-slate-500">
-                          No school types found. Add one above.
+                        <TableCell colSpan={4} className="text-center py-8 text-[13px] text-muted-foreground">
+                          No school types yet. Add one above.
                         </TableCell>
                       </TableRow>
                     ) : (
                       schoolTypes.map((type) => (
                         <TableRow key={type.id}>
-                          <TableCell className="font-medium">{type.name}</TableCell>
-                          <TableCell className="text-slate-600 dark:text-slate-400">{type.description || '-'}</TableCell>
-                          <TableCell className="text-slate-500 text-sm">{new Date(type.created_at).toLocaleDateString()}</TableCell>
-                          <TableCell className="text-right">
+                          <TableCell className="py-3 font-medium text-foreground">{type.name}</TableCell>
+                          <TableCell className="py-3 text-[13px] text-muted-foreground">{type.description || '-'}</TableCell>
+                          <TableCell className="py-3 text-[13px] tabular-nums text-muted-foreground">{new Date(type.created_at).toLocaleDateString()}</TableCell>
+                          <TableCell className="py-3 text-right">
                             <Button 
                               variant="ghost" 
                               size="sm" 
+                              title="Delete type"
                               onClick={() => handleDeleteType(type.id)}
-                              className="text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"
+                              className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive"
                             >
                               <Trash2 className="h-4 w-4" />
                             </Button>
@@ -631,13 +632,13 @@ export default function ConfigurationManagement() {
         <TabsContent value="countries" className="mt-6">
           <Card>
             <CardHeader>
-              <CardTitle>Manage Countries</CardTitle>
+              <CardTitle className="text-base font-medium">Manage countries</CardTitle>
               <CardDescription>Supported countries for system multi-tenancy.</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="flex flex-col sm:flex-row gap-4 mb-6 sm:items-end">
                 <div className="flex-1 space-y-2">
-                  <Label>Country Name</Label>
+                  <Label>Country name</Label>
                   <Input 
                     placeholder="e.g. Kenya" 
                     value={newName} 
@@ -654,50 +655,51 @@ export default function ConfigurationManagement() {
                   />
                 </div>
                 <Button onClick={handleAddCountry} disabled={isAdding || !newName.trim()} className="w-full sm:w-auto">
-                  {isAdding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4 mr-2" />}
-                  Add Country
+                  {isAdding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="mr-2 h-4 w-4" />}
+                  Add country
                 </Button>
               </div>
 
-              <div className="border rounded-md overflow-x-auto w-full">
+              <div className="rounded-lg border border-border overflow-x-auto w-full">
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Country Name</TableHead>
-                      <TableHead>Code</TableHead>
-                      <TableHead>Created At</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
+                      <TableHead className="text-xs">Country</TableHead>
+                      <TableHead className="text-xs">Code</TableHead>
+                      <TableHead className="text-xs">Created</TableHead>
+                      <TableHead className="text-xs text-right">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {isLoading ? (
                       <TableRow>
                         <TableCell colSpan={4} className="text-center py-8">
-                          <Loader2 className="h-6 w-6 animate-spin mx-auto text-slate-400" />
+                          <Loader2 className="h-4 w-4 animate-spin mx-auto text-muted-foreground" />
                         </TableCell>
                       </TableRow>
                     ) : countries.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={4} className="text-center py-8 text-slate-500">
-                          No countries found.
+                        <TableCell colSpan={4} className="text-center py-8 text-[13px] text-muted-foreground">
+                          No countries yet.
                         </TableCell>
                       </TableRow>
                     ) : (
                       countries.map((country) => (
                         <TableRow key={country.id}>
-                          <TableCell className="font-medium">{country.name}</TableCell>
-                          <TableCell>
-                            <span className="px-2 py-0.5 bg-slate-100 dark:bg-slate-800 rounded font-mono text-xs">
+                          <TableCell className="py-3 font-medium text-foreground">{country.name}</TableCell>
+                          <TableCell className="py-3">
+                            <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">
                               {country.code || 'N/A'}
                             </span>
                           </TableCell>
-                          <TableCell className="text-slate-500 text-sm">{new Date(country.created_at).toLocaleDateString()}</TableCell>
-                          <TableCell className="text-right">
+                          <TableCell className="py-3 text-[13px] tabular-nums text-muted-foreground">{new Date(country.created_at).toLocaleDateString()}</TableCell>
+                          <TableCell className="py-3 text-right">
                             <Button 
                               variant="ghost" 
                               size="sm" 
+                              title="Delete country"
                               onClick={() => handleDeleteCountry(country.id)}
-                              className="text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"
+                              className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive"
                             >
                               <Trash2 className="h-4 w-4" />
                             </Button>
@@ -715,16 +717,16 @@ export default function ConfigurationManagement() {
         <TabsContent value="plans" className="mt-6">
           <Card>
             <CardHeader>
-              <CardTitle>Manage Subscription Plans</CardTitle>
+              <CardTitle className="text-base font-medium">Manage subscription plans</CardTitle>
               <CardDescription>Available service tiers for institutions during registration.</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4 mb-6 p-4 border rounded-lg bg-slate-50 dark:bg-slate-900/50">
+              <div className="space-y-4 mb-6 p-4 border border-border rounded-lg bg-muted/50">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div className="space-y-2">
-                    <Label>Plan Name</Label>
+                    <Label>Plan name</Label>
                     <Input 
-                      placeholder="e.g. Standard Plan" 
+                      placeholder="e.g. Standard plan" 
                       value={newName} 
                       onChange={(e) => setNewName(e.target.value)}
                     />
@@ -739,7 +741,7 @@ export default function ConfigurationManagement() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label>Billing Cycle / Period</Label>
+                    <Label>Billing cycle / period</Label>
                     <Select 
                       value={newBillingCycle} 
                       onValueChange={(val) => {
@@ -756,19 +758,19 @@ export default function ConfigurationManagement() {
                         }
                       }}
                     >
-                      <SelectTrigger className="w-full bg-white dark:bg-slate-950">
+                      <SelectTrigger className="w-full">
                         <SelectValue placeholder="Select cycle" />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="monthly">Monthly</SelectItem>
-                        <SelectItem value="termly">Termly (per Term)</SelectItem>
-                        <SelectItem value="yearly">Yearly (for 1 Year)</SelectItem>
-                        <SelectItem value="custom">Custom Duration</SelectItem>
+                        <SelectItem value="termly">Termly (per term)</SelectItem>
+                        <SelectItem value="yearly">Yearly (for 1 year)</SelectItem>
+                        <SelectItem value="custom">Custom duration</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
                   <div className="space-y-2">
-                    <Label>Min Students</Label>
+                    <Label>Min students</Label>
                     <Input 
                       type="number"
                       placeholder="0" 
@@ -777,7 +779,7 @@ export default function ConfigurationManagement() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label>Max Students (Empty for Unlimited)</Label>
+                    <Label>Max students (empty for unlimited)</Label>
                     <Input 
                       type="number"
                       placeholder="Unlimited" 
@@ -788,9 +790,9 @@ export default function ConfigurationManagement() {
                 </div>
 
                 {newBillingCycle === 'custom' && (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-3 border rounded-lg bg-muted/50">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-3 border border-border rounded-lg bg-background">
                     <div className="space-y-2">
-                      <Label className="text-blue-700 dark:text-blue-400 font-semibold">Custom Duration Value</Label>
+                      <Label className="text-[13px] text-muted-foreground">Custom duration value</Label>
                       <Input 
                         type="number" 
                         min="1" 
@@ -800,12 +802,12 @@ export default function ConfigurationManagement() {
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label className="text-blue-700 dark:text-blue-400 font-semibold">Duration Unit</Label>
+                      <Label className="text-[13px] text-muted-foreground">Duration unit</Label>
                       <Select 
                         value={newDurationUnit} 
                         onValueChange={(val: any) => setNewDurationUnit(val)}
                       >
-                        <SelectTrigger className="w-full bg-white dark:bg-slate-950">
+                        <SelectTrigger className="w-full">
                           <SelectValue placeholder="Unit" />
                         </SelectTrigger>
                         <SelectContent>
@@ -825,8 +827,8 @@ export default function ConfigurationManagement() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>Assigned Countries (Optional - Leave empty for Global)</Label>
-                  <div className="p-3 border rounded bg-white dark:bg-slate-950">
+                  <Label>Assigned countries (optional, leave empty for global)</Label>
+                  <div className="p-3 border border-border rounded-lg bg-background">
                     <ScrollArea className="h-[120px]">
                       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
                         {countries.map(country => (
@@ -855,68 +857,69 @@ export default function ConfigurationManagement() {
                   </div>
                 </div>
                 <Button onClick={handleAddPlan} disabled={isAdding || !newName.trim()} className="w-full">
-                  {isAdding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4 mr-2" />}
-                  Add Subscription Plan
+                  {isAdding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="mr-2 h-4 w-4" />}
+                  Add subscription plan
                 </Button>
               </div>
 
-              <div className="border rounded-md overflow-x-auto w-full">
+              <div className="rounded-lg border border-border overflow-x-auto w-full">
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Plan</TableHead>
-                      <TableHead>Price</TableHead>
-                      <TableHead>Students</TableHead>
-                      <TableHead>Availability</TableHead>
-                      <TableHead>Description</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
+                      <TableHead className="text-xs">Plan</TableHead>
+                      <TableHead className="text-xs">Price</TableHead>
+                      <TableHead className="text-xs">Students</TableHead>
+                      <TableHead className="text-xs">Availability</TableHead>
+                      <TableHead className="text-xs">Description</TableHead>
+                      <TableHead className="text-xs text-right">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {isLoading ? (
                       <TableRow>
                         <TableCell colSpan={5} className="text-center py-8">
-                          <Loader2 className="h-6 w-6 animate-spin mx-auto text-slate-400" />
+                          <Loader2 className="h-4 w-4 animate-spin mx-auto text-muted-foreground" />
                         </TableCell>
                       </TableRow>
                     ) : plans.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={5} className="text-center py-8 text-slate-500">
-                          No plans found.
+                        <TableCell colSpan={5} className="text-center py-8 text-[13px] text-muted-foreground">
+                          No plans yet.
                         </TableCell>
                       </TableRow>
                     ) : (
                       plans.map((p) => (
                         <TableRow key={p.id}>
-                          <TableCell className="font-semibold">{p.name}</TableCell>
-                          <TableCell>
-                            <span className="text-blue-600 font-medium">{p.currency} {p.price.toLocaleString()}</span>
-                            <span className="text-slate-500 text-xs ml-1">/{p.billing_cycle}</span>
+                          <TableCell className="py-3 font-medium text-foreground">{p.name}</TableCell>
+                          <TableCell className="py-3">
+                            <span className="font-medium tabular-nums text-foreground">{p.currency} {p.price.toLocaleString()}</span>
+                            <span className="ml-1 text-xs text-muted-foreground">/{p.billing_cycle}</span>
                           </TableCell>
-                          <TableCell>
-                            <span className="text-slate-700 text-sm">
-                              {p.min_students || 0} - {p.max_students || '∞'}
+                          <TableCell className="py-3">
+                            <span className="text-[13px] tabular-nums text-muted-foreground">
+                              {p.min_students || 0} – {p.max_students || '∞'}
                             </span>
                           </TableCell>
-                          <TableCell>
+                          <TableCell className="py-3">
                             {p.country_ids && p.country_ids.length > 0 ? (
                               <div className="flex flex-wrap gap-1">
                                 {p.country_ids.map(id => (
-                                  <span key={id} className="px-1.5 py-0.5 bg-blue-100 text-blue-700 text-[10px] rounded">
+                                  <span key={id} className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
                                     {countries.find(c => c.id === id)?.code || '...'}
                                   </span>
                                 ))}
                               </div>
                             ) : (
-                              <span className="text-green-600 text-xs font-medium">Global</span>
+                              <span className="text-[13px] text-muted-foreground">Global</span>
                             )}
                           </TableCell>
-                          <TableCell className="text-slate-600 text-sm max-w-xs truncate">{p.description || '-'}</TableCell>
-                          <TableCell className="text-right">
-                            <div className="flex justify-end gap-2">
+                          <TableCell className="py-3 max-w-xs truncate text-[13px] text-muted-foreground">{p.description || '-'}</TableCell>
+                          <TableCell className="py-3 text-right">
+                            <div className="flex justify-end gap-1">
                               <Button 
                                 variant="ghost" 
                                 size="sm" 
+                                title="Edit plan"
                                 onClick={() => {
                                   setEditingPlan(p);
                                   setNewName(p.name);
@@ -930,15 +933,16 @@ export default function ConfigurationManagement() {
                                   setNewMaxStudents(p.max_students ? String(p.max_students) : '');
                                   setIsEditDialogOpen(true);
                                 }}
-                                className="text-slate-500 hover:text-blue-600"
+                                className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground"
                               >
                                 <Pencil className="h-4 w-4" />
                               </Button>
                               <Button 
                                 variant="ghost" 
                                 size="sm" 
+                                title="Delete plan"
                                 onClick={() => handleDeletePlan(p.id)}
-                                className="text-red-500 hover:text-red-600"
+                                className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive"
                               >
                                 <Trash2 className="h-4 w-4" />
                               </Button>
@@ -956,26 +960,26 @@ export default function ConfigurationManagement() {
         <TabsContent value="codes" className="mt-6">
           <Card>
             <CardHeader>
-              <CardTitle>License Codes</CardTitle>
+              <CardTitle className="text-base font-medium">License codes</CardTitle>
               <CardDescription>Generate pre-paid codes for school subscription activation.</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 mb-6 p-4 border rounded-lg bg-slate-50 items-end">
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 mb-6 p-4 border border-border rounded-lg bg-muted/50 items-end">
                 <div className="space-y-2">
-                  <Label>Target Plan</Label>
-                  <select 
-                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                    value={newCodePlan}
-                    onChange={(e) => setNewCodePlan(e.target.value)}
-                  >
-                    <option value="">Select Plan</option>
-                    {plans.map(p => (
-                      <option key={p.id} value={p.name}>{p.name}</option>
-                    ))}
-                  </select>
+                  <Label>Target plan</Label>
+                  <Select value={newCodePlan} onValueChange={setNewCodePlan}>
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Select plan" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {plans.map(p => (
+                        <SelectItem key={p.id} value={p.name}>{p.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label>Duration (Months)</Label>
+                  <Label>Duration (months)</Label>
                   <Input 
                     type="number"
                     value={newCodeDuration}
@@ -983,99 +987,103 @@ export default function ConfigurationManagement() {
                   />
                 </div>
                 <div className="space-y-2 sm:col-span-2 md:col-span-1">
-                  <Label>Admin Notes</Label>
+                  <Label>Admin notes</Label>
                   <Input 
-                    placeholder="e.g. Batch for XYZ Donor"
+                    placeholder="e.g. Batch for XYZ donor"
                     value={newDescription}
                     onChange={(e) => setNewDescription(e.target.value)}
                   />
                 </div>
                 <Button onClick={handleGenerateCode} disabled={isAdding || !newCodePlan} className="w-full sm:col-span-2 md:col-span-1">
-                  {isAdding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4 mr-2" />}
-                  Generate Code
+                  {isAdding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="mr-2 h-4 w-4" />}
+                  Generate code
                 </Button>
               </div>
 
-              <div className="border rounded-md overflow-x-auto w-full">
+              <div className="rounded-lg border border-border overflow-x-auto w-full">
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>License Code</TableHead>
-                      <TableHead>Plan & Duration</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Redeemed By</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
+                      <TableHead className="text-xs">License code</TableHead>
+                      <TableHead className="text-xs">Plan & duration</TableHead>
+                      <TableHead className="text-xs">Status</TableHead>
+                      <TableHead className="text-xs">Redeemed by</TableHead>
+                      <TableHead className="text-xs text-right">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {isLoading ? (
                       <TableRow>
                         <TableCell colSpan={5} className="text-center py-8">
-                          <Loader2 className="h-6 w-6 animate-spin mx-auto text-slate-400" />
+                          <Loader2 className="h-4 w-4 animate-spin mx-auto text-muted-foreground" />
                         </TableCell>
                       </TableRow>
                     ) : licenseCodes.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={5} className="text-center py-8 text-slate-500">
+                        <TableCell colSpan={5} className="text-center py-8 text-[13px] text-muted-foreground">
                           No license codes generated yet.
                         </TableCell>
                       </TableRow>
                     ) : (
                       licenseCodes.map((code) => (
                         <TableRow key={code.id}>
-                          <TableCell>
+                          <TableCell className="py-3">
                             <div className="flex items-center gap-2">
-                              <span className="font-mono font-semibold text-blue-600 bg-blue-50 px-2 py-1 rounded">
+                              <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">
                                 {code.code}
                               </span>
                               {!code.is_used && (
                                 <Button 
                                   variant="ghost" 
-                                  size="icon" 
-                                  className="h-6 w-6" 
+                                  size="sm" 
+                                  title="Copy code"
+                                  className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground" 
                                   onClick={() => {
                                     navigator.clipboard.writeText(code.code);
                                     toast({ title: "Copied", description: "Code copied to clipboard" });
                                   }}
                                 >
-                                  <ClipboardCopy className="h-3 w-3" />
+                                  <ClipboardCopy className="h-4 w-4" />
                                 </Button>
                               )}
                             </div>
-                            <p className="text-[10px] text-slate-500 mt-1">{code.description}</p>
+                            <p className="mt-1 text-xs text-muted-foreground">{code.description}</p>
                           </TableCell>
-                          <TableCell>
-                            <span className="font-medium">{code.plan_name}</span>
-                            <p className="text-xs text-slate-500">{code.duration_months} Months</p>
+                          <TableCell className="py-3">
+                            <span className="text-[13px] font-medium text-foreground">{code.plan_name}</span>
+                            <p className="text-xs tabular-nums text-muted-foreground">{code.duration_months} months</p>
                           </TableCell>
-                          <TableCell>
+                          <TableCell className="py-3">
                             {code.is_used ? (
-                              <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-800">
-                                <Check className="h-3 w-3 mr-1" /> Used
+                              <span className="inline-flex items-center gap-1.5 text-[13px]">
+                                <span className="h-1.5 w-1.5 rounded-full bg-slate-300 dark:bg-slate-600" aria-hidden="true" />
+                                <span className="text-muted-foreground">Used</span>
                               </span>
                             ) : (
-                              <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">
-                                Available
+                              <span className="inline-flex items-center gap-1.5 text-[13px]">
+                                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+                                <span className="text-foreground">Available</span>
                               </span>
                             )}
                           </TableCell>
-                          <TableCell>
+                          <TableCell className="py-3">
                             {code.is_used ? (
                               <div>
-                                <p className="text-sm font-medium">Auto-fetched from API</p>
-                                <p className="text-[10px] text-slate-500">{code.redeemed_at && new Date(code.redeemed_at).toLocaleDateString()}</p>
+                                <p className="text-[13px] font-medium text-foreground">Auto-fetched from API</p>
+                                <p className="text-xs tabular-nums text-muted-foreground">{code.redeemed_at && new Date(code.redeemed_at).toLocaleDateString()}</p>
                               </div>
                             ) : (
-                              <span className="text-slate-400 text-xs">—</span>
+                              <span className="text-xs text-muted-foreground">—</span>
                             )}
                           </TableCell>
-                          <TableCell className="text-right">
+                          <TableCell className="py-3 text-right">
                             {!code.is_used && (
                               <Button 
                                 variant="ghost" 
                                 size="sm" 
+                                title="Revoke code"
                                 onClick={() => handleDeleteCode(code.id)}
-                                className="text-red-500"
+                                className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive"
                               >
                                 <Trash2 className="h-4 w-4" />
                               </Button>
@@ -1096,13 +1104,13 @@ export default function ConfigurationManagement() {
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
-            <DialogTitle>Edit Subscription Plan</DialogTitle>
-            <DialogDescription>Modify tiers details and country availability.</DialogDescription>
+            <DialogTitle className="text-base font-medium">Edit subscription plan</DialogTitle>
+            <DialogDescription>Update plan details and country availability.</DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="space-y-2">
-                <Label>Plan Name</Label>
+                <Label>Plan name</Label>
                 <Input value={newName} onChange={(e) => setNewName(e.target.value)} />
               </div>
               <div className="space-y-2">
@@ -1110,7 +1118,7 @@ export default function ConfigurationManagement() {
                 <Input type="number" value={newPrice} onChange={(e) => setNewPrice(e.target.value)} />
               </div>
               <div className="space-y-2">
-                <Label>Billing Cycle / Period</Label>
+                <Label>Billing cycle / period</Label>
                 <Select 
                   value={newBillingCycle} 
                   onValueChange={(val) => {
@@ -1127,23 +1135,23 @@ export default function ConfigurationManagement() {
                     }
                   }}
                 >
-                  <SelectTrigger className="w-full bg-white dark:bg-slate-950">
+                  <SelectTrigger className="w-full">
                     <SelectValue placeholder="Select cycle" />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="monthly">Monthly</SelectItem>
-                    <SelectItem value="termly">Termly (per Term)</SelectItem>
-                    <SelectItem value="yearly">Yearly (for 1 Year)</SelectItem>
-                    <SelectItem value="custom">Custom Duration</SelectItem>
+                    <SelectItem value="termly">Termly (per term)</SelectItem>
+                    <SelectItem value="yearly">Yearly (for 1 year)</SelectItem>
+                    <SelectItem value="custom">Custom duration</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
             </div>
 
             {newBillingCycle === 'custom' && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-3 border rounded-lg bg-muted/50">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-3 border border-border rounded-lg bg-muted/50">
                 <div className="space-y-2">
-                  <Label className="text-blue-700 dark:text-blue-400 font-semibold">Custom Duration Value</Label>
+                  <Label className="text-[13px] text-muted-foreground">Custom duration value</Label>
                   <Input 
                     type="number" 
                     min="1" 
@@ -1153,12 +1161,12 @@ export default function ConfigurationManagement() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-blue-700 dark:text-blue-400 font-semibold">Duration Unit</Label>
+                  <Label className="text-[13px] text-muted-foreground">Duration unit</Label>
                   <Select 
                     value={newDurationUnit} 
                     onValueChange={(val: any) => setNewDurationUnit(val)}
                   >
-                    <SelectTrigger className="w-full bg-white dark:bg-slate-950">
+                    <SelectTrigger className="w-full">
                       <SelectValue placeholder="Unit" />
                     </SelectTrigger>
                     <SelectContent>
@@ -1172,11 +1180,11 @@ export default function ConfigurationManagement() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Min Students</Label>
+                <Label>Min students</Label>
                 <Input type="number" value={newMinStudents} onChange={(e) => setNewMinStudents(e.target.value)} />
               </div>
               <div className="space-y-2">
-                <Label>Max Students (Empty for Unlimited)</Label>
+                <Label>Max students (empty for unlimited)</Label>
                 <Input type="number" value={newMaxStudents} onChange={(e) => setNewMaxStudents(e.target.value)} />
               </div>
             </div>
@@ -1185,8 +1193,8 @@ export default function ConfigurationManagement() {
               <Input value={newDescription} onChange={(e) => setNewDescription(e.target.value)} />
             </div>
             <div className="space-y-2">
-              <Label>Assigned Countries (Optional)</Label>
-              <div className="p-3 border rounded">
+              <Label>Assigned countries (optional)</Label>
+              <div className="p-3 border border-border rounded-lg">
                 <ScrollArea className="h-[120px]">
                   <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                     {countries.map(country => (
@@ -1216,7 +1224,7 @@ export default function ConfigurationManagement() {
             <Button variant="outline" onClick={() => setIsEditDialogOpen(false)}>Cancel</Button>
             <Button onClick={handleUpdatePlan} disabled={isAdding}>
               {isAdding && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Save Changes
+              Save changes
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1224,8 +1232,8 @@ export default function ConfigurationManagement() {
 
       <Alert>
         <AlertCircle className="h-4 w-4" />
-        <AlertTitle className="text-sm font-semibold">Important Note</AlertTitle>
-        <AlertDescription className="text-xs">
+        <AlertTitle className="text-sm font-medium">Important note</AlertTitle>
+        <AlertDescription className="text-[13px]">
           Changes made here are global. Deleting a category or country will not remove it from existing schools, 
           but they will no longer be selectable for new registrations or settings updates.
         </AlertDescription>

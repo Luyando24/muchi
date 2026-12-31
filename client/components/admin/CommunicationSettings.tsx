@@ -8,10 +8,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/use-toast';
 import { supabase } from '@/lib/supabase';
-import { 
-  MessageSquare, Key, User, Phone, Send, Loader2, Save, 
-  RefreshCw, CheckCircle, AlertCircle, MessageCircle, Sliders 
-} from 'lucide-react';
+import { Loader2, Save, RefreshCw, Send, MessageCircle, AlertTriangle } from 'lucide-react';
 
 export default function CommunicationSettings() {
   const { toast } = useToast();
@@ -103,15 +100,15 @@ export default function CommunicationSettings() {
       }
 
       toast({
-        title: 'Settings Saved',
-        description: "Africa's Talking configurations updated successfully.",
+        title: 'Settings saved',
+        description: "Africa's Talking settings updated.",
       });
       fetchSettings();
     } catch (error: any) {
       console.error('Error saving settings:', error);
       toast({
         variant: 'destructive',
-        title: 'Save Failed',
+        title: 'Save failed',
         description: error.message,
       });
     } finally {
@@ -123,8 +120,8 @@ export default function CommunicationSettings() {
     if (!testPhone || !testMessage) {
       toast({
         variant: 'destructive',
-        title: 'Test Failed',
-        description: 'Please specify a test phone number and message.',
+        title: 'Test failed',
+        description: 'Enter a test phone number and message.',
       });
       return;
     }
@@ -150,13 +147,13 @@ export default function CommunicationSettings() {
 
       toast({
         title: 'Test SMS sent',
-        description: `SMS dispatched successfully to ${testPhone}.`,
+        description: `SMS sent to ${testPhone}.`,
       });
     } catch (error: any) {
       console.error('Test SMS error:', error);
       toast({
         variant: 'destructive',
-        title: 'Test SMS Failed',
+        title: 'Test SMS failed',
         description: error.message,
       });
     } finally {
@@ -168,8 +165,8 @@ export default function CommunicationSettings() {
     if (!testPhone || !testMessage) {
       toast({
         variant: 'destructive',
-        title: 'Test Failed',
-        description: 'Please specify a test phone number and message.',
+        title: 'Test failed',
+        description: 'Enter a test phone number and message.',
       });
       return;
     }
@@ -195,13 +192,13 @@ export default function CommunicationSettings() {
 
       toast({
         title: 'Test WhatsApp sent',
-        description: `WhatsApp message dispatched successfully to ${testPhone}.`,
+        description: `WhatsApp message sent to ${testPhone}.`,
       });
     } catch (error: any) {
       console.error('Test WhatsApp error:', error);
       toast({
         variant: 'destructive',
-        title: 'Test WhatsApp Failed',
+        title: 'Test WhatsApp failed',
         description: error.message,
       });
     } finally {
@@ -212,7 +209,7 @@ export default function CommunicationSettings() {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-48">
-        <Loader2 className="h-8 w-8 animate-spin text-slate-400" />
+        <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
       </div>
     );
   }
@@ -222,120 +219,115 @@ export default function CommunicationSettings() {
 
   return (
     <div className="space-y-6">
-      {/* Configuration Status Banner */}
-      <Alert className={isCredentialsConfigured ? 'border-green-200 bg-green-50 dark:bg-green-950/20' : 'border-amber-200 bg-amber-50 dark:bg-amber-950/20'}>
+      {/* Configuration status banner */}
+      <Alert className="border-border bg-muted/40">
         {isCredentialsConfigured ? (
-          <CheckCircle className="h-4 w-4 text-green-600 dark:text-green-400" />
+          <>
+            <AlertTitle className="flex items-center gap-2 text-sm font-medium text-foreground">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+              Africa's Talking credentials configured
+            </AlertTitle>
+            <AlertDescription className="space-y-1 text-[13px] text-muted-foreground">
+              <p>
+                API connectivity is active. Running in{' '}
+                <span className="font-medium text-foreground">{isSandbox ? 'Sandbox' : 'Production'}</span> mode.
+              </p>
+              <div className="flex flex-wrap gap-x-4 gap-y-1">
+                <span className="inline-flex items-center gap-1.5">
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${smsEnabled ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-600'}`}
+                    aria-hidden="true"
+                  />
+                  SMS {smsEnabled ? 'enabled' : 'disabled'}
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${whatsappEnabled ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-600'}`}
+                    aria-hidden="true"
+                  />
+                  WhatsApp {whatsappEnabled ? 'enabled' : 'disabled'}
+                </span>
+              </div>
+            </AlertDescription>
+          </>
         ) : (
-          <AlertCircle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+          <>
+            <AlertTriangle className="h-4 w-4 !text-amber-600" />
+            <AlertTitle className="text-sm font-medium">Credentials missing</AlertTitle>
+            <AlertDescription className="text-[13px] text-muted-foreground">
+              Enter your Africa's Talking username and API key to enable SMS and WhatsApp notifications.
+            </AlertDescription>
+          </>
         )}
-        <AlertTitle className={isCredentialsConfigured ? 'text-green-900 dark:text-green-300 font-semibold' : 'text-amber-900 dark:text-amber-300 font-semibold'}>
-          {isCredentialsConfigured ? "Africa's Talking Credentials Configured" : "Action Required: Credentials Missing"}
-        </AlertTitle>
-        <AlertDescription className={isCredentialsConfigured ? 'text-green-800 dark:text-green-400 text-sm' : 'text-amber-800 dark:text-amber-400 text-sm'}>
-          {isCredentialsConfigured ? (
-            <>
-              API connectivity is active. Running in <strong>{isSandbox ? 'Sandbox Mode' : 'Production Mode'}</strong>.
-              <ul className="list-disc list-inside mt-2 text-xs opacity-90 space-y-1">
-                <li>SMS Status: <span className={smsEnabled ? 'text-green-600 font-semibold' : 'text-slate-500 font-semibold'}>{smsEnabled ? 'Enabled' : 'Disabled'}</span></li>
-                <li>WhatsApp Status: <span className={whatsappEnabled ? 'text-green-600 font-semibold' : 'text-slate-500 font-semibold'}>{whatsappEnabled ? 'Enabled' : 'Disabled'}</span></li>
-              </ul>
-            </>
-          ) : (
-            "Please configure your Africa's Talking Username and API Key to enable system-wide SMS and WhatsApp notifications."
-          )}
-        </AlertDescription>
       </Alert>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        {/* API Credentials */}
-        <Card className="hover:shadow-md transition-shadow">
+        {/* API credentials */}
+        <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Key className="h-5 w-5 text-blue-600" />
-              Africa's Talking API Credentials
-            </CardTitle>
-            <CardDescription>Configure connection credentials for API access</CardDescription>
+            <CardTitle className="text-base font-medium">Africa's Talking API credentials</CardTitle>
+            <CardDescription>Connection credentials for the Africa's Talking API.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="at-username">Username</Label>
-              <div className="relative">
-                <User className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
-                <Input 
-                  id="at-username" 
-                  placeholder="e.g. sandbox or your_at_username" 
-                  className="pl-9"
-                  value={username}
-                  onChange={e => setUsername(e.target.value)}
-                />
-              </div>
-              <p className="text-xs text-slate-500">Use 'sandbox' to run delivery in the test sandbox environment.</p>
+              <Input
+                id="at-username"
+                placeholder="e.g. sandbox or your_at_username"
+                value={username}
+                onChange={e => setUsername(e.target.value)}
+              />
+              <p className="text-xs text-muted-foreground">Use sandbox to run delivery in the test environment.</p>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="at-apikey">API Key</Label>
-              <div className="relative">
-                <Key className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
-                <Input 
-                  id="at-apikey" 
-                  type="password"
-                  placeholder="••••••••••••••••••••••••••••••••" 
-                  className="pl-9"
-                  value={apiKey}
-                  onChange={e => setApiKey(e.target.value)}
-                />
-              </div>
-              <p className="text-xs text-slate-500">Ensure this matches your environment (Sandbox keys start with atsk_ and must be used with the 'sandbox' username).</p>
+              <Label htmlFor="at-apikey">API key</Label>
+              <Input
+                id="at-apikey"
+                type="password"
+                placeholder="••••••••••••••••••••••••••••••••"
+                value={apiKey}
+                onChange={e => setApiKey(e.target.value)}
+              />
+              <p className="text-xs text-muted-foreground">Must match your environment. Sandbox keys start with atsk_ and work with the sandbox username.</p>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="at-whatsapp-number">WhatsApp Number (waNumber)</Label>
-              <div className="relative">
-                <MessageCircle className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
-                <Input 
-                  id="at-whatsapp-number" 
-                  placeholder="e.g. +260971234567" 
-                  className="pl-9"
-                  value={waNumber}
-                  onChange={e => setWaNumber(e.target.value)}
-                />
-              </div>
-              <p className="text-xs text-slate-500">Your registered WhatsApp channel phone number on Africa's Talking.</p>
+              <Label htmlFor="at-whatsapp-number">WhatsApp number</Label>
+              <Input
+                id="at-whatsapp-number"
+                placeholder="e.g. +260971234567"
+                value={waNumber}
+                onChange={e => setWaNumber(e.target.value)}
+              />
+              <p className="text-xs text-muted-foreground">Registered WhatsApp channel number on Africa's Talking.</p>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="at-senderid">SMS Sender ID / Shortcode</Label>
-              <div className="relative">
-                <Phone className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
-                <Input 
-                  id="at-senderid" 
-                  placeholder="e.g. MUCHI" 
-                  className="pl-9"
-                  value={senderId}
-                  onChange={e => setSenderId(e.target.value)}
-                />
-              </div>
-              <p className="text-xs text-slate-500">Approved alphanumeric Sender ID or Shortcode. Leave empty to use default.</p>
+              <Label htmlFor="at-senderid">SMS sender ID / shortcode</Label>
+              <Input
+                id="at-senderid"
+                placeholder="e.g. MUCHI"
+                value={senderId}
+                onChange={e => setSenderId(e.target.value)}
+              />
+              <p className="text-xs text-muted-foreground">Approved alphanumeric sender ID or shortcode. Leave empty to use the default.</p>
             </div>
           </CardContent>
         </Card>
 
         <div className="space-y-6">
-          {/* Channels Toggle */}
-          <Card className="hover:shadow-md transition-shadow">
+          {/* Channel activation */}
+          <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Sliders className="h-5 w-5 text-indigo-600" />
-                Channel Activation
-              </CardTitle>
-              <CardDescription>Activate individual communication streams</CardDescription>
+              <CardTitle className="text-base font-medium">Channel activation</CardTitle>
+              <CardDescription>Turn individual communication channels on or off.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="flex items-center justify-between p-3 rounded-lg border border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50">
+              <div className="flex items-center justify-between gap-4 rounded-lg border border-border bg-muted/40 p-3">
                 <div className="space-y-0.5">
-                  <Label className="text-sm font-semibold">SMS Notifications</Label>
-                  <p className="text-xs text-slate-500">Dispatch alerts via standard SMS carrier messaging</p>
+                  <Label className="text-sm font-medium">SMS notifications</Label>
+                  <p className="text-xs text-muted-foreground">Send alerts through standard SMS carrier messaging.</p>
                 </div>
                 <Switch 
                   checked={smsEnabled} 
@@ -344,10 +336,10 @@ export default function CommunicationSettings() {
                 />
               </div>
 
-              <div className="flex items-center justify-between p-3 rounded-lg border border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50">
+              <div className="flex items-center justify-between gap-4 rounded-lg border border-border bg-muted/40 p-3">
                 <div className="space-y-0.5">
-                  <Label className="text-sm font-semibold">WhatsApp Notifications</Label>
-                  <p className="text-xs text-slate-500">Dispatch alerts via Africa's Talking WhatsApp channel</p>
+                  <Label className="text-sm font-medium">WhatsApp notifications</Label>
+                  <p className="text-xs text-muted-foreground">Send alerts through the Africa's Talking WhatsApp channel.</p>
                 </div>
                 <Switch 
                   checked={whatsappEnabled} 
@@ -358,22 +350,20 @@ export default function CommunicationSettings() {
             </CardContent>
           </Card>
 
-          {/* Test Center */}
-          <Card className="hover:shadow-md transition-shadow">
+          {/* Test message */}
+          <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Send className="h-5 w-5 text-emerald-600" />
-                Communication Test Center
-              </CardTitle>
-              <CardDescription>Verify integration and API response in real-time</CardDescription>
+              <CardTitle className="text-base font-medium">Send a test message</CardTitle>
+              <CardDescription>Check SMS and WhatsApp delivery with your saved settings.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <p className="text-[11px] text-amber-600 dark:text-amber-400 font-semibold bg-amber-50 dark:bg-amber-950/20 p-2 rounded border border-amber-100 dark:border-amber-900/30">
-                Tests run with your saved settings. Save configurations first if you changed credentials.
-              </p>
+              <div className="flex items-start gap-2 rounded-lg border border-border bg-muted/40 p-3 text-[13px] text-muted-foreground">
+                <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
+                <p>Tests use your saved settings. Save any credential changes first.</p>
+              </div>
               
               <div className="space-y-2">
-                <Label htmlFor="test-phone">Test Phone Number</Label>
+                <Label htmlFor="test-phone">Test phone number</Label>
                 <Input 
                   id="test-phone" 
                   placeholder="e.g. +260971234567" 
@@ -384,10 +374,10 @@ export default function CommunicationSettings() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="test-msg">Message Content</Label>
+                <Label htmlFor="test-msg">Message content</Label>
                 <Textarea 
                   id="test-msg" 
-                  placeholder="Type test message..." 
+                  placeholder="Type a test message" 
                   value={testMessage}
                   onChange={e => setTestMessage(e.target.value)}
                   disabled={!isCredentialsConfigured}
@@ -395,17 +385,17 @@ export default function CommunicationSettings() {
                 />
               </div>
 
-              <div className="flex gap-3 pt-2">
+              <div className="flex gap-3">
                 <Button 
                   onClick={handleTestSms} 
                   disabled={testingSms || !isCredentialsConfigured || !testPhone} 
                   variant="outline"
-                  className="flex-1 flex items-center justify-center gap-2"
+                  className="flex-1"
                 >
                   {testingSms ? (
-                    <Loader2 className="h-4 w-4 animate-spin text-blue-500" />
+                    <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
                   ) : (
-                    <Send className="h-4 w-4 text-blue-500" />
+                    <Send className="h-4 w-4 text-muted-foreground" />
                   )}
                   Test SMS
                 </Button>
@@ -413,12 +403,12 @@ export default function CommunicationSettings() {
                   onClick={handleTestWhatsapp} 
                   disabled={testingWhatsapp || !isCredentialsConfigured || !testPhone || !waNumber} 
                   variant="outline"
-                  className="flex-1 flex items-center justify-center gap-2"
+                  className="flex-1"
                 >
                   {testingWhatsapp ? (
-                    <Loader2 className="h-4 w-4 animate-spin text-green-500" />
+                    <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
                   ) : (
-                    <MessageSquare className="h-4 w-4 text-green-500" />
+                    <MessageCircle className="h-4 w-4 text-muted-foreground" />
                   )}
                   Test WhatsApp
                 </Button>
@@ -428,14 +418,14 @@ export default function CommunicationSettings() {
         </div>
       </div>
 
-      {/* Main Save Action Bar */}
-      <div className="flex gap-3 pt-4 border-t dark:border-slate-800">
-        <Button onClick={handleSave} disabled={saving} className="bg-slate-900 text-white hover:bg-slate-800 dark:bg-slate-700 dark:hover:bg-slate-600">
-          {saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}
-          Save Configurations
+      {/* Save actions */}
+      <div className="flex items-center gap-3 border-t border-border pt-6">
+        <Button onClick={handleSave} disabled={saving}>
+          {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+          Save changes
         </Button>
         <Button variant="ghost" onClick={fetchSettings}>
-          <RefreshCw className="h-4 w-4 mr-2" />
+          <RefreshCw className="h-4 w-4" />
           Reload
         </Button>
       </div>

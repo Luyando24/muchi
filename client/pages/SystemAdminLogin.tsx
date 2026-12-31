@@ -150,7 +150,7 @@ export default function SystemAdminLogin() {
       <div className="hidden lg:flex flex-col justify-between bg-[#0f0f10] p-12 text-[#ededed]">
         <div>
           <div className="flex items-center gap-2.5">
-            <ShieldCheck className="h-[18px] w-[18px] text-blue-400" strokeWidth={1.5} />
+            <ShieldCheck className="h-[18px] w-[18px] text-primary" strokeWidth={1.5} />
             <span className="text-[17px] font-medium leading-none">MUCHI System Admin</span>
           </div>
 
@@ -180,7 +180,7 @@ export default function SystemAdminLogin() {
         <div className="w-full max-w-md space-y-8">
           <div className="text-center lg:text-left">
             <div className="lg:hidden flex justify-center mb-6">
-              <ShieldCheck className="h-7 w-7 text-blue-600" strokeWidth={1.5} />
+              <ShieldCheck className="h-7 w-7 text-primary" strokeWidth={1.5} />
             </div>
             <h2 className="text-[28px] font-medium leading-tight text-foreground">
               Admin login

@@ -7,9 +7,10 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Separator } from '@/components/ui/separator';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { AlertCircle, Save, Loader2, Globe, Mail, Shield, Server, MessageCircle, Settings, RefreshCw, Gift, Phone, MapPin } from 'lucide-react';
+import { AlertCircle, Save, Loader2, Plus, Trash2 } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
 import { supabase } from '@/lib/supabase';
+import { DEFAULT_FIXED_OVERHEADS, FIXED_OVERHEADS_SETTING_KEY, type OverheadItem, overheadTotals, parseFixedOverheads } from '@shared/overheads';
 
 interface SystemSettings {
   systemName: string;
@@ -25,6 +26,7 @@ interface SystemSettings {
   contactPhone: string;
   contactEmail: string;
   contactOffice: string;
+  fixedOverheads: OverheadItem[];
 }
 
 const defaultSettings: SystemSettings = {
@@ -40,7 +42,8 @@ const defaultSettings: SystemSettings = {
   setupCompletionRewardDays: 30,
   contactPhone: "+260 97 1234567",
   contactEmail: "info@muchi.edu.zm",
-  contactOffice: "45 Independence Avenue\nLusaka\nZambia"
+  contactOffice: "45 Independence Avenue\nLusaka\nZambia",
+  fixedOverheads: DEFAULT_FIXED_OVERHEADS
 };
 
 import ConfigurationManagement from './ConfigurationManagement';
@@ -90,7 +93,8 @@ export default function GlobalSettings() {
         setupCompletionRewardDays: parseInt(data.setup_completion_reward_days) || defaultSettings.setupCompletionRewardDays,
         contactPhone: data.contact_phone || defaultSettings.contactPhone,
         contactEmail: data.contact_email || defaultSettings.contactEmail,
-        contactOffice: data.contact_office || defaultSettings.contactOffice
+        contactOffice: data.contact_office || defaultSettings.contactOffice,
+        fixedOverheads: parseFixedOverheads(data[FIXED_OVERHEADS_SETTING_KEY])
       };
 
       setSettings(mappedSettings);
@@ -125,7 +129,12 @@ export default function GlobalSettings() {
         setup_completion_reward_days: String(settings.setupCompletionRewardDays),
         contact_phone: settings.contactPhone,
         contact_email: settings.contactEmail,
-        contact_office: settings.contactOffice
+        contact_office: settings.contactOffice,
+        [FIXED_OVERHEADS_SETTING_KEY]: JSON.stringify(
+          settings.fixedOverheads
+            .map((row) => ({ ...row, item: row.item.trim() }))
+            .filter((row) => row.item !== '')
+        )
       };
 
       const response = await fetch('/api/admin/settings', {
@@ -144,7 +153,7 @@ export default function GlobalSettings() {
       
       toast({
         title: "Settings saved",
-        description: "Global system configuration has been updated successfully.",
+        description: "Global system configuration updated.",
       });
     } catch (error: any) {
       console.error('Error saving settings:', error);
@@ -158,10 +167,31 @@ export default function GlobalSettings() {
     }
   };
 
+  const updateOverhead = (index: number, patch: Partial<OverheadItem>) => {
+    setSettings((prev) => ({
+      ...prev,
+      fixedOverheads: prev.fixedOverheads.map((row, i) => (i === index ? { ...row, ...patch } : row))
+    }));
+  };
+
+  const addOverhead = () => {
+    setSettings((prev) => ({
+      ...prev,
+      fixedOverheads: [...prev.fixedOverheads, { item: '', usd: null, zmw: 0 }]
+    }));
+  };
+
+  const removeOverhead = (index: number) => {
+    setSettings((prev) => ({
+      ...prev,
+      fixedOverheads: prev.fixedOverheads.filter((_, i) => i !== index)
+    }));
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <Loader2 className="h-8 w-8 animate-spin text-slate-400" />
+        <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
       </div>
     );
   }
@@ -169,30 +199,26 @@ export default function GlobalSettings() {
   return (
     <div className="space-y-6">
       <Tabs defaultValue="general" className="w-full">
-        <div className="flex flex-col sm:flex-row gap-4 justify-between sm:items-center mb-4">
-          <TabsList className="flex overflow-x-auto w-full sm:w-auto h-auto gap-1 bg-slate-100 p-1 dark:bg-slate-800 rounded-lg border scrollbar-none">
-            <TabsTrigger value="general" className="font-semibold text-sm py-2.5 px-4 shrink-0 flex items-center gap-2">
-              <Settings className="h-4 w-4" />
-              General Settings
+        <div className="flex flex-col sm:flex-row gap-4 justify-between sm:items-center mb-6">
+          <TabsList className="flex overflow-x-auto w-full sm:w-auto h-auto gap-1 bg-muted/50 p-1 rounded-lg border border-border scrollbar-none">
+            <TabsTrigger value="general" className="shrink-0 text-[13px] px-3 py-1.5">
+              General settings
             </TabsTrigger>
-            <TabsTrigger value="metadata" className="font-semibold text-sm py-2.5 px-4 shrink-0 flex items-center gap-2">
-              <RefreshCw className="h-4 w-4" />
-              Metadata Management
+            <TabsTrigger value="metadata" className="shrink-0 text-[13px] px-3 py-1.5">
+              Metadata management
             </TabsTrigger>
-            <TabsTrigger value="email" className="font-semibold text-sm py-2.5 px-4 shrink-0 flex items-center gap-2">
-              <Mail className="h-4 w-4" />
-              Email Settings
+            <TabsTrigger value="email" className="shrink-0 text-[13px] px-3 py-1.5">
+              Email settings
             </TabsTrigger>
-            <TabsTrigger value="communication" className="font-semibold text-sm py-2.5 px-4 shrink-0 flex items-center gap-2">
-              <MessageCircle className="h-4 w-4" />
-              Communication Settings
+            <TabsTrigger value="communication" className="shrink-0 text-[13px] px-3 py-1.5">
+              Communication settings
             </TabsTrigger>
           </TabsList>
 
           <TabsContent value="general" className="mt-0 w-full sm:w-auto">
-            <Button onClick={handleSave} disabled={saving} className="w-full sm:w-auto bg-slate-900 text-white hover:bg-slate-800 dark:bg-slate-700">
-              {saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}
-              Save Changes
+            <Button onClick={handleSave} disabled={saving} className="w-full sm:w-auto">
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+              Save changes
             </Button>
           </TabsContent>
         </div>
@@ -200,33 +226,30 @@ export default function GlobalSettings() {
         <TabsContent value="general" className="space-y-6">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-2xl font-semibold text-slate-900 dark:text-white">Global Settings</h2>
-              <p className="text-slate-600 dark:text-slate-400">Manage system-wide configurations and preferences.</p>
+              <h2 className="text-2xl font-medium text-foreground">Global settings</h2>
+              <p className="text-sm text-muted-foreground mt-1">Manage system-wide configuration and preferences.</p>
             </div>
           </div>
 
       <div className="grid gap-6 md:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Globe className="h-5 w-5 text-blue-500" />
-              General Configuration
-            </CardTitle>
-            <CardDescription>Basic system identity and localization settings</CardDescription>
+            <CardTitle className="text-base font-medium">General configuration</CardTitle>
+            <CardDescription>Basic system identity and localization settings.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="systemName">System Name</Label>
+              <Label htmlFor="systemName">System name</Label>
               <Input 
                 id="systemName" 
                 value={settings.systemName} 
                 onChange={(e) => setSettings({...settings, systemName: e.target.value})}
               />
-              <p className="text-xs text-slate-500">Displayed in browser title and emails.</p>
+              <p className="text-xs text-muted-foreground">Displayed in the browser title and emails.</p>
             </div>
             
             <div className="space-y-2">
-              <Label htmlFor="language">Default Language</Label>
+              <Label htmlFor="language">Default language</Label>
               <select 
                 id="language"
                 className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
@@ -241,7 +264,7 @@ export default function GlobalSettings() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="defaultCurrency">Default Currency</Label>
+              <Label htmlFor="defaultCurrency">Default currency</Label>
               <Input 
                 id="defaultCurrency" 
                 value={settings.defaultCurrency} 
@@ -251,105 +274,83 @@ export default function GlobalSettings() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="supportedCurrencies">Supported Currencies (JSON array)</Label>
+              <Label htmlFor="supportedCurrencies">Supported currencies (JSON array)</Label>
               <Input 
                 id="supportedCurrencies" 
                 value={settings.supportedCurrencies} 
                 onChange={(e) => setSettings({...settings, supportedCurrencies: e.target.value})}
                 placeholder='e.g. ["ZMW", "USD"]'
               />
-              <p className="text-xs text-slate-500">List of currencies allowed for fees.</p>
+              <p className="text-xs text-muted-foreground">Currencies allowed for fees.</p>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="supportEmail">Support Email</Label>
-              <div className="relative">
-                <Mail className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-500" />
-                <Input 
-                  id="supportEmail" 
-                  className="pl-9"
-                  value={settings.supportEmail} 
-                  onChange={(e) => setSettings({...settings, supportEmail: e.target.value})}
-                />
-              </div>
+              <Label htmlFor="supportEmail">Support email</Label>
+              <Input 
+                id="supportEmail" 
+                value={settings.supportEmail} 
+                onChange={(e) => setSettings({...settings, supportEmail: e.target.value})}
+              />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="whatsappNumber">WhatsApp Support Number</Label>
-              <div className="relative">
-                <MessageCircle className="absolute left-2.5 top-2.5 h-4 w-4 text-green-500" />
-                <Input 
-                  id="whatsappNumber" 
-                  className="pl-9"
-                  value={settings.whatsappNumber} 
-                  onChange={(e) => setSettings({...settings, whatsappNumber: e.target.value})}
-                  placeholder="e.g. 260970000000"
-                />
-              </div>
-              <p className="text-xs text-slate-500">Number for WhatsApp integration (include country code without +)</p>
+              <Label htmlFor="whatsappNumber">WhatsApp support number</Label>
+              <Input 
+                id="whatsappNumber" 
+                value={settings.whatsappNumber} 
+                onChange={(e) => setSettings({...settings, whatsappNumber: e.target.value})}
+                placeholder="e.g. 260970000000"
+              />
+              <p className="text-xs text-muted-foreground">Number for WhatsApp integration, including country code without +.</p>
             </div>
 
-            <Separator className="my-4" />
-            <h3 className="font-semibold text-sm text-slate-900 dark:text-white mb-2">Public Contact Information</h3>
+            <Separator />
+            <h3 className="text-sm font-medium text-foreground">Public contact information</h3>
 
             <div className="space-y-2">
-              <Label htmlFor="contactPhone">Contact Phone Number</Label>
-              <div className="relative">
-                <Phone className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-500" />
-                <Input 
-                  id="contactPhone" 
-                  className="pl-9"
-                  value={settings.contactPhone} 
-                  onChange={(e) => setSettings({...settings, contactPhone: e.target.value})}
-                  placeholder="e.g. +260 97 1234567"
-                />
-              </div>
+              <Label htmlFor="contactPhone">Contact phone number</Label>
+              <Input 
+                id="contactPhone" 
+                value={settings.contactPhone} 
+                onChange={(e) => setSettings({...settings, contactPhone: e.target.value})}
+                placeholder="e.g. +260 97 1234567"
+              />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="contactEmail">Contact Email Address</Label>
-              <div className="relative">
-                <Mail className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-500" />
-                <Input 
-                  id="contactEmail" 
-                  className="pl-9"
-                  value={settings.contactEmail} 
-                  onChange={(e) => setSettings({...settings, contactEmail: e.target.value})}
-                  placeholder="e.g. info@muchi.edu.zm"
-                />
-              </div>
+              <Label htmlFor="contactEmail">Contact email address</Label>
+              <Input 
+                id="contactEmail" 
+                value={settings.contactEmail} 
+                onChange={(e) => setSettings({...settings, contactEmail: e.target.value})}
+                placeholder="e.g. info@muchi.edu.zm"
+              />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="contactOffice">Office Address</Label>
-              <div className="relative">
-                <MapPin className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-500" />
-                <textarea 
-                  id="contactOffice" 
-                  className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 pl-9 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                  value={settings.contactOffice} 
-                  onChange={(e) => setSettings({...settings, contactOffice: e.target.value})}
-                  placeholder="e.g. 45 Independence Avenue..."
-                />
-              </div>
+              <Label htmlFor="contactOffice">Office address</Label>
+              <textarea 
+                id="contactOffice" 
+                className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                value={settings.contactOffice} 
+                onChange={(e) => setSettings({...settings, contactOffice: e.target.value})}
+                placeholder="e.g. 45 Independence Avenue..."
+              />
             </div>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Server className="h-5 w-5 text-orange-500" />
-              System Status & Access
-            </CardTitle>
-            <CardDescription>Control system availability and registration</CardDescription>
+            <CardTitle className="text-base font-medium">System status &amp; access</CardTitle>
+            <CardDescription>Control system availability and registration.</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-6">
+          <CardContent className="space-y-4">
             <div className="flex items-center justify-between space-x-2">
               <div className="space-y-0.5">
-                <Label className="text-base">Maintenance Mode</Label>
-                <p className="text-sm text-slate-500">
-                  Prevent user access during maintenance
+                <Label>Maintenance mode</Label>
+                <p className="text-xs text-muted-foreground">
+                  Prevent user access during maintenance.
                 </p>
               </div>
               <Switch 
@@ -360,9 +361,9 @@ export default function GlobalSettings() {
             {settings.maintenanceMode && (
               <Alert variant="destructive">
                 <AlertCircle className="h-4 w-4" />
-                <AlertTitle>Warning</AlertTitle>
+                <AlertTitle>Maintenance mode active</AlertTitle>
                 <AlertDescription>
-                  System is currently in maintenance mode. Only admins can log in.
+                  Only admins can sign in while maintenance mode is on.
                 </AlertDescription>
               </Alert>
             )}
@@ -371,9 +372,9 @@ export default function GlobalSettings() {
             
             <div className="flex items-center justify-between space-x-2">
               <div className="space-y-0.5">
-                <Label className="text-base">Allow New Registrations</Label>
-                <p className="text-sm text-slate-500">
-                  Enable new schools/users to sign up
+                <Label>Allow new registrations</Label>
+                <p className="text-xs text-muted-foreground">
+                  Let new schools and users sign up.
                 </p>
               </div>
               <Switch 
@@ -386,45 +387,107 @@ export default function GlobalSettings() {
 
         <Card className="md:col-span-2">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Shield className="h-5 w-5 text-purple-500" />
-              Security Policies
-            </CardTitle>
-            <CardDescription>Configure security thresholds and timeouts</CardDescription>
+            <CardTitle className="text-base font-medium">Security policies</CardTitle>
+            <CardDescription>Configure security thresholds and timeouts.</CardDescription>
           </CardHeader>
           <CardContent className="grid gap-6 md:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="sessionTimeout">Session Timeout (minutes)</Label>
+              <Label htmlFor="sessionTimeout">Session timeout (minutes)</Label>
               <Input 
                 id="sessionTimeout" 
                 type="number"
+                className="tabular-nums"
                 value={settings.sessionTimeout} 
                 onChange={(e) => setSettings({...settings, sessionTimeout: parseInt(e.target.value) || 30})}
               />
-              <p className="text-xs text-slate-500">Auto-logout inactive users after this period.</p>
+              <p className="text-xs text-muted-foreground">Auto logout inactive users after this period.</p>
             </div>
           </CardContent>
         </Card>
 
         <Card className="md:col-span-2">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Gift className="h-5 w-5 text-indigo-500" />
-              Setup Completion Rewards
-            </CardTitle>
-            <CardDescription>Configure trial extensions awarded when a school completes their initial setup.</CardDescription>
+            <CardTitle className="text-base font-medium">Setup completion rewards</CardTitle>
+            <CardDescription>Trial extensions awarded when a school completes its initial setup.</CardDescription>
           </CardHeader>
           <CardContent className="grid gap-6 md:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="setupCompletionRewardDays">Free Trial Extension Reward (Days)</Label>
+              <Label htmlFor="setupCompletionRewardDays">Free trial extension reward (days)</Label>
               <Input 
                 id="setupCompletionRewardDays" 
                 type="number"
                 min="0"
+                className="tabular-nums"
                 value={settings.setupCompletionRewardDays} 
                 onChange={(e) => setSettings({...settings, setupCompletionRewardDays: parseInt(e.target.value) || 0})}
               />
-              <p className="text-xs text-slate-500">Number of free usage days added to their trial/license on 100% setup completion.</p>
+              <p className="text-xs text-muted-foreground">Free usage days added to a school's trial or license when setup reaches 100%.</p>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="md:col-span-2">
+          <CardHeader className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 space-y-0">
+            <div className="space-y-1.5">
+              <CardTitle className="text-base font-medium">Fixed monthly overheads</CardTitle>
+              <CardDescription>Operating costs used in Business finances and the net monthly position. Leave USD empty when a cost is not billed in USD.</CardDescription>
+            </div>
+            <Button type="button" variant="outline" size="sm" onClick={addOverhead} className="shrink-0">
+              <Plus className="h-4 w-4" />
+              Add overhead
+            </Button>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {settings.fixedOverheads.length === 0 ? (
+              <p className="text-[13px] text-muted-foreground">No overhead items configured. The net monthly position will exclude fixed overheads.</p>
+            ) : (
+              <div className="space-y-2">
+                <div className="hidden sm:grid sm:grid-cols-[1fr_140px_140px_36px] gap-2 px-1 text-xs text-muted-foreground">
+                  <span>Item</span>
+                  <span>USD (optional)</span>
+                  <span>ZMW</span>
+                  <span />
+                </div>
+                {settings.fixedOverheads.map((row, index) => (
+                  <div key={index} className="grid grid-cols-1 sm:grid-cols-[1fr_140px_140px_36px] gap-2 items-center">
+                    <Input
+                      value={row.item}
+                      placeholder="Item name"
+                      onChange={(e) => updateOverhead(index, { item: e.target.value })}
+                    />
+                    <Input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      placeholder="Optional"
+                      className="tabular-nums"
+                      value={row.usd ?? ''}
+                      onChange={(e) => updateOverhead(index, { usd: e.target.value === '' ? null : Number(e.target.value) })}
+                    />
+                    <Input
+                      type="number"
+                      min="0"
+                      className="tabular-nums"
+                      value={row.zmw}
+                      onChange={(e) => updateOverhead(index, { zmw: Number(e.target.value) || 0 })}
+                    />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => removeOverhead(index)}
+                      title="Remove overhead"
+                      className="h-9 w-9 text-muted-foreground hover:text-destructive"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            )}
+            <div className="flex justify-end gap-6 border-t border-border pt-4 text-[13px] tabular-nums">
+              <span className="text-muted-foreground">USD total: ${overheadTotals(settings.fixedOverheads).usd.toFixed(2)}</span>
+              <span className="font-medium text-foreground">ZMW total: {overheadTotals(settings.fixedOverheads).zmw.toLocaleString()}</span>
             </div>
           </CardContent>
         </Card>

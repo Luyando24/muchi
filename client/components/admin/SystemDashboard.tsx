@@ -8,6 +8,8 @@ import {
   Cpu, 
   CheckCircle, 
   AlertTriangle, 
+  Info,
+  Loader2,
   Plus,
   X,
   RefreshCw,
@@ -197,7 +199,7 @@ export default function SystemDashboard({
   if (loading) {
     return (
       <div className="flex items-center justify-center h-96">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-slate-900 dark:border-white"></div>
+        <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
       </div>
     );
   }
@@ -206,7 +208,7 @@ export default function SystemDashboard({
     <div className="space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h2 className="text-[28px] font-medium leading-tight text-slate-900 dark:text-white">
+          <h2 className="text-[28px] font-medium leading-tight text-foreground">
             System overview
           </h2>
           <p className="text-sm text-muted-foreground mt-1">
@@ -320,12 +322,12 @@ export default function SystemDashboard({
                               <span className="font-medium text-foreground">{school.name}</span>
                               <div className="flex flex-wrap gap-1">
                                 {isLowEnrollment && (
-                                  <Badge variant="outline" className="text-[11px] py-0 px-1.5 font-normal text-muted-foreground">
+                                  <Badge variant="outline" className="text-xs py-0 px-1.5 font-normal text-muted-foreground">
                                     Low enrollment ({school.student_count} students)
                                   </Badge>
                                 )}
                                 {isUnderstaffed && (
-                                  <Badge variant="outline" className="text-[11px] py-0 px-1.5 font-normal text-muted-foreground">
+                                  <Badge variant="outline" className="text-xs py-0 px-1.5 font-normal text-muted-foreground">
                                     Understaffed ({school.teacher_count} teachers)
                                   </Badge>
                                 )}
@@ -376,7 +378,7 @@ export default function SystemDashboard({
                     ) : activity.type === 'Success' ? (
                       <CheckCircle className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" strokeWidth={1.5} />
                     ) : (
-                      <CheckCircle className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" strokeWidth={1.5} />
+                      <Info className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" strokeWidth={1.5} />
                     )}
                     <div className="flex-1 flex justify-between items-start gap-2">
                       <div>
@@ -401,7 +403,7 @@ export default function SystemDashboard({
                           className="hover:bg-transparent hover:text-destructive text-muted-foreground h-7 w-7 p-0 shrink-0"
                           title="Delete transaction"
                         >
-                          <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                          <Trash2 className="h-4 w-4" strokeWidth={1.5} />
                         </Button>
                       )}
                     </div>
@@ -432,7 +434,7 @@ export default function SystemDashboard({
                 No inactive schools flagged
               </div>
             ) : (
-              <div className="overflow-x-auto max-h-[400px] overflow-y-auto">
+              <div className="overflow-x-auto max-h-96 overflow-y-auto">
                 <table className="w-full text-sm text-left">
                   <thead className="text-xs text-muted-foreground bg-muted/40 sticky top-0 z-10">
                     <tr>
@@ -456,12 +458,12 @@ export default function SystemDashboard({
                               <span className="font-medium text-foreground">{school.name}</span>
                               <div className="flex flex-wrap gap-1">
                                 {isNoLogins7d && (
-                                  <Badge variant="outline" className="text-[11px] py-0 px-1.5 font-normal text-muted-foreground">
+                                  <Badge variant="outline" className="text-xs py-0 px-1.5 font-normal text-muted-foreground">
                                     No logins (7d)
                                   </Badge>
                                 )}
                                 {isLowLogins30d && (
-                                  <Badge variant="outline" className="text-[11px] py-0 px-1.5 font-normal text-muted-foreground">
+                                  <Badge variant="outline" className="text-xs py-0 px-1.5 font-normal text-muted-foreground">
                                     {school.sign_ins_30d} logins (30d)
                                   </Badge>
                                 )}
@@ -487,8 +489,7 @@ export default function SystemDashboard({
         {/* Top Usage Performance Table */}
         <Card>
           <CardHeader>
-            <CardTitle className="text-base font-medium flex items-center gap-2">
-              <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden="true" />
+            <CardTitle className="text-base font-medium">
               Top usage
             </CardTitle>
             <CardDescription>
@@ -501,7 +502,7 @@ export default function SystemDashboard({
                 No active usage records
               </div>
             ) : (
-              <div className="overflow-x-auto max-h-[400px] overflow-y-auto">
+              <div className="overflow-x-auto max-h-96 overflow-y-auto">
                 <table className="w-full text-sm text-left">
                   <thead className="text-xs text-muted-foreground bg-muted/40 sticky top-0 z-10">
                     <tr>

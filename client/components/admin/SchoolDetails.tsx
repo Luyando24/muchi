@@ -1,36 +1,22 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  ArrowLeft, 
-  Users, 
-  Trash2, 
-  Loader2, 
-  Search,
+import {
+  ArrowLeft,
+  Users,
+  Trash2,
+  Loader2,
   Key,
+  Pencil,
   FileSpreadsheet,
   Calendar,
-  DollarSign,
-  CheckCircle2,
-  Clock,
-  AlertTriangle,
   Plus,
   Phone,
   Mail,
-  FileText,
-  Check,
   Trash,
-  PlusCircle,
-  MessageSquare,
-  Activity,
-  Building,
   Briefcase,
-  UserPlus,
+  MessageSquare,
   ArrowUpRight,
-  CheckSquare,
-  Square,
-  User
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import * as XLSX from 'xlsx';
@@ -332,7 +318,7 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
       });
 
       if (!response.ok) throw new Error('Failed to create task');
-      toast({ title: "Task added successfully" });
+      toast({ title: "Task added" });
       setTaskTitle('');
       setTaskDueDate('');
       setTaskCategory('general');
@@ -340,7 +326,7 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
     } catch (error: any) {
       toast({
         variant: "destructive",
-        title: "Failed to add task",
+        title: "Could not add task",
         description: error.message,
       });
     } finally {
@@ -366,7 +352,7 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
     } catch (error: any) {
       toast({
         variant: "destructive",
-        title: "Error updating task",
+        title: "Could not update task",
         description: error.message,
       });
     }
@@ -388,7 +374,7 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
     } catch (error: any) {
       toast({
         variant: "destructive",
-        title: "Error deleting task",
+        title: "Could not delete task",
         description: error.message,
       });
     }
@@ -422,7 +408,7 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
       });
 
       if (!response.ok) throw new Error(isEditing ? 'Failed to update contact' : 'Failed to add contact');
-      toast({ title: isEditing ? "Contact updated successfully" : "Contact added successfully" });
+      toast({ title: isEditing ? "Contact updated" : "Contact added" });
       
       // Reset contact fields
       setContactName('');
@@ -435,7 +421,7 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
     } catch (error: any) {
       toast({
         variant: "destructive",
-        title: "Error saving contact",
+        title: "Could not save contact",
         description: error.message,
       });
     } finally {
@@ -464,7 +450,7 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
     } catch (error: any) {
       toast({
         variant: "destructive",
-        title: "Error deleting contact",
+        title: "Could not delete contact",
         description: error.message,
       });
     }
@@ -493,7 +479,7 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
       });
 
       if (!response.ok) throw new Error('Failed to log interaction');
-      toast({ title: "Interaction logged successfully" });
+      toast({ title: "Interaction logged" });
       setLogSummary('');
       setLogOutcome('');
       setLogNextStep('');
@@ -502,7 +488,7 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
     } catch (error: any) {
       toast({
         variant: "destructive",
-        title: "Error logging interaction",
+        title: "Could not log interaction",
         description: error.message,
       });
     } finally {
@@ -526,7 +512,7 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
     } catch (error: any) {
       toast({
         variant: "destructive",
-        title: "Error deleting log",
+        title: "Could not delete interaction log",
         description: error.message,
       });
     }
@@ -582,8 +568,8 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
       }
       
       toast({
-        title: "Purge Complete",
-        description: `Successfully removed ${deletedCount} teacher accounts permanently.`,
+        title: "Accounts deleted",
+        description: `Removed ${deletedCount} teacher accounts permanently.`,
       });
       
       setSelectedIds([]);
@@ -592,7 +578,7 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
       console.error('Bulk deletion error:', error);
       toast({
         variant: "destructive",
-        title: "Partial Deletion or Error",
+        title: "Removal failed or incomplete",
         description: error.message,
       });
     } finally {
@@ -607,7 +593,7 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
     if (newPassword.length < 6) {
       toast({
         variant: "destructive",
-        title: "Weak Password",
+        title: "Password too short",
         description: "Password must be at least 6 characters long.",
       });
       return;
@@ -633,8 +619,8 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
       }
 
       toast({
-        title: "Password Reset",
-        description: `Successfully updated password for ${resetTeacher.full_name}.`,
+        title: "Password updated",
+        description: `Password updated for ${resetTeacher.full_name}.`,
       });
       
       setShowResetDialog(false);
@@ -678,13 +664,13 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
       XLSX.writeFile(wb, fileName);
 
       toast({
-        title: "Export Successful",
+        title: "Export complete",
         description: `Teacher directory has been exported to ${fileName}`,
       });
     } catch (error: any) {
       console.error('Export error:', error);
       toast({
-        title: "Export Failed",
+        title: "Export failed",
         description: error.message || "An error occurred while exporting the data.",
         variant: "destructive"
       });
@@ -720,32 +706,33 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
   const paginatedTeachers = filteredTeachers.slice((teacherPage - 1) * teacherPageSize, teacherPage * teacherPageSize);
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-500">
+    <div className="space-y-6">
       <div className="flex items-center gap-4">
-        <Button variant="ghost" size="sm" onClick={onBack} disabled={isDeleting} className="hover:bg-slate-200 dark:hover:bg-slate-800 font-semibold">
-          <ArrowLeft className="h-4 w-4 mr-2" /> Back to Schools
+        <Button variant="ghost" size="sm" onClick={onBack} disabled={isDeleting} className="text-muted-foreground hover:text-foreground">
+          <ArrowLeft className="h-4 w-4 mr-2" strokeWidth={1.5} /> Back to schools
         </Button>
       </div>
 
-      <div className="flex flex-col gap-4 bg-white dark:bg-slate-900 p-6 rounded-xl border shadow-sm">
+      <div className="flex flex-col gap-4 rounded-lg border border-border bg-card p-6">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
-            <h2 className="text-3xl font-semibold text-slate-900 dark:text-white">{schoolName}</h2>
-            <div className="flex items-center gap-2 mt-2">
+            <h2 className="text-[28px] font-medium leading-tight text-foreground">{schoolName}</h2>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mt-2">
               {(() => {
                 const onboardingStatusDisplay = getDisplayOnboardingStatus();
                 return (
-                  <Badge variant={
-                    onboardingStatusDisplay === 'Active & Onboarded' ? 'default' :
-                    onboardingStatusDisplay === 'In Progress' ? 'secondary' :
-                    'outline'
-                  } className={cn(
-                    onboardingStatusDisplay === 'Active & Onboarded' && "bg-emerald-500 hover:bg-emerald-600 text-white border-none font-semibold",
-                    onboardingStatusDisplay === 'In Progress' && "bg-blue-500 hover:bg-blue-600 text-white border-none font-semibold",
-                    onboardingStatusDisplay === 'Pending' && "border-amber-500 text-amber-600 font-semibold"
-                  )}>
+                  <span className="inline-flex items-center gap-1.5 text-[13px] text-foreground">
+                    <span
+                      className={cn(
+                        "h-1.5 w-1.5 rounded-full",
+                        onboardingStatusDisplay === 'Active & Onboarded' ? "bg-emerald-500" :
+                        onboardingStatusDisplay === 'In Progress' ? "bg-slate-300 dark:bg-slate-600" :
+                        "bg-amber-500"
+                      )}
+                      aria-hidden="true"
+                    />
                     {onboardingStatusDisplay}
-                  </Badge>
+                  </span>
                 );
               })()}
               {(() => {
@@ -753,13 +740,15 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
                   l.status === 'active' && new Date(l.end_date) > new Date()
                 );
                 return activeLicense ? (
-                  <Badge className="bg-emerald-500 hover:bg-emerald-600 text-white border-none font-semibold">
-                    Active License: {activeLicense.plan} (Expires {new Date(activeLicense.end_date).toLocaleDateString()})
-                  </Badge>
+                  <span className="inline-flex items-center gap-1.5 text-[13px] text-foreground">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+                    <span className="tabular-nums">Active license: {activeLicense.plan} (expires {new Date(activeLicense.end_date).toLocaleDateString()})</span>
+                  </span>
                 ) : (
-                  <Badge variant="destructive" className="bg-red-500 hover:bg-red-600 text-white border-none font-semibold">
-                    No Active License
-                  </Badge>
+                  <span className="inline-flex items-center gap-1.5 text-[13px] text-muted-foreground">
+                    <span className="h-1.5 w-1.5 rounded-full bg-rose-500" aria-hidden="true" />
+                    No active license
+                  </span>
                 );
               })()}
             </div>
@@ -769,63 +758,61 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
             <Button 
               variant="destructive" 
               onClick={() => setShowDeleteConfirm(true)}
-              className="shadow-lg shadow-red-500/20 font-semibold"
             >
               <Trash2 className="h-4 w-4 mr-2" />
-              Permanently Remove ({selectedIds.length})
+              Remove permanently (<span className="tabular-nums">{selectedIds.length}</span>)
             </Button>
           )}
         </div>
 
         {isDeleting && (
-          <div className="space-y-2 pt-4 border-t border-slate-100 dark:border-slate-800 animate-in slide-in-from-top-2">
-            <div className="flex justify-between text-sm font-semibold text-slate-700 dark:text-slate-300">
+          <div className="space-y-2 pt-4 border-t border-border">
+            <div className="flex justify-between text-sm font-medium text-foreground">
               <span className="flex items-center gap-2">
-                <Loader2 className="h-4 w-4 animate-spin text-red-500" />
-                Purging accounts...
+                <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                Removing accounts...
               </span>
-              <span>{deletionProgress}%</span>
+              <span className="tabular-nums">{deletionProgress}%</span>
             </div>
-            <Progress value={deletionProgress} className="h-2 bg-slate-100 dark:bg-slate-800" />
-            <p className="text-xs text-slate-500 font-medium">Please do not close this window while the operation is in progress.</p>
+            <Progress value={deletionProgress} className="h-2 bg-muted" />
+            <p className="text-xs text-muted-foreground">Keep this window open while the removal is in progress.</p>
           </div>
         )}
       </div>
 
       <Tabs defaultValue="directory" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-3 bg-slate-100 dark:bg-slate-800 p-1 rounded-lg h-auto">
-          <TabsTrigger value="directory" className="rounded-md font-semibold text-sm py-2.5">
-            <Users className="h-4 w-4 mr-1.5 shrink-0" />
-            <span className="hidden sm:inline">Staff Directory</span>
+        <TabsList className="grid w-full grid-cols-3 h-auto">
+          <TabsTrigger value="directory" className="text-[13px] py-2">
+            <Users className="h-4 w-4 mr-1.5 shrink-0" strokeWidth={1.5} />
+            <span className="hidden sm:inline">Staff directory</span>
             <span className="sm:hidden">Staff</span>
           </TabsTrigger>
-          <TabsTrigger value="project" className="rounded-md font-semibold text-sm py-2.5">
-            <Briefcase className="h-4 w-4 mr-1.5 shrink-0" />
-            <span className="hidden sm:inline">Onboarding & Tasks</span>
+          <TabsTrigger value="project" className="text-[13px] py-2">
+            <Briefcase className="h-4 w-4 mr-1.5 shrink-0" strokeWidth={1.5} />
+            <span className="hidden sm:inline">Onboarding &amp; tasks</span>
             <span className="sm:hidden">Onboarding</span>
           </TabsTrigger>
-          <TabsTrigger value="engagement" className="rounded-md font-semibold text-sm py-2.5">
-            <MessageSquare className="h-4 w-4 mr-1.5 shrink-0" />
-            <span className="hidden sm:inline">CRM & Engagement</span>
-            <span className="sm:hidden">CRM</span>
+          <TabsTrigger value="engagement" className="text-[13px] py-2">
+            <MessageSquare className="h-4 w-4 mr-1.5 shrink-0" strokeWidth={1.5} />
+            <span className="hidden sm:inline">Contacts &amp; engagement</span>
+            <span className="sm:hidden">Contacts</span>
           </TabsTrigger>
         </TabsList>
 
         {/* TAB 1: STAFF DIRECTORY */}
         <TabsContent value="directory">
-          <Card className="border-none shadow-xl bg-white/50 dark:bg-slate-900/50 backdrop-blur-sm">
+          <Card>
             <CardHeader className="pb-2">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
-                  <CardTitle>Staff Records</CardTitle>
-                  <CardDescription>Manage permanent teacher accounts for this institution.</CardDescription>
+                  <CardTitle className="text-base font-medium">Staff records</CardTitle>
+                  <CardDescription>Manage permanent teacher accounts for this school.</CardDescription>
                 </div>
                 <div className="flex flex-col md:flex-row items-center gap-3 w-full md:w-auto">
                   <div className="relative w-full md:w-80">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
                     <Input
-                      placeholder="Search by name, email or staff #..."
-                      className="pl-10 bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800 focus-visible:ring-blue-500"
+                      placeholder="Search by name, email or staff number"
+                      className="w-full"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                     />
@@ -833,18 +820,18 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
                   <Button 
                     variant="outline" 
                     onClick={handleExportToExcel}
-                    className="w-full md:w-auto border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 font-semibold"
+                    className="w-full md:w-auto"
                   >
-                    <FileSpreadsheet className="h-4 w-4 mr-2 text-green-600" />
+                    <FileSpreadsheet className="h-4 w-4 mr-2 text-muted-foreground" strokeWidth={1.5} />
                     Export to Excel
                   </Button>
                 </div>
               </div>
             </CardHeader>
             <CardContent>
-              <div className="rounded-xl border border-slate-200 dark:border-slate-800 overflow-x-auto w-full max-w-full">
+              <div className="rounded-lg border border-border overflow-x-auto w-full max-w-full">
                 <Table>
-                  <TableHeader className="bg-slate-50 dark:bg-slate-800/50">
+                  <TableHeader>
                     <TableRow>
                       <TableHead className="w-12">
                         <Checkbox 
@@ -852,12 +839,12 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
                           onCheckedChange={handleSelectAll}
                         />
                       </TableHead>
-                      <TableHead className="font-semibold">Full Name</TableHead>
-                      <TableHead className="font-semibold hidden sm:table-cell">Email / Login</TableHead>
-                      <TableHead className="font-semibold">Staff Number</TableHead>
-                      <TableHead className="font-semibold">Status</TableHead>
-                      <TableHead className="font-semibold text-right pr-6 hidden md:table-cell">Joined Date</TableHead>
-                      <TableHead className="w-20 text-right pr-6 font-semibold">Actions</TableHead>
+                      <TableHead className="text-xs">Full name</TableHead>
+                      <TableHead className="text-xs hidden sm:table-cell">Email / login</TableHead>
+                      <TableHead className="text-xs">Staff number</TableHead>
+                      <TableHead className="text-xs">Status</TableHead>
+                      <TableHead className="text-xs text-right pr-6 hidden md:table-cell">Joined date</TableHead>
+                      <TableHead className="w-20 text-right pr-6 text-xs">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -865,59 +852,62 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
                       <TableRow>
                         <TableCell colSpan={7} className="h-64 text-center">
                           <div className="flex flex-col items-center justify-center space-y-3">
-                            <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
-                            <p className="text-slate-500">Loading staff directory...</p>
+                            <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                            <p className="text-sm text-muted-foreground">Loading staff directory...</p>
                           </div>
                         </TableCell>
                       </TableRow>
                     ) : paginatedTeachers.length === 0 ? (
                       <TableRow>
                         <TableCell colSpan={7} className="h-64 text-center">
-                          <div className="flex flex-col items-center justify-center space-y-3">
-                            <Users className="h-12 w-12 text-slate-300" />
-                            <p className="text-slate-500 text-lg font-medium">No matching records found</p>
-                            <p className="text-slate-400 text-sm">Try adjusting your search criteria</p>
+                          <div className="flex flex-col items-center justify-center space-y-1">
+                            <p className="text-sm font-medium text-foreground">No matching records found</p>
+                            <p className="text-xs text-muted-foreground">Try adjusting your search.</p>
                           </div>
                         </TableCell>
                       </TableRow>
                     ) : (
                       paginatedTeachers.map((teacher) => (
-                        <TableRow key={teacher.id} className={`${selectedIds.includes(teacher.id) ? "bg-blue-50/50 dark:bg-blue-900/20" : "hover:bg-slate-50/50 dark:hover:bg-slate-800/50"} transition-colors`}>
+                        <TableRow key={teacher.id} className={cn(
+                          "transition-colors",
+                          selectedIds.includes(teacher.id) ? "bg-muted/50" : "hover:bg-muted/40"
+                        )}>
                           <TableCell>
                             <Checkbox 
                               checked={selectedIds.includes(teacher.id)}
                               onCheckedChange={() => handleToggleSelect(teacher.id)}
                             />
                           </TableCell>
-                          <TableCell className="font-semibold text-slate-900 dark:text-white">{teacher.full_name}</TableCell>
-                          <TableCell className="text-muted-foreground dark:text-slate-400 font-medium hidden sm:table-cell">{teacher.email || 'N/A'}</TableCell>
+                          <TableCell className="font-medium text-foreground">{teacher.full_name}</TableCell>
+                          <TableCell className="text-[13px] text-muted-foreground hidden sm:table-cell">{teacher.email || 'N/A'}</TableCell>
                           <TableCell>
-                            <code className="bg-slate-100 dark:bg-slate-800 text-blue-600 dark:text-blue-400 px-2 py-1 rounded text-xs font-semibold font-mono border border-blue-100 dark:border-blue-900/50">
+                            <code className="rounded bg-muted px-2 py-1 text-xs font-mono tabular-nums text-muted-foreground">
                               {teacher.staff_number || 'PENDING'}
                             </code>
                           </TableCell>
                           <TableCell>
-                            <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold ring-1 ring-inset ${
-                              teacher.employment_status === 'Active' 
-                                ? 'bg-green-50 text-green-700 ring-green-600/20 dark:bg-green-900/30 dark:text-green-400'
-                                : 'bg-red-50 text-red-700 ring-red-600/20 dark:bg-red-900/30 dark:text-red-400'
-                            }`}>
+                            <span className="inline-flex items-center gap-1.5 text-[13px] text-foreground">
+                              <span className={cn(
+                                "h-1.5 w-1.5 rounded-full",
+                                teacher.employment_status === 'Active' ? 'bg-emerald-500' : 'bg-rose-500'
+                              )} aria-hidden="true" />
                               {teacher.employment_status}
                             </span>
                           </TableCell>
-                          <TableCell className="text-sm text-slate-500 dark:text-slate-400 text-right pr-6 font-medium hidden md:table-cell">
+                          <TableCell className="text-[13px] text-muted-foreground text-right pr-6 tabular-nums hidden md:table-cell">
                             {new Date(teacher.created_at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}
                           </TableCell>
                           <TableCell className="text-right pr-6">
                             <Button
                               variant="ghost"
                               size="icon"
-                              className="h-8 w-8 text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20"
+                              className="h-8 w-8 text-muted-foreground hover:text-foreground"
                               onClick={() => {
                                 setResetTeacher(teacher);
                                 setShowResetDialog(true);
                               }}
-                              title="Change Password"
+                              title="Change password"
+                              aria-label={`Change password for ${teacher.full_name}`}
                             >
                               <Key className="h-4 w-4" />
                             </Button>
@@ -953,35 +943,35 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
               {/* Onboarding & Subscription Status Card */}
               <Card>
                 <CardHeader>
-                  <CardTitle>Project Status & Onboarding Management</CardTitle>
-                  <CardDescription>Track subscription status, implementation phases and log administrative notes.</CardDescription>
+                  <CardTitle className="text-base font-medium">Project status & onboarding</CardTitle>
+                  <CardDescription>Track subscription status, onboarding phase and internal notes.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   {projectLoading ? (
                     <div className="flex justify-center py-6">
-                      <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                      <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
                     </div>
                   ) : (
                     <>
                       <div className="max-w-md space-y-2">
-                        <Label htmlFor="onboarding-status">Onboarding Phase</Label>
+                        <Label htmlFor="onboarding-status">Onboarding phase</Label>
                         <Select value={onboardingStatus} onValueChange={setOnboardingStatus}>
                           <SelectTrigger id="onboarding-status">
                             <SelectValue placeholder="Select phase" />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="Pending">Pending (Not Started)</SelectItem>
-                            <SelectItem value="In Progress">In Progress (Active setup)</SelectItem>
-                            <SelectItem value="Active & Onboarded">Active & Fully Onboarded</SelectItem>
+                            <SelectItem value="Pending">Pending (not started)</SelectItem>
+                            <SelectItem value="In Progress">In progress (active setup)</SelectItem>
+                            <SelectItem value="Active & Onboarded">Active and fully onboarded</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
 
                       <div className="space-y-2">
-                        <Label htmlFor="admin-notes">Private Administrator Notes</Label>
+                        <Label htmlFor="admin-notes">Private administrator notes</Label>
                         <Textarea 
                           id="admin-notes"
-                          placeholder="Log subscription reminders, key stakeholder notes, special implementation rules..."
+                          placeholder="Subscription reminders, key stakeholder notes, special implementation rules..."
                           rows={4}
                           value={adminNotes}
                           onChange={(e) => setAdminNotes(e.target.value)}
@@ -991,10 +981,9 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
                       <Button 
                         onClick={handleUpdateProjectDetails} 
                         disabled={isUpdatingProject}
-                        className="bg-primary hover:bg-primary/90 text-white font-semibold"
                       >
-                        {isUpdatingProject && <Loader2 className="mr-2 h-4 w-4 animate-spin text-white" />}
-                        Save Project Details
+                        {isUpdatingProject && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                        Save project details
                       </Button>
                     </>
                   )}
@@ -1004,46 +993,39 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
               {/* Usage Metrics Card */}
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Activity className="h-5 w-5 text-blue-500" /> Active System Usage
-                  </CardTitle>
-                  <CardDescription>Real-time statistics indicating how actively the institution is using MUCHI.</CardDescription>
+                  <CardTitle className="text-base font-medium">System usage</CardTitle>
+                  <CardDescription>How actively this school is using MUCHI.</CardDescription>
                 </CardHeader>
                 <CardContent>
                   {projectLoading ? (
                     <div className="flex justify-center py-6">
-                      <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                      <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
                     </div>
                   ) : stats ? (
                     <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-                      <div className="bg-slate-50 dark:bg-slate-800 p-4 rounded-xl text-center border">
-                        <Users className="h-5 w-5 text-indigo-600 mx-auto mb-2 text-indigo-600" />
-                        <span className="text-2xl font-semibold text-slate-900 dark:text-slate-100">{stats.studentCount}</span>
-                        <p className="text-xs text-muted-foreground font-semibold mt-1">Students</p>
+                      <div className="rounded-lg border border-border bg-muted/40 p-4">
+                        <p className="text-[13px] text-muted-foreground">Students</p>
+                        <p className="mt-1 text-2xl font-medium leading-none tabular-nums text-foreground">{stats.studentCount}</p>
                       </div>
-                      <div className="bg-slate-50 dark:bg-slate-800 p-4 rounded-xl text-center border">
-                        <Users className="h-5 w-5 text-blue-500 mx-auto mb-2 text-blue-600" />
-                        <span className="text-2xl font-semibold text-slate-900 dark:text-slate-100">{stats.teacherCount}</span>
-                        <p className="text-xs text-muted-foreground font-semibold mt-1">Teachers</p>
+                      <div className="rounded-lg border border-border bg-muted/40 p-4">
+                        <p className="text-[13px] text-muted-foreground">Teachers</p>
+                        <p className="mt-1 text-2xl font-medium leading-none tabular-nums text-foreground">{stats.teacherCount}</p>
                       </div>
-                      <div className="bg-slate-50 dark:bg-slate-800 p-4 rounded-xl text-center border">
-                        <Building className="h-5 w-5 text-amber-500 mx-auto mb-2 text-amber-600" />
-                        <span className="text-2xl font-semibold text-slate-900 dark:text-slate-100">{stats.classCount}</span>
-                        <p className="text-xs text-muted-foreground font-semibold mt-1">Classes</p>
+                      <div className="rounded-lg border border-border bg-muted/40 p-4">
+                        <p className="text-[13px] text-muted-foreground">Classes</p>
+                        <p className="mt-1 text-2xl font-medium leading-none tabular-nums text-foreground">{stats.classCount}</p>
                       </div>
-                      <div className="bg-slate-50 dark:bg-slate-800 p-4 rounded-xl text-center border">
-                        <CheckCircle2 className="h-5 w-5 text-emerald-500 mx-auto mb-2 text-emerald-600" />
-                        <span className="text-2xl font-semibold text-slate-900 dark:text-slate-100">{stats.active7d}</span>
-                        <p className="text-xs text-muted-foreground font-semibold mt-1">7d Active</p>
+                      <div className="rounded-lg border border-border bg-muted/40 p-4">
+                        <p className="text-[13px] text-muted-foreground">Active (7 days)</p>
+                        <p className="mt-1 text-2xl font-medium leading-none tabular-nums text-foreground">{stats.active7d}</p>
                       </div>
-                      <div className="bg-slate-50 dark:bg-slate-800 p-4 rounded-xl text-center border col-span-2 md:col-span-1">
-                        <Clock className="h-5 w-5 text-pink-500 mx-auto mb-2 text-pink-600" />
-                        <span className="text-2xl font-semibold text-slate-900 dark:text-slate-100">{stats.active30d}</span>
-                        <p className="text-xs text-muted-foreground font-semibold mt-1">30d Active</p>
+                      <div className="rounded-lg border border-border bg-muted/40 p-4 col-span-2 md:col-span-1">
+                        <p className="text-[13px] text-muted-foreground">Active (30 days)</p>
+                        <p className="mt-1 text-2xl font-medium leading-none tabular-nums text-foreground">{stats.active30d}</p>
                       </div>
                     </div>
                   ) : (
-                    <p className="text-muted-foreground text-center">Failed to load statistics.</p>
+                    <p className="text-sm text-muted-foreground text-center">Failed to load statistics.</p>
                   )}
                 </CardContent>
               </Card>
@@ -1054,25 +1036,25 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
             <div className="lg:col-span-1">
               <Card className="h-full flex flex-col">
                 <CardHeader>
-                  <CardTitle>Implementation Checklist</CardTitle>
-                  <CardDescription>Track critical setup duties and onboarding actions for this school.</CardDescription>
+                  <CardTitle className="text-base font-medium">Implementation checklist</CardTitle>
+                  <CardDescription>Setup tasks and onboarding actions for this school.</CardDescription>
                 </CardHeader>
                 <CardContent className="flex-1 space-y-4">
                   {/* Task Form */}
-                  <form onSubmit={handleAddTask} className="space-y-3 bg-slate-50 dark:bg-slate-800 p-3 rounded-lg border">
+                  <form onSubmit={handleAddTask} className="space-y-3 bg-muted/40 p-3 rounded-lg border border-border">
                     <div className="space-y-1">
-                      <Label htmlFor="task-title" className="text-xs font-semibold">New Task Title</Label>
+                      <Label htmlFor="task-title" className="text-xs">New task title</Label>
                       <Input 
                         id="task-title"
                         placeholder="e.g. Upload timetables"
                         value={taskTitle}
                         onChange={(e) => setTaskTitle(e.target.value)}
-                        className="h-8 text-sm"
+                        className="h-8 text-xs"
                       />
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                       <div className="space-y-1">
-                        <Label htmlFor="task-category" className="text-xs font-semibold">Category</Label>
+                        <Label htmlFor="task-category" className="text-xs">Category</Label>
                         <Select value={taskCategory} onValueChange={setTaskCategory}>
                           <SelectTrigger id="task-category" className="h-8 text-xs">
                             <SelectValue placeholder="Category" />
@@ -1086,7 +1068,7 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
                         </Select>
                       </div>
                       <div className="space-y-1">
-                        <Label htmlFor="task-due" className="text-xs font-semibold">Due Date</Label>
+                        <Label htmlFor="task-due" className="text-xs">Due date</Label>
                         <Input 
                           id="task-due"
                           type="date"
@@ -1099,33 +1081,32 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
                     <Button 
                       type="submit" 
                       disabled={isAddingTask || !taskTitle}
-                      className="w-full h-8 bg-primary hover:bg-primary/90 font-semibold text-xs text-white"
+                      className="w-full h-8 text-xs"
                     >
-                      {isAddingTask ? 'Adding...' : 'Add Task'}
+                      {isAddingTask ? 'Adding...' : 'Add task'}
                     </Button>
                   </form>
 
                   {/* Tasks List */}
                   {projectLoading ? (
                     <div className="flex justify-center py-6">
-                      <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                      <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
                     </div>
                   ) : tasks.length === 0 ? (
-                    <div className="text-center py-8 text-muted-foreground border border-dashed rounded-lg">
-                      <CheckCircle2 className="h-8 w-8 text-slate-300 mx-auto mb-2" />
-                      <p className="text-xs font-medium">All tasks completed!</p>
-                      <p className="text-[10px] text-muted-foreground">Log a task above to start tracking onboarding setup.</p>
+                    <div className="text-center py-8 border border-dashed border-border rounded-lg">
+                      <p className="text-xs font-medium text-foreground">All tasks completed</p>
+                      <p className="text-xs text-muted-foreground mt-1">Add a task above to start tracking onboarding setup.</p>
                     </div>
                   ) : (
-                    <div className="space-y-2 overflow-y-auto max-h-[350px] pr-1">
+                    <div className="space-y-2 overflow-y-auto max-h-96 pr-1">
                       {tasks.map((task) => (
                         <div 
                           key={task.id} 
                           className={cn(
                             "flex items-start justify-between gap-2 p-2.5 rounded-lg border text-sm transition-colors",
                             task.status === 'completed' 
-                              ? "bg-slate-50 dark:bg-slate-800/30 border-slate-100 text-slate-400 line-through" 
-                              : "bg-white dark:bg-slate-900 border-slate-200 text-slate-700"
+                              ? "bg-muted/40 border-border" 
+                              : "border-border"
                           )}
                         >
                           <div className="flex items-start gap-2.5 flex-1 min-w-0">
@@ -1135,20 +1116,17 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
                               className="mt-0.5"
                             />
                             <div className="min-w-0">
-                              <p className="font-semibold leading-tight break-words text-xs">{task.title}</p>
-                              <div className="flex items-center gap-1.5 mt-1 flex-wrap">
-                                <span className={cn(
-                                  "text-[9px] px-1.5 py-0.5 rounded font-semibold",
-                                  task.category === 'onboarding' ? 'bg-blue-100 text-blue-800' :
-                                  task.category === 'billing' ? 'bg-amber-100 text-amber-800' :
-                                  task.category === 'support' ? 'bg-purple-100 text-purple-800' :
-                                  'bg-slate-100 text-slate-800'
-                                )}>
+                              <p className={cn(
+                                "font-medium leading-tight break-words text-xs",
+                                task.status === 'completed' ? "text-muted-foreground line-through" : "text-foreground"
+                              )}>{task.title}</p>
+                              <div className="flex items-center gap-2 mt-1 flex-wrap">
+                                <span className="text-xs text-muted-foreground capitalize">
                                   {task.category}
                                 </span>
                                 {task.due_date && (
-                                  <span className="text-[10px] text-muted-foreground flex items-center font-semibold">
-                                    <Calendar className="h-3 w-3 mr-0.5" /> 
+                                  <span className="text-xs text-muted-foreground inline-flex items-center gap-1 tabular-nums">
+                                    <Calendar className="h-4 w-4 shrink-0" strokeWidth={1.5} /> 
                                     {new Date(task.due_date).toLocaleDateString()}
                                   </span>
                                 )}
@@ -1160,9 +1138,10 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
                             variant="ghost" 
                             size="icon" 
                             onClick={() => handleDeleteTask(task.id)}
-                            className="h-6 w-6 text-slate-400 hover:text-red-500 hover:bg-red-50 mt-[-2px] shrink-0"
+                            className="h-8 w-8 shrink-0 text-muted-foreground hover:text-destructive"
+                            aria-label={`Delete task ${task.title}`}
                           >
-                            <Trash className="h-3.5 w-3.5" />
+                            <Trash className="h-4 w-4" />
                           </Button>
                         </div>
                       ))}
@@ -1186,67 +1165,67 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
               <Card>
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
                   <div>
-                    <CardTitle>School Contacts</CardTitle>
+                    <CardTitle className="text-base font-medium">School contacts</CardTitle>
                     <CardDescription>Key stakeholders at the school.</CardDescription>
                   </div>
-                  <Button size="icon" variant="outline" onClick={openAddContactDialog} className="h-8 w-8 text-blue-600 border-blue-200">
+                  <Button size="icon" variant="outline" onClick={openAddContactDialog} className="h-8 w-8" aria-label="Add contact">
                     <Plus className="h-4 w-4" />
                   </Button>
                 </CardHeader>
                 <CardContent className="space-y-3">
                   {projectLoading ? (
                     <div className="flex justify-center py-4">
-                      <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                      <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
                     </div>
                   ) : contacts.length === 0 ? (
-                    <div className="text-center py-6 text-muted-foreground">
-                      <UserPlus className="h-8 w-8 text-slate-300 mx-auto mb-2" />
-                      <p className="text-xs font-semibold">No contacts registered yet.</p>
-                      <Button variant="link" size="sm" onClick={openAddContactDialog} className="text-blue-500 text-xs">
-                        Add Representative
+                    <div className="text-center py-6">
+                      <p className="text-xs text-muted-foreground">No contacts added yet</p>
+                      <Button variant="link" size="sm" onClick={openAddContactDialog} className="text-xs">
+                        Add representative
                       </Button>
                     </div>
                   ) : (
-                    <div className="space-y-2 overflow-y-auto max-h-[300px] pr-1">
+                    <div className="space-y-2 overflow-y-auto max-h-96 pr-1">
                       {contacts.map((contact) => (
-                        <div key={contact.id} className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-xl border flex flex-col gap-1.5 relative group hover:border-slate-300 transition-colors">
-                          <div className="flex items-start justify-between pr-14">
-                            <div>
-                              <p className="font-semibold text-slate-900 dark:text-white text-sm">{contact.name}</p>
-                              <p className="text-xs text-muted-foreground font-semibold">{contact.role || 'Representative'}</p>
+                        <div key={contact.id} className="p-3 bg-muted/40 rounded-lg border border-border flex flex-col gap-1.5">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="font-medium text-foreground text-sm break-words">{contact.name}</p>
+                              <p className="text-xs text-muted-foreground">{contact.role || 'Representative'}</p>
+                            </div>
+                            <div className="flex items-center gap-1 shrink-0">
+                              <Button 
+                                variant="ghost" 
+                                size="icon" 
+                                onClick={() => openEditContactDialog(contact)}
+                                className="h-8 w-8 text-muted-foreground hover:text-foreground"
+                                aria-label={`Edit ${contact.name}`}
+                              >
+                                <Pencil className="h-4 w-4" />
+                              </Button>
+                              <Button 
+                                variant="ghost" 
+                                size="icon" 
+                                onClick={() => handleDeleteContact(contact.id)}
+                                className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                                aria-label={`Delete ${contact.name}`}
+                              >
+                                <Trash className="h-4 w-4" />
+                              </Button>
                             </div>
                           </div>
 
-                          <div className="space-y-0.5 mt-1.5 border-t pt-1.5">
+                          <div className="space-y-1 mt-1 border-t border-border pt-2">
                             {contact.phone && (
-                              <p className="text-xs text-slate-600 flex items-center font-medium">
-                                <Phone className="h-3 w-3 text-slate-400 mr-1.5" /> {contact.phone}
+                              <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+                                <Phone className="h-4 w-4 shrink-0" strokeWidth={1.5} /> {contact.phone}
                               </p>
                             )}
                             {contact.email && (
-                              <p className="text-xs text-slate-600 flex items-center font-medium truncate">
-                                <Mail className="h-3 w-3 text-slate-400 mr-1.5" /> {contact.email}
+                              <p className="text-xs text-muted-foreground flex items-center gap-1.5 min-w-0">
+                                <Mail className="h-4 w-4 shrink-0" strokeWidth={1.5} /> <span className="truncate">{contact.email}</span>
                               </p>
                             )}
-                          </div>
-
-                          <div className="absolute right-2 top-2 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                            <Button 
-                              variant="ghost" 
-                              size="icon" 
-                              onClick={() => openEditContactDialog(contact)}
-                              className="h-6 w-6 text-slate-500 hover:text-blue-600 hover:bg-slate-200"
-                            >
-                              <Key className="h-3.5 w-3.5" />
-                            </Button>
-                            <Button 
-                              variant="ghost" 
-                              size="icon" 
-                              onClick={() => handleDeleteContact(contact.id)}
-                              className="h-6 w-6 text-slate-500 hover:text-red-600 hover:bg-slate-200"
-                            >
-                              <Trash className="h-3.5 w-3.5 text-red-500" />
-                            </Button>
                           </div>
                         </div>
                       ))}
@@ -1258,20 +1237,20 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
               {/* Log Communication Form */}
               <Card>
                 <CardHeader>
-                  <CardTitle>Log Interaction</CardTitle>
-                  <CardDescription>Record call, email, or meeting details for auditing and CRM timelines.</CardDescription>
+                  <CardTitle className="text-base font-medium">Log interaction</CardTitle>
+                  <CardDescription>Record calls, emails or meetings in the engagement history.</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <form onSubmit={handleLogContact} className="space-y-4">
                     <div className="grid grid-cols-2 gap-3">
                       <div className="space-y-1">
-                        <Label htmlFor="log-contact" className="text-xs font-semibold">Contacted Person</Label>
+                        <Label htmlFor="log-contact" className="text-xs">Contacted person</Label>
                         <Select value={logContactedWith} onValueChange={setLogContactedWith}>
                           <SelectTrigger id="log-contact" className="h-9">
                             <SelectValue placeholder="Select contact" />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="general">General (No Specific Contact)</SelectItem>
+                            <SelectItem value="general">General (no specific contact)</SelectItem>
                             {contacts.map(c => (
                               <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
                             ))}
@@ -1279,7 +1258,7 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
                         </Select>
                       </div>
                       <div className="space-y-1">
-                        <Label htmlFor="log-channel" className="text-xs font-semibold">Channel</Label>
+                        <Label htmlFor="log-channel" className="text-xs">Channel</Label>
                         <Select value={logChannel} onValueChange={setLogChannel}>
                           <SelectTrigger id="log-channel" className="h-9">
                             <SelectValue placeholder="Select channel" />
@@ -1288,17 +1267,17 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
                             <SelectItem value="Call">Call</SelectItem>
                             <SelectItem value="Email">Email</SelectItem>
                             <SelectItem value="WhatsApp">WhatsApp</SelectItem>
-                            <SelectItem value="In-Person">In-Person</SelectItem>
+                            <SelectItem value="In-Person">In-person</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
                     </div>
 
                     <div className="space-y-1">
-                      <Label htmlFor="log-summary" className="text-xs font-semibold">Discussion Summary</Label>
+                      <Label htmlFor="log-summary" className="text-xs">Discussion summary</Label>
                       <Textarea 
                         id="log-summary"
-                        placeholder="What did you discuss? What issues did they mention?"
+                        placeholder="What was discussed? What issues came up?"
                         value={logSummary}
                         onChange={(e) => setLogSummary(e.target.value)}
                         rows={3}
@@ -1308,23 +1287,23 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
 
                     <div className="grid grid-cols-2 gap-3">
                       <div className="space-y-1">
-                        <Label htmlFor="log-outcome" className="text-xs font-semibold">Outcome Status</Label>
+                        <Label htmlFor="log-outcome" className="text-xs">Outcome</Label>
                         <Input 
                           id="log-outcome"
-                          placeholder="e.g. Satisfied, Promised payment"
+                          placeholder="e.g. Satisfied, promised payment"
                           value={logOutcome}
                           onChange={(e) => setLogOutcome(e.target.value)}
-                          className="h-9 text-xs font-semibold"
+                          className="h-9 text-xs"
                         />
                       </div>
                       <div className="space-y-1">
-                        <Label htmlFor="log-next" className="text-xs font-semibold">Next Action Steps</Label>
+                        <Label htmlFor="log-next" className="text-xs">Next step</Label>
                         <Input 
                           id="log-next"
                           placeholder="e.g. Call back on Monday"
                           value={logNextStep}
                           onChange={(e) => setLogNextStep(e.target.value)}
-                          className="h-9 text-xs font-semibold"
+                          className="h-9 text-xs"
                         />
                       </div>
                     </div>
@@ -1332,9 +1311,9 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
                     <Button 
                       type="submit" 
                       disabled={isLoggingContact || !logSummary} 
-                      className="w-full bg-primary hover:bg-primary/90 text-white font-semibold"
+                      className="w-full"
                     >
-                      {isLoggingContact ? 'Saving Record...' : 'Log Engagement'}
+                      {isLoggingContact ? 'Saving...' : 'Log interaction'}
                     </Button>
                   </form>
                 </CardContent>
@@ -1346,103 +1325,95 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
             <div className="lg:col-span-2">
               <Card className="h-full flex flex-col">
                 <CardHeader>
-                  <CardTitle>Engagement History Timeline</CardTitle>
-                  <CardDescription>Chronological logs of correspondence with the administration.</CardDescription>
+                  <CardTitle className="text-base font-medium">Engagement history</CardTitle>
+                  <CardDescription>Record of contact with the school administration.</CardDescription>
                 </CardHeader>
                 <CardContent className="flex-1">
                   {projectLoading ? (
                     <div className="flex justify-center py-10">
-                      <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                      <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
                     </div>
                   ) : contactLogs.length === 0 ? (
-                    <div className="text-center py-16 text-muted-foreground border border-dashed rounded-lg">
-                      <FileText className="h-12 w-12 text-slate-300 mx-auto mb-3" />
-                      <p className="text-lg font-semibold">No engagement logs recorded.</p>
-                      <p className="text-sm">Use the form on the left to record the first communication detail.</p>
+                    <div className="text-center py-16 border border-dashed border-border rounded-lg">
+                      <p className="text-sm font-medium text-foreground">No engagement logged yet</p>
+                      <p className="text-xs text-muted-foreground mt-1">Use the form to record the first interaction.</p>
                     </div>
                   ) : (
-                    <div className="relative pl-6 border-l-2 border-slate-200 dark:border-slate-800 space-y-6 max-h-[700px] overflow-y-auto pr-1">
-                      {contactLogs.map((log) => (
-                        <div key={log.id} className="relative animate-in slide-in-from-left-2 duration-300">
-                          {/* Timeline Dot */}
-                          <div className={cn(
-                            "absolute -left-[31px] top-1 h-4 w-4 rounded-full border-2 border-white dark:border-slate-950 flex items-center justify-center",
-                            log.channel === 'Call' ? 'bg-blue-500' :
-                            log.channel === 'Email' ? 'bg-amber-500' :
-                            log.channel === 'WhatsApp' ? 'bg-emerald-500' :
-                            'bg-indigo-500'
-                          )} />
-
-                          <div className="bg-slate-50 dark:bg-slate-800/40 p-4 rounded-xl border relative group hover:border-slate-300 transition-colors">
-                            {/* Header */}
-                            <div className="flex justify-between items-start gap-4">
-                              <div>
-                                <span className={cn(
-                                  "text-[10px] px-2 py-0.5 rounded font-semibold text-white",
-                                  log.channel === 'Call' ? 'bg-blue-500' :
-                                  log.channel === 'Email' ? 'bg-amber-500' :
-                                  log.channel === 'WhatsApp' ? 'bg-emerald-500' :
-                                  'bg-indigo-500'
-                                )}>
-                                  {log.channel}
-                                </span>
-                                <h4 className="text-sm font-semibold text-slate-800 dark:text-slate-100 mt-1.5 flex items-center gap-1.5 flex-wrap">
-                                  <span>Logged by {log.contacted_by_profile?.full_name || 'System Admin'}</span>
-                                  {log.school_contacts && (
-                                    <>
-                                      <span className="text-slate-400 font-medium">with</span>
-                                      <span className="underline decoration-indigo-300 font-semibold">{log.school_contacts.name}</span>
-                                    </>
-                                  )}
-                                </h4>
-                              </div>
-                              <span className="text-xs text-muted-foreground font-semibold shrink-0">
-                                {new Date(log.contacted_at).toLocaleDateString(undefined, {
-                                  month: 'short',
-                                  day: 'numeric',
-                                  hour: '2-digit',
-                                  minute: '2-digit'
-                                })}
-                              </span>
+                    <div className="max-h-96 overflow-y-auto pr-1">
+                      <div className="space-y-5">
+                        {contactLogs.map((log) => (
+                          <div key={log.id} className="flex gap-3">
+                            {/* Timeline marker */}
+                            <div className="flex flex-col items-center">
+                              <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-slate-300 dark:bg-slate-600" aria-hidden="true" />
+                              <span className="mt-1 w-px flex-1 bg-border" aria-hidden="true" />
                             </div>
 
-                            {/* Summary */}
-                            <p className="text-sm text-slate-700 dark:text-slate-300 mt-2.5 leading-relaxed break-words whitespace-pre-line bg-white dark:bg-slate-900/50 p-2.5 rounded-lg border border-slate-100 dark:border-slate-800/50 font-medium">
-                              {log.summary}
-                            </p>
-
-                            {/* Metadata outcomes / next step */}
-                            {(log.status_outcome || log.next_step) && (
-                              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 mt-3 pt-3 border-t">
-                                {log.status_outcome && (
-                                  <div className="text-xs">
-                                    <span className="text-muted-foreground font-semibold block text-[9px]">Outcome Status</span>
-                                    <span className="font-semibold text-slate-800 dark:text-slate-200">{log.status_outcome}</span>
-                                  </div>
-                                )}
-                                {log.next_step && (
-                                  <div className="text-xs">
-                                    <span className="text-muted-foreground font-semibold block text-[9px]">Next Action Step</span>
-                                    <span className="font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-1">
-                                      <ArrowUpRight className="h-3.5 w-3.5 text-blue-500 shrink-0" /> {log.next_step}
+                            <div className="min-w-0 flex-1 rounded-lg border border-border bg-muted/40 p-4">
+                              {/* Header */}
+                              <div className="flex justify-between items-start gap-3">
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-2 flex-wrap text-xs text-muted-foreground">
+                                    <span>{log.channel}</span>
+                                    <span aria-hidden="true">·</span>
+                                    <span className="tabular-nums">
+                                      {new Date(log.contacted_at).toLocaleDateString(undefined, {
+                                        month: 'short',
+                                        day: 'numeric',
+                                        hour: '2-digit',
+                                        minute: '2-digit'
+                                      })}
                                     </span>
                                   </div>
-                                )}
+                                  <h4 className="mt-1 text-sm font-medium text-foreground break-words">
+                                    Logged by {log.contacted_by_profile?.full_name || 'System Admin'}
+                                    {log.school_contacts && (
+                                      <>
+                                        <span className="font-normal text-muted-foreground"> with </span>
+                                        <span>{log.school_contacts.name}</span>
+                                      </>
+                                    )}
+                                  </h4>
+                                </div>
+                                <Button 
+                                  variant="ghost" 
+                                  size="icon" 
+                                  onClick={() => handleDeleteLog(log.id)}
+                                  className="h-8 w-8 shrink-0 text-muted-foreground hover:text-destructive"
+                                  aria-label="Delete interaction log"
+                                >
+                                  <Trash className="h-4 w-4" />
+                                </Button>
                               </div>
-                            )}
 
-                            {/* Delete Log Button */}
-                            <Button 
-                              variant="ghost" 
-                              size="icon" 
-                              onClick={() => handleDeleteLog(log.id)}
-                              className="absolute right-2 top-2 h-6 w-6 text-slate-400 hover:text-red-500 hover:bg-slate-200 opacity-0 group-hover:opacity-100 transition-opacity"
-                            >
-                              <Trash className="h-3.5 w-3.5" />
-                            </Button>
+                              {/* Summary */}
+                              <p className="text-sm text-foreground mt-3 leading-relaxed break-words whitespace-pre-line bg-card p-3 rounded-md border border-border">
+                                {log.summary}
+                              </p>
+
+                              {/* Metadata outcomes / next step */}
+                              {(log.status_outcome || log.next_step) && (
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3 pt-3 border-t border-border">
+                                  {log.status_outcome && (
+                                    <div>
+                                      <span className="block text-xs text-muted-foreground">Outcome</span>
+                                      <span className="text-[13px] text-foreground">{log.status_outcome}</span>
+                                    </div>
+                                  )}
+                                  {log.next_step && (
+                                    <div>
+                                      <span className="block text-xs text-muted-foreground">Next step</span>
+                                      <span className="text-[13px] text-foreground flex items-center gap-1.5">
+                                        <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground" strokeWidth={1.5} /> {log.next_step}
+                                      </span>
+                                    </div>
+                                  )}
+                                </div>
+                              )}
+                            </div>
                           </div>
-                        </div>
-                      ))}
+                        ))}
+                      </div>
                     </div>
                   )}
                 </CardContent>
@@ -1457,14 +1428,14 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
       <Dialog open={isContactDialogOpen} onOpenChange={setIsContactDialogOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>{editingContact ? 'Edit Contact Representative' : 'Add Representative'}</DialogTitle>
+            <DialogTitle>{editingContact ? 'Edit contact' : 'Add contact'}</DialogTitle>
             <DialogDescription>
-              Provide contact details of school stakeholders for project follow-ups.
+              Contact details for school stakeholders involved in follow-ups.
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleAddContact} className="space-y-4 py-2">
             <div className="space-y-2">
-              <Label htmlFor="contact-name">Full Name</Label>
+              <Label htmlFor="contact-name">Full name</Label>
               <Input
                 id="contact-name"
                 placeholder="e.g. Mr. John Phiri"
@@ -1474,17 +1445,17 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="contact-role">Position / Role</Label>
+              <Label htmlFor="contact-role">Role</Label>
               <Input
                 id="contact-role"
-                placeholder="e.g. Head Teacher, ICT Coordinator, Bursar"
+                placeholder="e.g. Head teacher, ICT coordinator, bursar"
                 value={contactRole}
                 onChange={(e) => setContactRole(e.target.value)}
               />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="contact-phone">Phone Number</Label>
+                <Label htmlFor="contact-phone">Phone number</Label>
                 <Input
                   id="contact-phone"
                   placeholder="e.g. +260977000000"
@@ -1493,7 +1464,7 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="contact-email">Email Address</Label>
+                <Label htmlFor="contact-email">Email address</Label>
                 <Input
                   id="contact-email"
                   type="email"
@@ -1510,10 +1481,9 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
               <Button 
                 type="submit" 
                 disabled={isAddingContact || !contactName}
-                className="bg-primary hover:bg-primary/90 text-white font-semibold"
               >
-                {isAddingContact && <Loader2 className="mr-2 h-4 w-4 animate-spin text-white" />}
-                {editingContact ? 'Save Changes' : 'Create Contact'}
+                {isAddingContact && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {editingContact ? 'Save changes' : 'Add contact'}
               </Button>
             </DialogFooter>
           </form>
@@ -1523,9 +1493,9 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
       <ConfirmDialog
         open={showDeleteConfirm}
         onOpenChange={setShowDeleteConfirm}
-        title="CRITICAL ACTION REQUIRED"
-        description={`You are about to initiate a PERMANENT DESTruction of ${selectedIds.length} teacher accounts. This process will purge all database profiles and cloud authentication records associated with these individuals. THIS OPERATION IS IRREVERSIBLE.`}
-        confirmLabel="Destroy Accounts Permanently"
+        title="Delete teacher accounts permanently"
+        description={`This permanently deletes ${selectedIds.length} teacher accounts, including their database profiles and login records. This cannot be undone.`}
+        confirmLabel="Delete permanently"
         variant="danger"
         loading={isDeleting}
         onConfirm={handleBulkDelete}
@@ -1534,14 +1504,14 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
       <Dialog open={showResetDialog} onOpenChange={setShowResetDialog}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Reset Password</DialogTitle>
+            <DialogTitle>Reset password</DialogTitle>
             <DialogDescription>
               Enter a new login password for {resetTeacher?.full_name}.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-2">
-              <Label htmlFor="password">New Password</Label>
+              <Label htmlFor="password">New password</Label>
               <Input
                 id="password"
                 type="password"
@@ -1561,7 +1531,7 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
               disabled={isResetting || !newPassword || newPassword.length < 6}
             >
               {isResetting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Update Password
+              Update password
             </Button>
           </DialogFooter>
         </DialogContent>

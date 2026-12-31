@@ -74,14 +74,14 @@ const userSchema = z.object({
 
 
 const ROLE_OPTIONS = [
-  { id: 'system_admin', name: 'System Admin' },
-  { id: 'school_admin', name: 'School Admin' },
+  { id: 'system_admin', name: 'System admin' },
+  { id: 'school_admin', name: 'School admin' },
   { id: 'registrar', name: 'Registrar' },
-  { id: 'exam_officer', name: 'Exam Officer' },
+  { id: 'exam_officer', name: 'Exam officer' },
   { id: 'accounts', name: 'Accounts / Bursar' },
-  { id: 'content_manager', name: 'Content Manager' },
-  { id: 'academic_auditor', name: 'Academic Auditor' },
-  { id: 'government', name: 'Government Official' },
+  { id: 'content_manager', name: 'Content manager' },
+  { id: 'academic_auditor', name: 'Academic auditor' },
+  { id: 'government', name: 'Government official' },
 ];
 
 interface UserProfile {
@@ -208,14 +208,14 @@ export default function UserManagement() {
         throw new Error(errorData.message || 'Failed to create user');
       }
 
-      toast({ title: "User created successfully" });
+      toast({ title: "User created" });
       setIsDialogOpen(false);
       form.reset();
       fetchUsers();
     } catch (error: any) {
       toast({
         variant: "destructive",
-        title: "Operation failed",
+        title: "Could not create user",
         description: error.message,
       });
     }
@@ -242,7 +242,7 @@ export default function UserManagement() {
         throw new Error(errorData.message || 'Failed to update user');
       }
 
-      toast({ title: "User updated successfully" });
+      toast({ title: "User updated" });
       setIsDialogOpen(false);
       setEditingUser(null);
       form.reset();
@@ -251,7 +251,7 @@ export default function UserManagement() {
     } catch (error: any) {
       toast({
         variant: "destructive",
-        title: "Update failed",
+        title: "Could not update user",
         description: error.message,
       });
     }
@@ -274,11 +274,11 @@ export default function UserManagement() {
         throw new Error(errorData.message || 'Failed to delete user');
       }
 
-      toast({ title: "User deleted successfully" });
+      toast({ title: "User deleted" });
       setDeleteTargetId(null);
       fetchUsers();
     } catch (error: any) {
-      toast({ variant: "destructive", title: "Delete failed", description: error.message });
+      toast({ variant: "destructive", title: "Could not delete user", description: error.message });
     } finally {
       setIsDeleting(false);
     }
@@ -302,7 +302,7 @@ export default function UserManagement() {
 
       const result = await response.json();
       toast({ 
-        title: "System Purge Complete", 
+        title: "Purge complete", 
         description: result.message 
       });
       
@@ -353,29 +353,29 @@ export default function UserManagement() {
   );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
         <div>
-          <h2 className="text-2xl font-semibold">User Management</h2>
-          <p className="text-muted-foreground">Manage system administrators and school administrators</p>
+          <h2 className="text-[28px] font-medium leading-tight text-foreground">User management</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Manage system administrators and school administrators</p>
         </div>
         <div className="flex flex-wrap gap-2 w-full sm:w-auto">
           <Button 
             variant="outline" 
-            className="text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200 flex-1 sm:flex-none"
+            className="flex-1 sm:flex-none text-destructive border-border hover:bg-destructive/10 hover:text-destructive"
             onClick={() => setIsPurgeConfirmOpen(true)}
           >
-            <ShieldAlert className="mr-2 h-4 w-4" /> Purge Users
+            <ShieldAlert className="mr-2 h-4 w-4" /> Purge users
           </Button>
           <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
             <DialogTrigger asChild>
               <Button onClick={openCreateDialog} className="flex-1 sm:flex-none">
-                <Plus className="mr-2 h-4 w-4" /> Add User
+                <Plus className="mr-2 h-4 w-4" /> Add user
               </Button>
             </DialogTrigger>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>{editingUser ? 'Edit User' : 'Add New User'}</DialogTitle>
+              <DialogTitle>{editingUser ? 'Edit user' : 'Add user'}</DialogTitle>
               <DialogDescription>
                 {editingUser ? 'Update user details below.' : 'Enter the details for the new user.'}
               </DialogDescription>
@@ -387,9 +387,9 @@ export default function UserManagement() {
                   name="full_name"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Full Name</FormLabel>
+                      <FormLabel>Full name</FormLabel>
                       <FormControl>
-                        <Input placeholder="John Doe" {...field} />
+                        <Input placeholder="Full name" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -418,7 +418,7 @@ export default function UserManagement() {
                         <FormItem>
                           <FormLabel>Password</FormLabel>
                           <FormControl>
-                            <Input type="password" placeholder="******" {...field} />
+                            <Input type="password" placeholder="••••••" {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -432,7 +432,7 @@ export default function UserManagement() {
                   name="role"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Primary Role</FormLabel>
+                      <FormLabel>Primary role</FormLabel>
                       <Select onValueChange={field.onChange} defaultValue={field.value}>
                         <FormControl>
                           <SelectTrigger>
@@ -455,7 +455,7 @@ export default function UserManagement() {
                   name="secondary_role"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Secondary Role (Optional)</FormLabel>
+                      <FormLabel>Secondary role (optional)</FormLabel>
                       <Select onValueChange={field.onChange} value={field.value || 'none'}>
                         <FormControl>
                           <SelectTrigger>
@@ -465,11 +465,11 @@ export default function UserManagement() {
                         <SelectContent>
                           <SelectItem value="none">None</SelectItem>
                           <SelectItem value="teacher">Teacher</SelectItem>
-                          <SelectItem value="school_admin">School Admin</SelectItem>
+                          <SelectItem value="school_admin">School admin</SelectItem>
                         </SelectContent>
                       </Select>
                       <FormDescription className="text-xs">
-                        Allow user to switch between portals (e.g. Admin + Teacher).
+                        Allow user to switch between portals (e.g. admin + teacher).
                       </FormDescription>
                       <FormMessage />
                     </FormItem>
@@ -490,7 +490,7 @@ export default function UserManagement() {
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            <SelectItem value="none">No School Assigned</SelectItem>
+                            <SelectItem value="none">No school assigned</SelectItem>
                             {schools.map((school) => (
                               <SelectItem key={school.id} value={school.id}>
                                 {school.name}
@@ -506,7 +506,7 @@ export default function UserManagement() {
 
                 <DialogFooter>
                   <Button type="submit">
-                    {editingUser ? 'Save Changes' : 'Create User'}
+                    {editingUser ? 'Save changes' : 'Create user'}
                   </Button>
                 </DialogFooter>
               </form>
@@ -518,9 +518,9 @@ export default function UserManagement() {
 
       <div className="flex items-center space-x-2">
         <div className="relative flex-1">
-          <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Search users..."
+            placeholder="Search users"
             className="pl-8 max-w-sm"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -528,63 +528,55 @@ export default function UserManagement() {
         </div>
       </div>
 
-      <div className="rounded-md border overflow-x-auto w-full">
+      <div className="overflow-x-auto">
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>User</TableHead>
-              <TableHead>Role</TableHead>
-              <TableHead>School</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
+              <TableHead className="text-xs">User</TableHead>
+              <TableHead className="text-xs">Role</TableHead>
+              <TableHead className="text-xs">School</TableHead>
+              <TableHead className="text-xs text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {loading ? (
               <TableRow>
                 <TableCell colSpan={4} className="h-24 text-center">
-                  <Loader2 className="h-6 w-6 animate-spin mx-auto" />
+                  <Loader2 className="h-4 w-4 animate-spin mx-auto text-muted-foreground" />
                 </TableCell>
               </TableRow>
             ) : filteredUsers.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={4} className="h-24 text-center text-muted-foreground">
-                  No users found.
+                <TableCell colSpan={4} className="h-24 text-center text-sm text-muted-foreground">
+                  No users found
                 </TableCell>
               </TableRow>
             ) : (
               filteredUsers.map((user) => (
                 <TableRow key={user.id}>
-                  <TableCell className="font-medium">
+                  <TableCell className="py-3 font-medium text-foreground">
                     <div className="flex items-center gap-2">
                       <Users className="h-4 w-4 text-muted-foreground" />
                       {user.full_name}
                     </div>
                   </TableCell>
-                  <TableCell>
-                    <div className="flex gap-1 flex-wrap">
-                      <span className={`px-2 py-1 rounded text-xs font-medium ${
-                          user.role === 'system_admin'
-                            ? 'bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-300'
-                            : user.role === 'government'
-                            ? 'bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300'
-                            : user.role === 'school_admin'
-                            ? 'bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300'
-                            : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300'
-                        }`}>
+                  <TableCell className="py-3">
+                    <div className="flex gap-1.5 flex-wrap items-baseline">
+                      <span className="text-[13px] text-foreground">
                         {user.role.replace('_', ' ')}
                       </span>
                       {user.secondary_role && user.secondary_role !== 'none' && (
-                        <span className="px-2 py-1 rounded text-xs font-medium bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                        <span className="text-[13px] text-muted-foreground">
                           + {user.secondary_role.replace('_', ' ')}
                         </span>
                       )}
                     </div>
                   </TableCell>
-                  <TableCell>{user.schools?.name || '-'}</TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="py-3 text-[13px] text-muted-foreground">{user.schools?.name || '—'}</TableCell>
+                  <TableCell className="py-3 text-right">
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" className="h-8 w-8 p-0">
+                        <Button variant="ghost" className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground">
                           <span className="sr-only">Open menu</span>
                           <MoreVertical className="h-4 w-4" />
                         </Button>
@@ -592,17 +584,17 @@ export default function UserManagement() {
                       <DropdownMenuContent align="end">
                         <DropdownMenuLabel>Actions</DropdownMenuLabel>
                         <DropdownMenuItem onClick={() => openEditDialog(user)}>
-                          <Edit className="mr-2 h-4 w-4" /> Edit Details
+                          <Edit className="mr-2 h-4 w-4" /> Edit details
                         </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => toast({ title: "Reset Password", description: "Password reset link sent to user email." })}>
-                          <Key className="mr-2 h-4 w-4" /> Reset Password
+                        <DropdownMenuItem onClick={() => toast({ title: "Password reset", description: "Password reset link sent to user email." })}>
+                          <Key className="mr-2 h-4 w-4" /> Reset password
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem
-                          className="text-red-600 focus:text-red-600"
+                          className="text-destructive focus:text-destructive focus:bg-destructive/10"
                           onClick={() => setDeleteTargetId(user.id)}
                         >
-                          <Trash2 className="mr-2 h-4 w-4" /> Delete User
+                          <Trash2 className="mr-2 h-4 w-4" /> Delete user
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
@@ -616,9 +608,9 @@ export default function UserManagement() {
       <ConfirmDialog
         open={!!deleteTargetId}
         onOpenChange={(open) => !open && setDeleteTargetId(null)}
-        title="Delete User?"
-        description="Are you sure you want to delete this user? This will permanently remove their account and login access. This action cannot be undone."
-        confirmLabel="Delete User"
+        title="Delete user"
+        description="This permanently removes the user's account and login access and cannot be undone."
+        confirmLabel="Delete user"
         variant="danger"
         loading={isDeleting}
         onConfirm={handleDelete}
@@ -627,9 +619,9 @@ export default function UserManagement() {
       <ConfirmDialog
         open={isPurgeConfirmOpen}
         onOpenChange={setIsPurgeConfirmOpen}
-        title="SYSTEM-WIDE PURGE"
-        description="DANGER: This will permanently delete ALL users (School Admins, Teachers, Students, etc.) from the entire system. ONLY System Administrators will remain. This action is IRREVERSIBLE. Do you want to proceed?"
-        confirmLabel="Purge All Non-System Users"
+        title="Purge non-system users"
+        description="This permanently deletes all non-system users from the system. Only system administrators will remain. This cannot be undone."
+        confirmLabel="Purge users"
         variant="danger"
         loading={isPurging}
         onConfirm={handlePurgeUsers}

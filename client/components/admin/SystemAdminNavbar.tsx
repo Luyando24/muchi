@@ -231,10 +231,10 @@ export default function SystemAdminNavbar({
               className="lg:hidden"
               onClick={() => setIsSidebarOpen(!isSidebarOpen)}
             >
-              {isSidebarOpen ? <X className="h-[18px] w-[18px]" strokeWidth={1.5} /> : <Menu className="h-[18px] w-[18px]" strokeWidth={1.5} />}
+              {isSidebarOpen ? <X className="h-5 w-5" strokeWidth={1.5} /> : <Menu className="h-5 w-5" strokeWidth={1.5} />}
             </Button>
             <div className="flex items-center gap-2.5">
-              <GraduationCap className="h-[18px] w-[18px] text-primary" strokeWidth={1.5} />
+              <GraduationCap className="h-5 w-5 text-primary" strokeWidth={1.5} />
               <h1 className="text-[17px] font-medium leading-none text-foreground">
                 MUCHI System Admin
               </h1>
@@ -262,7 +262,7 @@ export default function SystemAdminNavbar({
               </PopoverTrigger>
               <PopoverContent className="w-[300px] md:w-[400px] p-0" align="start">
                 <div className="p-4 border-b">
-                  <p className="text-sm font-medium text-muted-foreground">Search Results</p>
+                  <p className="text-sm font-medium text-muted-foreground">Search results</p>
                 </div>
                 <div className="max-h-[300px] overflow-y-auto">
                   {isSearching ? (
@@ -337,7 +337,7 @@ export default function SystemAdminNavbar({
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="sm" className="relative">
-                  <Bell className="h-[18px] w-[18px]" strokeWidth={1.5} />
+                  <Bell className="h-5 w-5" strokeWidth={1.5} />
                   {unreadCount > 0 && (
                     <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 bg-primary rounded-full" />
                   )}
@@ -388,7 +388,7 @@ export default function SystemAdminNavbar({
                   </div>
                 ) : (
                   <div className="p-8 text-center text-sm text-muted-foreground flex flex-col items-center gap-2">
-                    <Bell className="h-8 w-8 opacity-20" />
+                    <Bell className="h-8 w-8 text-muted-foreground" />
                     <span>No new notifications</span>
                   </div>
                 )}
@@ -419,7 +419,7 @@ export default function SystemAdminNavbar({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
-                <DropdownMenuLabel>My Account</DropdownMenuLabel>
+                <DropdownMenuLabel>My account</DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem className="cursor-pointer">
                   <User className="mr-2 h-4 w-4" />
@@ -434,10 +434,10 @@ export default function SystemAdminNavbar({
                 </DropdownMenuItem>
                 <DropdownMenuItem className="cursor-pointer">
                   <HelpCircle className="mr-2 h-4 w-4" />
-                  <span>Help & Support</span>
+                  <span>Help & support</span>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={onLogout} className="text-red-600 focus:text-red-600 cursor-pointer">
+                <DropdownMenuItem onClick={onLogout} className="text-destructive focus:text-destructive cursor-pointer">
                   <LogOut className="mr-2 h-4 w-4" />
                   <span>Log out</span>
                 </DropdownMenuItem>

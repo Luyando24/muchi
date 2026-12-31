@@ -1,28 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  DollarSign, 
-  TrendingUp, 
-  CreditCard, 
-  Building2, 
-  Plus, 
-  Edit, 
-  Copy, 
-  Check, 
-  Loader2, 
-  Calendar, 
-  RefreshCw,
-  TrendingDown,
-  Trash2,
-  ListFilter,
-  FileText,
-  MessageSquare,
-  AlertTriangle,
-  Percent,
-  Sliders,
-  HelpCircle,
-  Activity
-} from 'lucide-react';
-import jsPDF from 'jspdf';
+import { Plus, Edit, Copy, Check, Loader2, RefreshCw, Trash2, FileText } from 'lucide-react';import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -34,22 +11,23 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/components/ui/use-toast";
 import { supabase } from '@/lib/supabase';
+import { cn } from '@/lib/utils';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { 
-  AreaChart, 
-  Area, 
-  XAxis, 
-  YAxis, 
-  CartesianGrid, 
-  Tooltip, 
-  ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell
-} from 'recharts';
+import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { DEFAULT_FIXED_OVERHEADS, FIXED_OVERHEADS_SETTING_KEY, type OverheadItem, overheadTotals, parseFixedOverheads } from '@shared/overheads';
 
-const CHART_COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'];
+function StatCard({ label, value, meta, valueClassName }: { label: string; value: React.ReactNode; meta?: React.ReactNode; valueClassName?: string }) {
+  return (
+    <Card>
+      <CardContent className="p-5">
+        <p className="text-[13px] text-muted-foreground">{label}</p>
+        <p className={cn('mt-2 text-2xl font-medium leading-none tabular-nums text-foreground', valueClassName)}>{value}</p>
+        {meta ? <div className="mt-3 text-[13px] text-muted-foreground">{meta}</div> : null}
+      </CardContent>
+    </Card>
+  );
+}
 
 interface Plan {
   id: string;
@@ -133,32 +111,32 @@ const renderMarkdown = (text: string) => {
   return text.split('\n').map((line, idx) => {
     let trimmed = line.trim();
     if (trimmed.startsWith('###')) {
-      return <h4 key={idx} className="text-base font-semibold text-slate-900 dark:text-white mt-4 mb-2 flex items-center gap-1.5">{trimmed.replace('###', '').trim()}</h4>;
+      return <h4 key={idx} className="text-base font-medium text-foreground mt-4 mb-2 flex items-center gap-1.5">{trimmed.replace('###', '').trim()}</h4>;
     }
     if (trimmed.startsWith('##')) {
-      return <h3 key={idx} className="text-lg font-semibold text-slate-900 dark:text-white mt-5 mb-3">{trimmed.replace('##', '').trim()}</h3>;
+      return <h3 key={idx} className="text-lg font-medium text-foreground mt-5 mb-3">{trimmed.replace('##', '').trim()}</h3>;
     }
     if (trimmed.startsWith('#')) {
-      return <h2 key={idx} className="text-xl font-semibold text-slate-900 dark:text-white mt-6 mb-4">{trimmed.replace('#', '').trim()}</h2>;
+      return <h2 key={idx} className="text-xl font-medium text-foreground mt-6 mb-4">{trimmed.replace('#', '').trim()}</h2>;
     }
     if (trimmed.startsWith('*') || trimmed.startsWith('-')) {
       const rawText = trimmed.substring(1).trim();
       const parts = rawText.split('**');
       return (
-        <li key={idx} className="ml-4 list-disc text-sm text-slate-700 dark:text-slate-400 my-1.5 leading-relaxed">
-          {parts.map((part, pidx) => pidx % 2 === 1 ? <strong key={pidx} className="font-semibold text-slate-900 dark:text-white">{part}</strong> : part)}
+        <li key={idx} className="ml-4 list-disc text-sm text-foreground my-1.5 leading-relaxed">
+          {parts.map((part, pidx) => pidx % 2 === 1 ? <strong key={pidx} className="font-medium text-foreground">{part}</strong> : part)}
         </li>
       );
     }
     if (trimmed.startsWith('---')) {
-      return <hr key={idx} className="my-4 border-slate-200 dark:border-slate-800" />;
+      return <hr key={idx} className="my-4 border-border" />;
     }
     if (trimmed.startsWith('•')) {
       const rawText = trimmed.substring(1).trim();
       const parts = rawText.split('**');
       return (
-        <li key={idx} className="ml-4 list-disc text-sm text-slate-700 dark:text-slate-400 my-1.5 leading-relaxed">
-          {parts.map((part, pidx) => pidx % 2 === 1 ? <strong key={pidx} className="font-semibold text-slate-900 dark:text-white">{part}</strong> : part)}
+        <li key={idx} className="ml-4 list-disc text-sm text-foreground my-1.5 leading-relaxed">
+          {parts.map((part, pidx) => pidx % 2 === 1 ? <strong key={pidx} className="font-medium text-foreground">{part}</strong> : part)}
         </li>
       );
     }
@@ -166,8 +144,8 @@ const renderMarkdown = (text: string) => {
     
     const parts = line.split('**');
     return (
-      <p key={idx} className="text-sm text-slate-700 dark:text-slate-300 my-1.5 leading-relaxed">
-        {parts.map((part, pidx) => pidx % 2 === 1 ? <strong key={pidx} className="font-semibold text-slate-900 dark:text-white">{part}</strong> : part)}
+      <p key={idx} className="text-sm text-foreground my-1.5 leading-relaxed">
+        {parts.map((part, pidx) => pidx % 2 === 1 ? <strong key={pidx} className="font-medium text-foreground">{part}</strong> : part)}
       </p>
     );
   });
@@ -226,6 +204,7 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
   const [loadingAnalytics, setLoadingAnalytics] = useState(false);
   const [aiInsights, setAiInsights] = useState<string>('');
   const [loadingAi, setLoadingAi] = useState(false);
+  const [fixedOverheads, setFixedOverheads] = useState<OverheadItem[]>(DEFAULT_FIXED_OVERHEADS);
 
   // Pricing & Marketing simulation states
   const [simPriceChange, setSimPriceChange] = useState<number>(0); // percent
@@ -257,6 +236,25 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
       });
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchFixedOverheads = async () => {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) return;
+
+      const response = await fetch('/api/admin/settings', {
+        headers: {
+          Authorization: `Bearer ${session.access_token}`
+        }
+      });
+      if (!response.ok) return;
+
+      const data = await response.json();
+      setFixedOverheads(parseFixedOverheads(data?.[FIXED_OVERHEADS_SETTING_KEY]));
+    } catch (err: any) {
+      console.error('Error fetching overhead settings:', err);
     }
   };
 
@@ -408,6 +406,7 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
 
   useEffect(() => {
     fetchFinanceData();
+    fetchFixedOverheads();
     fetchPlans();
     fetchTransactions();
     fetchAnalyticsData();
@@ -415,6 +414,7 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
 
   const refreshAll = () => {
     fetchFinanceData();
+    fetchFixedOverheads();
     fetchPlans();
     fetchTransactions();
     fetchAnalyticsData();
@@ -1057,7 +1057,8 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
   const ltvToCacRatio = cac > 0 ? Number((ltv / cac).toFixed(1)) : 0;
 
   // Platform Fixed Expenses Context
-  const fixedExpenses = 2420;
+  const overheadSummary = overheadTotals(fixedOverheads);
+  const fixedExpenses = overheadSummary.zmw;
   const nowForBurn = new Date();
   const travelSpendThisMonth = transactions
     .filter(t => {
@@ -1093,286 +1094,191 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
 
   if (loading && !stats) {
     return (
-      <div className="flex flex-col items-center justify-center h-96 gap-4">
-        <Loader2 className="h-10 w-10 animate-spin text-blue-600" />
-        <p className="text-slate-500 font-medium">Loading platform financial dashboard...</p>
+      <div className="flex items-center justify-center h-96">
+        <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
       </div>
     );
   }
+
+  const statusDotClass = (ok: boolean) => (ok ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-600');
+  const usdTotal = overheadSummary.usd;
 
   return (
     <div className="space-y-6 pb-12">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-semibold text-slate-900 dark:text-white leading-tight">Business Finances</h2>
-          <p className="text-slate-600 dark:text-slate-400">Track subscriptions revenue, trends, active licenses and manage plans.</p>
+          <h2 className="text-[28px] font-medium leading-tight text-foreground">Business finances</h2>
+          <p className="text-sm text-muted-foreground mt-1">Subscription revenue, operating ledger, plans and pipeline analytics.</p>
         </div>
-        <div className="flex flex-wrap gap-2 self-start sm:self-center">
-          <Button onClick={() => setIsExportModalOpen(true)} className="h-10 font-semibold bg-primary hover:bg-primary/90 text-white">
-            <FileText className="h-4 w-4 mr-2" />
-            Export PDF
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={refreshAll} variant="outline" className="h-9">
+            <RefreshCw className="h-4 w-4" />
+            Refresh
           </Button>
-          <Button onClick={refreshAll} variant="outline" className="h-10 font-semibold">
-            <RefreshCw className="h-4 w-4 mr-2" />
-            Refresh Stats
+          <Button onClick={() => setIsExportModalOpen(true)} className="h-9">
+            <FileText className="h-4 w-4" />
+            Export PDF
           </Button>
         </div>
       </div>
 
       <Tabs defaultValue="subscriptions" className="w-full">
-        <TabsList className="flex overflow-x-auto w-full max-w-full h-auto gap-1 bg-slate-100 p-1 dark:bg-slate-800 rounded-lg border scrollbar-none mb-4">
-          <TabsTrigger value="subscriptions" className="font-semibold text-sm py-2.5 px-4 shrink-0">
-            <span className="hidden sm:inline">Subscription Revenue</span>
-            <span className="sm:hidden">Subscriptions</span>
-          </TabsTrigger>
-          <TabsTrigger value="ledger" className="font-semibold text-sm py-2.5 px-4 shrink-0">
-            <span className="hidden sm:inline">Operational Ledger (Incomes & Expenses)</span>
-            <span className="sm:hidden">Operational Ledger</span>
-          </TabsTrigger>
-          <TabsTrigger value="analytics" className="font-semibold text-sm py-2.5 px-4 shrink-0">
-            <span className="hidden sm:inline">Conversion & BI Analytics</span>
-            <span className="sm:hidden">BI Analytics</span>
-          </TabsTrigger>
+        <TabsList className="flex w-full max-w-full h-auto justify-start gap-1 overflow-x-auto bg-muted/50 p-1 rounded-lg border border-border">
+          <TabsTrigger value="subscriptions" className="shrink-0 text-[13px] px-3 py-1.5">Subscriptions</TabsTrigger>
+          <TabsTrigger value="ledger" className="shrink-0 text-[13px] px-3 py-1.5">Operating ledger</TabsTrigger>
+          <TabsTrigger value="analytics" className="shrink-0 text-[13px] px-3 py-1.5">Pipeline &amp; analytics</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="subscriptions" className="space-y-6">
-          {/* Metrics Summary Grid */}
+        <TabsContent value="subscriptions" className="mt-6 space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-            <Card className="hover:shadow-md transition-shadow">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-xs font-semibold text-slate-500">Platform Lifetime Revenue</p>
-                    <h3 className="text-2xl font-semibold text-slate-900 dark:text-white mt-1">
-                      {formatCurrency(stats?.summary.totalRevenue || 0)}
-                    </h3>
-                  </div>
-                  <div className="p-3 text-slate-400">
-                    <DollarSign className="h-6 w-6" />
-                  </div>
-                </div>
-                <div className="mt-3 flex items-center gap-1 text-xs text-slate-500">
-                  <span className="font-semibold text-slate-900 dark:text-white">{stats?.summary.totalSchools}</span>
-                  <span>schools registered overall</span>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="hover:shadow-md transition-shadow">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-xs font-semibold text-slate-500">Monthly Recurring Revenue (MRR)</p>
-                    <h3 className="text-2xl font-semibold text-slate-900 dark:text-white mt-1">
-                      {formatCurrency(stats?.summary.mrr || 0)}
-                    </h3>
-                  </div>
-                  <div className="p-3 text-slate-400">
-                    <TrendingUp className="h-6 w-6" />
-                  </div>
-                </div>
-                <div className="mt-3 flex items-center gap-1 text-xs text-slate-500">
-                  <span className="font-semibold text-emerald-600">Active</span>
-                  <span>subscriptions current month</span>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="hover:shadow-md transition-shadow">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-xs font-semibold text-slate-500">Net Profit / Burn Rate</p>
-                    <h3 className={`text-2xl font-semibold mt-1 ${netMonthlyPosition >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
-                      {formatCurrency(netMonthlyPosition)}
-                    </h3>
-                  </div>
-                  <div className={`p-3 rounded-xl ${netMonthlyPosition >= 0 ? 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400' : 'bg-rose-50 dark:bg-rose-900/20 text-rose-600 dark:text-rose-400'}`}>
-                    {netMonthlyPosition >= 0 ? <TrendingUp className="h-6 w-6" /> : <TrendingDown className="h-6 w-6" />}
-                  </div>
-                </div>
-                <div className="mt-3 flex flex-col gap-0.5 text-[10px] text-slate-500">
-                  <span className="font-semibold text-slate-900 dark:text-white">Fixed Overhead: ZMW 2,420.00</span>
-                  <span>Travel variable: ZMW {travelSpendThisMonth.toFixed(2)}</span>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="hover:shadow-md transition-shadow">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-xs font-semibold text-slate-500">Active Subscriptions</p>
-                    <h3 className="text-2xl font-semibold text-slate-900 dark:text-white mt-1">
-                      {stats?.summary.activeSubscriptions}
-                    </h3>
-                  </div>
-                  <div className="p-3 text-slate-400">
-                    <CreditCard className="h-6 w-6" />
-                  </div>
-                </div>
-                <div className="mt-3 flex items-center gap-1 text-xs text-slate-500">
-                  <span className="font-semibold text-slate-900 dark:text-white">
-                    {Math.round(((stats?.summary.activeSubscriptions || 0) / (stats?.summary.totalSchools || 1)) * 100)}%
-                  </span>
-                  <span>conversion rate from trials</span>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="hover:shadow-md transition-shadow">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-xs font-semibold text-slate-500">Average Revenue / School (ARPU)</p>
-                    <h3 className="text-2xl font-semibold text-slate-900 dark:text-white mt-1">
-                      {formatCurrency(stats?.summary.arpu || 0)}
-                    </h3>
-                  </div>
-                  <div className="p-3 text-slate-400">
-                    <Building2 className="h-6 w-6" />
-                  </div>
-                </div>
-                <div className="mt-3 flex items-center gap-1 text-xs text-slate-500">
-                  <span>Weighted across all active tiers</span>
-                </div>
-              </CardContent>
-            </Card>
+            <StatCard
+              label="Lifetime revenue"
+              value={formatCurrency(stats?.summary.totalRevenue || 0)}
+              meta={<><span className="font-medium text-foreground tabular-nums">{stats?.summary.totalSchools ?? 0}</span> schools registered</>}
+            />
+            <StatCard
+              label="Monthly recurring revenue"
+              value={formatCurrency(stats?.summary.mrr || 0)}
+              meta={<span className="text-emerald-600 dark:text-emerald-400">Active subscriptions this month</span>}
+            />
+            <StatCard
+              label="Net monthly position"
+              value={formatCurrency(netMonthlyPosition)}
+              valueClassName={netMonthlyPosition >= 0 ? 'text-emerald-600' : 'text-rose-600'}
+              meta={<>Fixed {formatCurrency(fixedExpenses)} · Travel {formatCurrency(travelSpendThisMonth)}</>}
+            />
+            <StatCard
+              label="Active subscriptions"
+              value={stats?.summary.activeSubscriptions ?? 0}
+              meta={<><span className="font-medium text-foreground tabular-nums">{Math.round(((stats?.summary.activeSubscriptions || 0) / (stats?.summary.totalSchools || 1)) * 100)}%</span> conversion from registered schools</>}
+            />
+            <StatCard
+              label="Average revenue per school"
+              value={formatCurrency(stats?.summary.arpu || 0)}
+              meta="Weighted across active tiers"
+            />
           </div>
 
-          {/* Visualizations Charts & Overheads */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* Sales Trend Chart */}
             <Card className="lg:col-span-2">
               <CardHeader>
-                <CardTitle className="text-lg">Monthly Subscription Sales Volume</CardTitle>
-                <CardDescription>Generated license revenue over the past 6 months (ZMW)</CardDescription>
+                <CardTitle className="text-base font-medium">Subscription revenue</CardTitle>
+                <CardDescription>License revenue over the past 6 months (ZMW).</CardDescription>
               </CardHeader>
               <CardContent className="h-[300px]">
                 {stats?.revenueTrends && stats.revenueTrends.length > 0 ? (
                   <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={stats.revenueTrends}>
-                      <defs>
-                        <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3}/>
-                          <stop offset="95%" stopColor="#3b82f6" stopOpacity={0}/>
-                        </linearGradient>
-                      </defs>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                      <XAxis dataKey="month" axisLine={false} tickLine={false} />
-                      <YAxis axisLine={false} tickLine={false} />
-                      <Tooltip 
-                        contentStyle={{ backgroundColor: '#fff', borderRadius: '8px', border: '1px solid #e2e8f0' }}
-                        formatter={(value) => [`K${value}`, 'Revenue']}
+                    <AreaChart data={stats.revenueTrends} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+                      <XAxis
+                        dataKey="month"
+                        axisLine={false}
+                        tickLine={false}
+                        tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
                       />
-                      <Area type="monotone" dataKey="revenue" stroke="#3b82f6" strokeWidth={2.5} fillOpacity={1} fill="url(#colorRevenue)" />
+                      <YAxis
+                        axisLine={false}
+                        tickLine={false}
+                        tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
+                      />
+                      <Tooltip
+                        contentStyle={{ backgroundColor: 'hsl(var(--card))', borderRadius: 8, border: '1px solid hsl(var(--border))', fontSize: 12 }}
+                        labelStyle={{ color: 'hsl(var(--muted-foreground))' }}
+                        formatter={(value) => [formatCurrency(Number(value)), 'Revenue']}
+                      />
+                      <Area
+                        type="monotone"
+                        dataKey="revenue"
+                        stroke="hsl(var(--primary))"
+                        strokeWidth={2}
+                        fill="hsl(var(--primary))"
+                        fillOpacity={0.08}
+                      />
                     </AreaChart>
                   </ResponsiveContainer>
                 ) : (
-                  <div className="flex items-center justify-center h-full text-slate-400 text-sm">
-                    No financial trends available yet.
+                  <div className="flex items-center justify-center h-full text-sm text-muted-foreground">
+                    No financial trends available yet
                   </div>
                 )}
               </CardContent>
             </Card>
 
             <div className="space-y-6">
-              {/* Plan Distribution Chart */}
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-lg">Active Plan Distribution</CardTitle>
-                  <CardDescription>Breakdown of active subscriber tiers</CardDescription>
+                  <CardTitle className="text-base font-medium">Active plan distribution</CardTitle>
+                  <CardDescription>Active subscriber tiers.</CardDescription>
                 </CardHeader>
-                <CardContent className="h-[200px] flex flex-col justify-center">
-                  {stats?.planDistribution && stats.planDistribution.length > 0 ? (
-                    <div className="h-full flex flex-col justify-center">
-                      <ResponsiveContainer width="100%" height="75%">
-                        <PieChart>
-                          <Pie
-                            data={stats.planDistribution}
-                            cx="50%"
-                            cy="50%"
-                            innerRadius={40}
-                            outerRadius={60}
-                            paddingAngle={5}
-                            dataKey="value"
-                            nameKey="name"
-                          >
-                            {stats.planDistribution.map((entry, index) => (
-                              <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />
-                            ))}
-                          </Pie>
-                          <Tooltip formatter={(value) => [`${value} active`, 'Tiers']} />
-                        </PieChart>
-                      </ResponsiveContainer>
-                      <div className="flex flex-wrap gap-x-4 gap-y-1 justify-center text-[10px] mt-1 font-medium">
-                        {stats.planDistribution.map((entry, index) => (
-                          <div key={entry.name} className="flex items-center gap-1">
-                            <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: CHART_COLORS[index % CHART_COLORS.length] }}></span>
-                            <span className="text-slate-600 dark:text-slate-300">{entry.name}: {entry.value}</span>
-                          </div>
-                        ))}
+                <CardContent>
+                  {stats?.planDistribution && stats.planDistribution.length > 0 ? (() => {
+                    const total = stats.planDistribution.reduce((sum, entry) => sum + entry.value, 0);
+                    return (
+                      <div className="space-y-3">
+                        {stats.planDistribution.map((entry) => {
+                          const share = total > 0 ? Math.round((entry.value / total) * 100) : 0;
+                          return (
+                            <div key={entry.name}>
+                              <div className="flex justify-between text-[13px]">
+                                <span className="text-foreground">{entry.name}</span>
+                                <span className="text-muted-foreground tabular-nums">{entry.value} · {share}%</span>
+                              </div>
+                              <div className="mt-1.5 h-1.5 w-full rounded-full bg-muted overflow-hidden">
+                                <div
+                                  className="h-full rounded-full bg-slate-400 dark:bg-slate-500"
+                                  style={{ width: `${share}%` }}
+                                />
+                              </div>
+                            </div>
+                          );
+                        })}
                       </div>
-                    </div>
-                  ) : (
-                    <div className="flex items-center justify-center h-full text-slate-400 text-sm text-center">
-                      No active subscriptions to display distribution.
+                    );
+                  })() : (
+                    <div className="py-6 text-center text-sm text-muted-foreground">
+                      No active subscriptions to display
                     </div>
                   )}
                 </CardContent>
               </Card>
 
-              {/* Fixed Monthly Overheads Card */}
               <Card>
                 <CardHeader className="pb-3">
-                  <CardTitle className="text-base">Fixed Monthly Overheads</CardTitle>
-                  <CardDescription className="text-xs">Operational expenses (1 USD = 26 ZMW)</CardDescription>
+                  <CardTitle className="text-base font-medium">Fixed monthly overheads</CardTitle>
+                  <CardDescription>Operating costs configured in Global settings (1 USD = 26 ZMW).</CardDescription>
                 </CardHeader>
                 <CardContent className="p-0 px-4 pb-4">
                   <div className="overflow-x-auto">
                     <Table>
-                      <TableHeader className="[&_tr]:border-b-0">
-                        <TableRow className="hover:bg-transparent border-b-0">
-                          <TableHead className="h-7 text-[10px] font-semibold py-0">Item</TableHead>
-                          <TableHead className="h-7 text-right text-[10px] font-semibold py-0">USD</TableHead>
-                          <TableHead className="h-7 text-right text-[10px] font-semibold py-0">ZMW</TableHead>
+                      <TableHeader>
+                        <TableRow className="hover:bg-transparent">
+                          <TableHead className="h-8 text-xs font-medium py-0">Item</TableHead>
+                          <TableHead className="h-8 text-xs font-medium py-0 text-right">USD</TableHead>
+                          <TableHead className="h-8 text-xs font-medium py-0 text-right">ZMW</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        <TableRow className="hover:bg-transparent h-7 border-b border-slate-100 dark:border-slate-800">
-                          <TableCell className="py-1 text-xs font-medium">Vercel Hosting</TableCell>
-                          <TableCell className="py-1 text-right text-xs font-mono">$20.00</TableCell>
-                          <TableCell className="py-1 text-right text-xs font-semibold font-mono">K520.00</TableCell>
-                        </TableRow>
-                        <TableRow className="hover:bg-transparent h-7 border-b border-slate-100 dark:border-slate-800">
-                          <TableCell className="py-1 text-xs font-medium">Supabase Database</TableCell>
-                          <TableCell className="py-1 text-right text-xs font-mono">$25.00</TableCell>
-                          <TableCell className="py-1 text-right text-xs font-semibold font-mono">K650.00</TableCell>
-                        </TableRow>
-                        <TableRow className="hover:bg-transparent h-7 border-b border-slate-100 dark:border-slate-800">
-                          <TableCell className="py-1 text-xs font-medium">AI Subscription</TableCell>
-                          <TableCell className="py-1 text-right text-xs font-mono">$25.00</TableCell>
-                          <TableCell className="py-1 text-right text-xs font-semibold font-mono">K650.00</TableCell>
-                        </TableRow>
-                        <TableRow className="hover:bg-transparent h-7 border-b border-slate-100 dark:border-slate-800">
-                          <TableCell className="py-1 text-xs font-medium">Internet Service</TableCell>
-                          <TableCell className="py-1 text-right text-xs font-mono">-</TableCell>
-                          <TableCell className="py-1 text-right text-xs font-semibold font-mono">K500.00</TableCell>
-                        </TableRow>
-                        <TableRow className="hover:bg-transparent h-7 border-b border-slate-100 dark:border-slate-800">
-                          <TableCell className="py-1 text-xs font-medium">Bank Account Fee</TableCell>
-                          <TableCell className="py-1 text-right text-xs font-mono">-</TableCell>
-                          <TableCell className="py-1 text-right text-xs font-semibold font-mono">K100.00</TableCell>
-                        </TableRow>
-                        <TableRow className="hover:bg-transparent h-7 border-b border-slate-100 dark:border-slate-800">
-                          <TableCell className="py-1 text-xs font-medium text-slate-400">Salaries</TableCell>
-                          <TableCell className="py-1 text-right text-xs font-mono text-slate-400">-</TableCell>
-                          <TableCell className="py-1 text-right text-xs font-semibold font-mono text-slate-400">K0.00</TableCell>
-                        </TableRow>
-                        <TableRow className="hover:bg-transparent h-7 font-semibold border-t-2 border-slate-200 dark:border-slate-700">
-                          <TableCell className="py-2 text-xs text-slate-900 dark:text-white">Total Overhead</TableCell>
-                          <TableCell className="py-2 text-right text-xs font-mono font-semibold">$70.00</TableCell>
-                          <TableCell className="py-2 text-right text-xs font-mono font-semibold text-blue-600 dark:text-blue-400">K2,420.00</TableCell>
+                        {fixedOverheads.length === 0 ? (
+                          <TableRow className="hover:bg-transparent">
+                            <TableCell colSpan={3} className="py-3 text-[13px] text-muted-foreground">
+                              No overheads configured
+                            </TableCell>
+                          </TableRow>
+                        ) : fixedOverheads.map((row, index) => (
+                          <TableRow key={`${row.item}-${index}`} className="hover:bg-transparent">
+                            <TableCell className="py-2 text-[13px]">{row.item}</TableCell>
+                            <TableCell className="py-2 text-right text-[13px] tabular-nums text-muted-foreground">
+                              {row.usd !== null ? `$${row.usd.toFixed(2)}` : '—'}
+                            </TableCell>
+                            <TableCell className="py-2 text-right text-[13px] tabular-nums text-foreground">
+                              {formatCurrency(row.zmw)}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                        <TableRow className="hover:bg-transparent border-0 font-medium">
+                          <TableCell className="py-2 text-[13px] text-foreground">Total</TableCell>
+                          <TableCell className="py-2 text-right text-[13px] tabular-nums text-foreground">${usdTotal.toFixed(2)}</TableCell>
+                          <TableCell className="py-2 text-right text-[13px] tabular-nums text-foreground">{formatCurrency(fixedExpenses)}</TableCell>
                         </TableRow>
                       </TableBody>
                     </Table>
@@ -1382,71 +1288,80 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
             </div>
           </div>
 
-          {/* Subscription Pricing Manager & Tier Controller */}
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0">
               <div>
-                <CardTitle className="text-lg">Platform Subscription Tiers</CardTitle>
-                <CardDescription>Configure package descriptions, student capacities, and billing prices.</CardDescription>
+                <CardTitle className="text-base font-medium">Subscription tiers</CardTitle>
+                <CardDescription>Package descriptions, student capacity and pricing.</CardDescription>
               </div>
-              <Button onClick={() => handleOpenPlanModal()} size="sm" className="bg-primary hover:bg-primary/90">
-                <Plus className="h-4 w-4 mr-1.5" />
-                Add Plan
+              <Button onClick={() => handleOpenPlanModal()} size="sm">
+                <Plus className="h-4 w-4" />
+                Add plan
               </Button>
             </CardHeader>
             <CardContent>
               {loadingPlans ? (
-                <div className="flex items-center justify-center py-8">
-                  <Loader2 className="h-6 w-6 animate-spin text-blue-600" />
+                <div className="flex items-center justify-center py-10">
+                  <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
                 </div>
               ) : plans.length === 0 ? (
-                <div className="text-center py-6 text-slate-500 text-sm">
-                  No subscription plans defined. Add your first plan tier above.
+                <div className="py-8 text-center text-sm text-muted-foreground">
+                  No subscription plans defined. Add the first plan tier above.
                 </div>
               ) : (
                 <div className="overflow-x-auto">
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead>Plan Name</TableHead>
-                        <TableHead>Description</TableHead>
-                        <TableHead>Capacity Limits</TableHead>
-                        <TableHead>Cycle</TableHead>
-                        <TableHead>Price</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead className="text-right">Actions</TableHead>
+                        <TableHead className="text-xs">Plan</TableHead>
+                        <TableHead className="text-xs">Description</TableHead>
+                        <TableHead className="text-xs">Capacity</TableHead>
+                        <TableHead className="text-xs">Cycle</TableHead>
+                        <TableHead className="text-xs">Price</TableHead>
+                        <TableHead className="text-xs">Status</TableHead>
+                        <TableHead className="text-xs text-right">Actions</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {plans.map((plan) => (
                         <TableRow key={plan.id}>
-                          <TableCell className="font-semibold text-slate-900 dark:text-white">{plan.name}</TableCell>
-                          <TableCell className="max-w-[200px] truncate text-slate-500" title={plan.description}>{plan.description}</TableCell>
-                          <TableCell className="text-xs font-medium">
-                            {plan.max_students 
-                              ? `${plan.min_students} - ${plan.max_students} students` 
-                              : `${plan.min_students}+ students (Unlimited)`
+                          <TableCell className="py-3 font-medium text-foreground">{plan.name}</TableCell>
+                          <TableCell className="py-3 max-w-[220px] truncate text-[13px] text-muted-foreground" title={plan.description}>
+                            {plan.description || '—'}
+                          </TableCell>
+                          <TableCell className="py-3 text-[13px] tabular-nums text-muted-foreground">
+                            {plan.max_students
+                              ? `${plan.min_students} – ${plan.max_students} students`
+                              : `${plan.min_students}+ students (unlimited)`
                             }
                           </TableCell>
-                          <TableCell className="capitalize text-xs font-semibold">{plan.billing_cycle}</TableCell>
-                          <TableCell className="font-semibold text-slate-900 dark:text-white">
+                          <TableCell className="py-3 text-[13px] capitalize text-muted-foreground">{plan.billing_cycle}</TableCell>
+                          <TableCell className="py-3 text-[13px] font-medium tabular-nums text-foreground">
                             {formatCurrency(plan.price, plan.currency)}
                           </TableCell>
-                          <TableCell>
-                            <Badge variant="outline" className={plan.is_active ? 'bg-green-50 text-green-700 border-green-200 font-semibold' : 'bg-slate-50 text-slate-500 border-slate-200'}>
-                              {plan.is_active ? 'Active' : 'Disabled'}
-                            </Badge>
+                          <TableCell className="py-3">
+                            <span className="inline-flex items-center gap-1.5 text-[13px]">
+                              <span className={`h-1.5 w-1.5 rounded-full ${statusDotClass(plan.is_active)}`} aria-hidden="true" />
+                              <span className="text-foreground">{plan.is_active ? 'Active' : 'Disabled'}</span>
+                            </span>
                           </TableCell>
-                          <TableCell className="text-right">
-                            <div className="flex justify-end gap-2">
-                              <Button onClick={() => handleOpenPlanModal(plan)} variant="ghost" size="sm" className="hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 hover:text-blue-600">
+                          <TableCell className="py-3 text-right">
+                            <div className="flex justify-end gap-1">
+                              <Button
+                                onClick={() => handleOpenPlanModal(plan)}
+                                variant="ghost"
+                                size="sm"
+                                title="Edit plan"
+                                className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground"
+                              >
                                 <Edit className="h-4 w-4" />
                               </Button>
-                              <Button 
-                                onClick={() => handleDeletePlan(plan.id)} 
-                                variant="ghost" 
-                                size="sm" 
-                                className="text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"
+                              <Button
+                                onClick={() => handleDeletePlan(plan.id)}
+                                variant="ghost"
+                                size="sm"
+                                title="Delete plan"
+                                className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive"
                               >
                                 <Trash2 className="h-4 w-4" />
                               </Button>
@@ -1461,93 +1376,73 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
             </CardContent>
           </Card>
 
-          {/* School Subscription Log Tracker */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">School Subscription Registry</CardTitle>
-              <CardDescription>Track all generated software licenses, expirations, and financial contracts.</CardDescription>
+              <CardTitle className="text-base font-medium">School subscription registry</CardTitle>
+              <CardDescription>Generated licenses, expirations and contract values.</CardDescription>
             </CardHeader>
             <CardContent>
               {!stats?.licenses || stats.licenses.length === 0 ? (
-                <div className="text-center py-10 text-slate-500 text-sm">
-                  No school licenses found in the system registry.
+                <div className="py-10 text-center text-sm text-muted-foreground">
+                  No school licenses found in the registry
                 </div>
               ) : (
                 <div className="overflow-x-auto">
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead>School</TableHead>
-                        <TableHead>Plan Tier</TableHead>
-                        <TableHead>Start Date</TableHead>
-                        <TableHead>End Date</TableHead>
-                        <TableHead>Contract Value</TableHead>
-                        <TableHead>License Key</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead className="text-right">Actions</TableHead>
+                        <TableHead className="text-xs">School</TableHead>
+                        <TableHead className="text-xs">Plan</TableHead>
+                        <TableHead className="text-xs">Start</TableHead>
+                        <TableHead className="text-xs">End</TableHead>
+                        <TableHead className="text-xs">Contract value</TableHead>
+                        <TableHead className="text-xs">License key</TableHead>
+                        <TableHead className="text-xs">Status</TableHead>
+                        <TableHead className="text-xs text-right">Actions</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {stats.licenses.map((license) => (
                         <TableRow key={license.id}>
-                          <TableCell>
-                            <div>
-                              <p className="font-semibold text-slate-900 dark:text-white">{license.schoolName}</p>
-                              <p className="text-[10px] text-slate-500 font-mono">slug: {license.schoolSlug}</p>
-                            </div>
+                          <TableCell className="py-3">
+                            <p className="font-medium text-foreground">{license.schoolName}</p>
+                            <p className="text-xs text-muted-foreground">{license.schoolSlug}</p>
                           </TableCell>
-                          <TableCell>
-                            <Badge variant="outline" className="bg-muted text-muted-foreground border-border font-medium text-xs">
-                              {license.plan}
-                            </Badge>
-                          </TableCell>
-                          <TableCell className="text-xs">
-                            <div className="flex items-center gap-1">
-                              <Calendar className="h-3.5 w-3.5 text-slate-400" />
-                              {new Date(license.startDate).toLocaleDateString()}
-                            </div>
-                          </TableCell>
-                          <TableCell className="text-xs">
-                            <div className="flex items-center gap-1">
-                              <Calendar className="h-3.5 w-3.5 text-slate-400" />
-                              {new Date(license.endDate).toLocaleDateString()}
-                            </div>
-                          </TableCell>
-                          <TableCell className="font-semibold text-slate-900 dark:text-white text-sm">
+                          <TableCell className="py-3 text-[13px] text-muted-foreground">{license.plan}</TableCell>
+                          <TableCell className="py-3 text-[13px] tabular-nums text-muted-foreground">{new Date(license.startDate).toLocaleDateString()}</TableCell>
+                          <TableCell className="py-3 text-[13px] tabular-nums text-muted-foreground">{new Date(license.endDate).toLocaleDateString()}</TableCell>
+                          <TableCell className="py-3 text-[13px] font-medium tabular-nums text-foreground">
                             {formatCurrency(license.totalCost, license.currency)}
                           </TableCell>
-                          <TableCell>
-                            <div className="flex items-center gap-1.5 font-mono text-xs">
-                              <span>{license.licenseKey.substring(0, 8)}...</span>
-                              <button 
+                          <TableCell className="py-3">
+                            <div className="flex items-center gap-1 font-mono text-xs">
+                              <span>{license.licenseKey.substring(0, 8)}…</span>
+                              <button
                                 onClick={() => copyToClipboard(license.licenseKey, license.id)}
-                                className="p-1 hover:bg-slate-100 rounded text-slate-400 hover:text-slate-900 transition-colors"
+                                className="p-1 rounded text-muted-foreground hover:text-foreground transition-colors"
                                 title="Copy full key"
                               >
                                 {copiedKeyId === license.id ? (
-                                  <Check className="h-3 w-3 text-green-600" />
+                                  <Check className="h-3.5 w-3.5 text-emerald-600" />
                                 ) : (
-                                  <Copy className="h-3 w-3" />
+                                  <Copy className="h-3.5 w-3.5" />
                                 )}
                               </button>
                             </div>
                           </TableCell>
-                          <TableCell>
-                            <Badge variant="outline" className={
-                              license.status === 'active' 
-                                ? 'bg-green-100 text-green-800 border-green-200 font-semibold text-[10px]' 
-                                : 'bg-red-100 text-red-800 border-red-200 font-semibold text-[10px]'
-                            }>
-                              {license.status}
-                            </Badge>
+                          <TableCell className="py-3">
+                            <span className="inline-flex items-center gap-1.5 text-[13px] capitalize">
+                              <span className={`h-1.5 w-1.5 rounded-full ${statusDotClass(license.status === 'active')}`} aria-hidden="true" />
+                              <span className="text-foreground">{license.status}</span>
+                            </span>
                           </TableCell>
-                          <TableCell className="text-right">
-                            <Button 
-                              onClick={() => handleDeleteLicense(license.id)} 
-                              variant="ghost" 
-                              size="sm" 
-                              className="text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"
-                              title="Delete License"
+                          <TableCell className="py-3 text-right">
+                            <Button
+                              onClick={() => handleDeleteLicense(license.id)}
+                              variant="ghost"
+                              size="sm"
+                              title="Delete license"
+                              className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive"
                             >
                               <Trash2 className="h-4 w-4" />
                             </Button>
@@ -1562,149 +1457,103 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
           </Card>
         </TabsContent>
 
-        <TabsContent value="ledger" className="space-y-6">
-          {/* Filter Selector Bar */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-4 rounded-xl border shadow-sm">
-            <div className="flex items-center gap-2">
-              <ListFilter className="h-4 w-4 text-slate-500" />
-              <span className="text-xs font-semibold text-slate-500">Filter Period</span>
-            </div>
+        <TabsContent value="ledger" className="mt-6 space-y-6">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-[13px] text-muted-foreground">Transactions in the selected period</p>
             <select
-              className="flex h-9 w-full sm:w-44 rounded-md border border-input bg-background px-3 py-1 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              aria-label="Filter period"
+              className="flex h-9 w-44 rounded-md border border-input bg-background px-3 py-1 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               value={periodFilter}
               onChange={(e) => setPeriodFilter(e.target.value as any)}
             >
-              <option value="all">All Time</option>
-              <option value="30days">Last 30 Days</option>
-              <option value="thisMonth">This Month</option>
-              <option value="lastMonth">Last Month</option>
-              <option value="thisYear">This Year</option>
+              <option value="all">All time</option>
+              <option value="30days">Last 30 days</option>
+              <option value="thisMonth">This month</option>
+              <option value="lastMonth">Last month</option>
+              <option value="thisYear">This year</option>
             </select>
           </div>
 
-          {/* Ledger Cards Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <Card className="hover:shadow-md transition-shadow">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-xs font-semibold text-slate-500">Operational Income</p>
-                    <h3 className="text-2xl font-semibold text-emerald-600 mt-1">
-                      {formatCurrency(totalOpIncome)}
-                    </h3>
-                  </div>
-                  <div className="p-3 text-slate-400">
-                    <TrendingUp className="h-6 w-6" />
-                  </div>
-                </div>
-                <p className="text-[10px] text-slate-500 mt-3">From custom setup & consultations</p>
-              </CardContent>
-            </Card>
-
-            <Card className="hover:shadow-md transition-shadow">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-xs font-semibold text-slate-500">Platform Expenses</p>
-                    <h3 className="text-2xl font-semibold text-rose-600 mt-1">
-                      {formatCurrency(totalOpExpense)}
-                    </h3>
-                  </div>
-                  <div className="p-3 text-slate-400">
-                    <TrendingDown className="h-6 w-6" />
-                  </div>
-                </div>
-                <p className="text-[10px] text-slate-500 mt-3">Servers, ad costs, and software assets</p>
-              </CardContent>
-            </Card>
-
-            <Card className="hover:shadow-md transition-shadow">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-xs font-semibold text-slate-500">Net Operating Balance</p>
-                    <h3 className={`text-2xl font-semibold mt-1 ${netBalance >= 0 ? 'text-blue-600' : 'text-rose-600'}`}>
-                      {formatCurrency(netBalance)}
-                    </h3>
-                  </div>
-                  <div className="p-3 text-slate-400">
-                    <DollarSign className="h-6 w-6" />
-                  </div>
-                </div>
-                <p className="text-[10px] text-slate-500 mt-3">Operational income minus expenditures</p>
-              </CardContent>
-            </Card>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <StatCard
+              label="Operational income"
+              value={formatCurrency(totalOpIncome)}
+              meta="Custom setup and consultations"
+            />
+            <StatCard
+              label="Operating expenses"
+              value={formatCurrency(totalOpExpense)}
+              meta="Servers, ads and software"
+            />
+            <StatCard
+              label="Net operating balance"
+              value={formatCurrency(netBalance)}
+              valueClassName={netBalance >= 0 ? 'text-emerald-600' : 'text-rose-600'}
+              meta="Income minus expenses for the period"
+            />
           </div>
 
-          {/* Transaction Ledger Table Card */}
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0">
               <div>
-                <CardTitle className="text-lg">Operational Transactions Ledger</CardTitle>
-                <CardDescription>A comprehensive record of custom incomes and platform expenses.</CardDescription>
+                <CardTitle className="text-base font-medium">Operating ledger</CardTitle>
+                <CardDescription>Custom income and platform expense entries.</CardDescription>
               </div>
-              <Button onClick={() => setIsTxModalOpen(true)} size="sm" className="bg-primary hover:bg-primary/90">
-                <Plus className="h-4 w-4 mr-1.5" />
-                Record Transaction
+              <Button onClick={() => setIsTxModalOpen(true)} size="sm">
+                <Plus className="h-4 w-4" />
+                Record transaction
               </Button>
             </CardHeader>
             <CardContent>
               {loadingTransactions ? (
                 <div className="flex items-center justify-center py-10">
-                  <Loader2 className="h-6 w-6 animate-spin text-blue-600" />
+                  <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
                 </div>
               ) : transactions.length === 0 ? (
-                <div className="text-center py-10 text-slate-500 text-sm">
-                  No operational transactions recorded yet. Click "Record Transaction" above.
+                <div className="py-10 text-center text-sm text-muted-foreground">
+                  No operating transactions recorded yet
                 </div>
               ) : filteredTxs.length === 0 ? (
-                <div className="text-center py-10 text-slate-500 text-sm">
-                  No transactions found for the selected period filter.
+                <div className="py-10 text-center text-sm text-muted-foreground">
+                  No transactions in the selected period
                 </div>
               ) : (
                 <div className="overflow-x-auto">
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead>Type</TableHead>
-                        <TableHead>Category</TableHead>
-                        <TableHead>Date</TableHead>
-                        <TableHead>Description</TableHead>
-                        <TableHead>Amount</TableHead>
-                        <TableHead className="text-right">Actions</TableHead>
+                        <TableHead className="text-xs">Type</TableHead>
+                        <TableHead className="text-xs">Category</TableHead>
+                        <TableHead className="text-xs">Date</TableHead>
+                        <TableHead className="text-xs">Description</TableHead>
+                        <TableHead className="text-xs">Amount</TableHead>
+                        <TableHead className="text-xs text-right">Actions</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {filteredTxs.map((tx) => (
                         <TableRow key={tx.id}>
-                          <TableCell>
-                            <Badge className={
-                              tx.type === 'income' 
-                                ? 'bg-emerald-100 text-emerald-800 border-emerald-200 font-semibold text-[10px]' 
-                                : 'bg-rose-100 text-rose-800 border-rose-200 font-semibold text-[10px]'
-                            }>
-                              {tx.type}
-                            </Badge>
+                          <TableCell className="py-3">
+                            <span className="inline-flex items-center gap-1.5 text-[13px] capitalize">
+                              <span className={`h-1.5 w-1.5 rounded-full ${tx.type === 'income' ? 'bg-emerald-500' : 'bg-rose-500'}`} aria-hidden="true" />
+                              <span className="text-foreground">{tx.type}</span>
+                            </span>
                           </TableCell>
-                          <TableCell className="font-semibold text-slate-900 dark:text-white">{tx.category}</TableCell>
-                          <TableCell className="text-xs">
-                            <div className="flex items-center gap-1.5 text-slate-600 dark:text-slate-400">
-                              <Calendar className="h-3.5 w-3.5" />
-                              {new Date(tx.date).toLocaleDateString()}
-                            </div>
+                          <TableCell className="py-3 text-[13px] font-medium text-foreground">{tx.category}</TableCell>
+                          <TableCell className="py-3 text-[13px] tabular-nums text-muted-foreground">{new Date(tx.date).toLocaleDateString()}</TableCell>
+                          <TableCell className="py-3 max-w-[250px] truncate text-[13px] text-muted-foreground" title={tx.description}>
+                            {tx.description || '—'}
                           </TableCell>
-                          <TableCell className="max-w-[250px] truncate text-slate-500" title={tx.description}>
-                            {tx.description || '-'}
+                          <TableCell className={`py-3 text-[13px] font-medium tabular-nums ${tx.type === 'income' ? 'text-emerald-600' : 'text-rose-600'}`}>
+                            {tx.type === 'expense' ? '−' : '+'}{formatCurrency(tx.amount, tx.currency)}
                           </TableCell>
-                          <TableCell className={`font-semibold text-sm ${tx.type === 'income' ? 'text-emerald-600' : 'text-rose-600'}`}>
-                            {tx.type === 'expense' ? '-' : '+'}{formatCurrency(tx.amount, tx.currency)}
-                          </TableCell>
-                          <TableCell className="text-right">
-                            <Button 
-                              onClick={() => handleDeleteTransaction(tx.id)} 
-                              variant="ghost" 
-                              size="sm" 
-                              className="hover:bg-rose-50 text-rose-500 hover:text-rose-700"
+                          <TableCell className="py-3 text-right">
+                            <Button
+                              onClick={() => handleDeleteTransaction(tx.id)}
+                              variant="ghost"
+                              size="sm"
+                              title="Delete transaction"
+                              className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive"
                             >
                               <Trash2 className="h-4 w-4" />
                             </Button>
@@ -1719,225 +1568,142 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
           </Card>
         </TabsContent>
 
-        <TabsContent value="analytics" className="space-y-6">
-          {/* Automated Onboarding Reminders Info banner */}
+        <TabsContent value="analytics" className="mt-6 space-y-6">
           {sharedData?.lastOnboardingReminder && (
-            <div className="p-4 rounded-xl border border-border bg-muted/40 flex items-center gap-3 text-xs text-muted-foreground">
-              <span className="relative flex h-2 w-2 shrink-0">
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-              </span>
+            <div className="flex items-center gap-3 rounded-xl border border-border bg-muted/40 p-4 text-xs text-muted-foreground">
+              <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500" aria-hidden="true" />
               <div className="flex-1">
-                <p className="font-medium text-foreground">Automated setup auditing active</p>
-                <p className="text-[11px] text-slate-500 mt-0.5 leading-normal">
-                  Last bi-weekly onboarding activity email dispatched to admins: <strong className="font-semibold">{new Date(sharedData.lastOnboardingReminder.sent_at).toLocaleDateString()} at {new Date(sharedData.lastOnboardingReminder.sent_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</strong> (Recipient: {sharedData.lastOnboardingReminder.recipient}, Status: {sharedData.lastOnboardingReminder.status}).
+                <p className="text-[13px] font-medium text-foreground">Automated setup auditing active</p>
+                <p className="mt-0.5 text-xs leading-normal">
+                  Last bi-weekly onboarding email dispatched{' '}
+                  <span className="text-foreground">
+                    {new Date(sharedData.lastOnboardingReminder.sent_at).toLocaleDateString()} at {new Date(sharedData.lastOnboardingReminder.sent_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                  </span>
+                  {' '}to {sharedData.lastOnboardingReminder.recipient} · {sharedData.lastOnboardingReminder.status}
                 </p>
               </div>
             </div>
           )}
 
-          {/* Analytics Summary Card Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            <Card className="hover:shadow-md transition-shadow">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-xs font-semibold text-slate-500">Total Funnel Leads</p>
-                    <h3 className="text-2xl font-semibold text-slate-900 dark:text-white mt-1">
-                      {prospects.length}
-                    </h3>
-                  </div>
-                  <div className="p-3 text-slate-400">
-                    <Activity className="h-6 w-6" />
-                  </div>
-                </div>
-                <div className="mt-3 flex items-center gap-1.5 text-xs text-slate-500">
-                  <span className="font-semibold text-slate-900 dark:text-white">{funnelCounts['Closed Won']}</span>
-                  <span>won /</span>
-                  <span className="font-semibold text-slate-900 dark:text-white">{funnelCounts['Closed Lost']}</span>
-                  <span>lost leads</span>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="hover:shadow-md transition-shadow">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-xs font-semibold text-slate-500">Pipeline Win Rate</p>
-                    <h3 className="text-2xl font-semibold text-emerald-600 mt-1">
-                      {winRate}%
-                    </h3>
-                  </div>
-                  <div className="p-3 text-slate-400">
-                    <Percent className="h-6 w-6" />
-                  </div>
-                </div>
-                <div className="mt-3 text-xs text-slate-500">
-                  <span>Lead-to-paying conversion efficiency</span>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="hover:shadow-md transition-shadow">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-xs font-semibold text-slate-500">Customer Churn Rate</p>
-                    <h3 className="text-2xl font-semibold text-rose-600 mt-1">
-                      {Math.round(churnRate * 100)}%
-                    </h3>
-                  </div>
-                  <div className="p-3 text-slate-400">
-                    <TrendingDown className="h-6 w-6" />
-                  </div>
-                </div>
-                <div className="mt-3 text-xs text-muted-foreground">
-                  <span>Based on expired vs total licenses</span>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="hover:shadow-md transition-shadow">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-xs font-semibold text-slate-500">Avg Contract Value (ACV)</p>
-                    <h3 className="text-2xl font-semibold text-foreground mt-1">
-                      {formatCurrency(acv)}
-                    </h3>
-                  </div>
-                  <div className="p-3 text-slate-400">
-                    <Building2 className="h-6 w-6" />
-                  </div>
-                </div>
-                <div className="mt-3 text-xs text-muted-foreground">
-                  <span>Average value per license generated</span>
-                </div>
-              </CardContent>
-            </Card>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <StatCard
+              label="Pipeline leads"
+              value={prospects.length}
+              meta={<><span className="font-medium text-foreground tabular-nums">{funnelCounts['Closed Won']}</span> won · <span className="font-medium text-foreground tabular-nums">{funnelCounts['Closed Lost']}</span> lost</>}
+            />
+            <StatCard
+              label="Win rate"
+              value={`${winRate}%`}
+              valueClassName="text-emerald-600"
+              meta="Closed won against all leads"
+            />
+            <StatCard
+              label="Churn rate"
+              value={`${Math.round(churnRate * 100)}%`}
+              valueClassName="text-rose-600"
+              meta="Expired or suspended licenses"
+            />
+            <StatCard
+              label="Average contract value"
+              value={formatCurrency(acv)}
+              meta="Average value per generated license"
+            />
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* Sales Pipeline Funnel chart */}
             <Card className="lg:col-span-2">
               <CardHeader>
-                <CardTitle className="text-lg flex items-center gap-2">
-                  <Activity className="h-5 w-5 text-muted-foreground" />
-                  Sales Funnel Conversion Path
-                </CardTitle>
-                <CardDescription>Visualizing stage drop-off and conversion rates across the leads lifecycle.</CardDescription>
+                <CardTitle className="text-base font-medium">Sales funnel</CardTitle>
+                <CardDescription>Stage drop-off and conversion across the leads lifecycle.</CardDescription>
               </CardHeader>
-              <CardContent className="space-y-4">
+              <CardContent>
                 {prospects.length === 0 ? (
-                  <div className="h-64 flex items-center justify-center text-slate-400 text-sm">
-                    No prospects in CRM pipeline to visualize funnel.
+                  <div className="h-64 flex items-center justify-center text-sm text-muted-foreground">
+                    No prospects in the pipeline yet
                   </div>
                 ) : (
-                  <div className="space-y-5">
-                    {/* Funnel Stage 1: New Leads */}
-                    <div className="space-y-1.5">
-                      <div className="flex justify-between text-xs font-semibold text-slate-700 dark:text-slate-300">
-                        <span>1. New Leads (Total Prospects)</span>
-                        <span>{totalProspects} Schools (100%)</span>
-                      </div>
-                      <div className="w-full bg-slate-100 dark:bg-slate-800 h-6 rounded-md overflow-hidden relative">
-                        <div className="bg-slate-300 dark:bg-slate-600 h-full rounded-md transition-colors duration-500" style={{ width: '100%' }}></div>
-                      </div>
-                    </div>
-
-                    {/* Funnel Stage 2: Contacted */}
-                    <div className="space-y-1.5">
-                      <div className="flex justify-between text-xs font-semibold text-slate-700 dark:text-slate-300">
-                        <span>2. Contacted & Engaged</span>
-                        <span>{contactedCount} Schools ({leadToContactRate}%)</span>
-                      </div>
-                      <div className="w-full bg-slate-100 dark:bg-slate-800 h-6 rounded-md overflow-hidden relative">
-                        <div className="bg-slate-400 dark:bg-slate-500 h-full rounded-md transition-colors duration-500" style={{ width: `${leadToContactRate}%` }}></div>
-                        {leadToContactRate > 0 && (
-                          <span className="absolute right-2.5 top-1 text-[10px] text-slate-500 font-semibold">
-                            Dropoff: {100 - leadToContactRate}%
-                          </span>
+                  <div className="space-y-4">
+                    {([
+                      {
+                        label: 'New leads',
+                        count: totalProspects,
+                        pct: totalProspects > 0 ? 100 : 0,
+                        note: undefined as string | undefined,
+                        accent: false,
+                      },
+                      {
+                        label: 'Contacted',
+                        count: contactedCount,
+                        pct: leadToContactRate,
+                        note: leadToContactRate > 0 ? `Dropoff ${100 - leadToContactRate}%` : undefined,
+                        accent: false,
+                      },
+                      {
+                        label: 'Demos completed',
+                        count: demoCount,
+                        pct: totalProspects > 0 ? Math.round((demoCount / totalProspects) * 100) : 0,
+                        note: contactedCount > 0 ? `Contact to demo ${contactToDemoRate}%` : undefined,
+                        accent: false,
+                      },
+                      {
+                        label: 'Negotiation',
+                        count: negotiationCount,
+                        pct: totalProspects > 0 ? Math.round((negotiationCount / totalProspects) * 100) : 0,
+                        note: demoCount > 0 ? `Demo to negotiation ${demoToNegotiationRate}%` : undefined,
+                        accent: false,
+                      },
+                      {
+                        label: 'Closed won',
+                        count: convertedLeads,
+                        pct: winRate,
+                        note: `Win rate ${winRate}%`,
+                        accent: true,
+                      },
+                    ]).map((stage) => (
+                      <div key={stage.label}>
+                        <div className="flex justify-between text-[13px]">
+                          <span className="font-medium text-foreground">{stage.label}</span>
+                          <span className="tabular-nums text-muted-foreground">{stage.count} schools · {stage.pct}%</span>
+                        </div>
+                        <div className="mt-1.5 h-2 w-full rounded-full bg-muted overflow-hidden">
+                          <div
+                            className={cn('h-full rounded-full transition-colors duration-300', stage.accent ? 'bg-primary' : 'bg-slate-400 dark:bg-slate-500')}
+                            style={{ width: `${stage.pct}%` }}
+                          />
+                        </div>
+                        {stage.note && (
+                          <p className="mt-1 text-xs tabular-nums text-muted-foreground">{stage.note}</p>
                         )}
                       </div>
-                    </div>
-
-                    {/* Funnel Stage 3: Demo Scheduled */}
-                    <div className="space-y-1.5">
-                      <div className="flex justify-between text-xs font-semibold text-slate-700 dark:text-slate-300">
-                        <span>3. Demos Completed</span>
-                        <span>{demoCount} Schools ({totalProspects > 0 ? Math.round((demoCount / totalProspects) * 100) : 0}%)</span>
-                      </div>
-                      <div className="w-full bg-slate-100 dark:bg-slate-800 h-6 rounded-md overflow-hidden relative">
-                        <div className="bg-slate-400 dark:bg-slate-500 h-full rounded-md transition-colors duration-500" style={{ width: `${totalProspects > 0 ? (demoCount / totalProspects) * 100 : 0}%` }}></div>
-                        {contactedCount > 0 && (
-                          <span className="absolute right-2.5 top-1 text-[10px] text-slate-500 font-semibold">
-                            Contact-to-Demo Conversion: {contactToDemoRate}%
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Funnel Stage 4: Negotiation */}
-                    <div className="space-y-1.5">
-                      <div className="flex justify-between text-xs font-semibold text-slate-700 dark:text-slate-300">
-                        <span>4. Negotiation & Pricing Review</span>
-                        <span>{negotiationCount} Schools ({totalProspects > 0 ? Math.round((negotiationCount / totalProspects) * 100) : 0}%)</span>
-                      </div>
-                      <div className="w-full bg-slate-100 dark:bg-slate-800 h-6 rounded-md overflow-hidden relative">
-                        <div className="bg-slate-400 dark:bg-slate-500 h-full rounded-md transition-colors duration-500" style={{ width: `${totalProspects > 0 ? (negotiationCount / totalProspects) * 100 : 0}%` }}></div>
-                        {demoCount > 0 && (
-                          <span className="absolute right-2.5 top-1 text-[10px] text-slate-500 font-semibold">
-                            Demo-to-Negotiation: {demoToNegotiationRate}%
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Funnel Stage 5: Won (Registered) */}
-                    <div className="space-y-1.5">
-                      <div className="flex justify-between text-xs font-semibold text-slate-700 dark:text-slate-300">
-                        <span>5. Converted (Closed Won)</span>
-                        <span className="text-emerald-600 font-semibold">{convertedLeads} Schools ({winRate}%)</span>
-                      </div>
-                      <div className="w-full bg-slate-100 dark:bg-slate-800 h-6 rounded-md overflow-hidden relative">
-                        <div className="bg-primary h-full rounded-md transition-colors duration-500" style={{ width: `${winRate}%` }}></div>
-                        <span className="absolute right-2.5 top-1 text-[10px] text-muted-foreground font-semibold">
-                          Overall Win Rate: {winRate}%
-                        </span>
-                      </div>
-                    </div>
+                    ))}
                   </div>
                 )}
               </CardContent>
             </Card>
 
-            {/* Customer Lifetime Value (LTV) vs Customer Acquisition Cost (CAC) Analysis */}
             <Card>
               <CardHeader>
-                <CardTitle className="text-lg flex items-center gap-2">
-                  <TrendingUp className="h-5 w-5 text-muted-foreground" />
-                  LTV : CAC Economics
-                </CardTitle>
-                <CardDescription>Measure business sustainability and marketing spend ROI.</CardDescription>
+                <CardTitle className="text-base font-medium">LTV to CAC</CardTitle>
+                <CardDescription>Unit economics of acquisition spend.</CardDescription>
               </CardHeader>
-              <CardContent className="space-y-6">
-                <div className="space-y-4">
-                  <div className="flex justify-between border-b pb-2">
-                    <span className="text-sm text-muted-foreground dark:text-slate-400 font-medium">Marketing Spend:</span>
-                    <span className="font-semibold text-slate-900 dark:text-white">{formatCurrency(marketingSpend)}</span>
+              <CardContent className="space-y-5">
+                <div className="space-y-3">
+                  <div className="flex justify-between text-[13px]">
+                    <span className="text-muted-foreground">Marketing spend</span>
+                    <span className="font-medium tabular-nums text-foreground">{formatCurrency(marketingSpend)}</span>
                   </div>
-                  <div className="flex justify-between border-b pb-2">
-                    <span className="text-sm text-muted-foreground dark:text-slate-400 font-medium">Customer Acquisition Cost:</span>
-                    <span className="font-semibold text-slate-900 dark:text-white">{formatCurrency(cac)}</span>
+                  <div className="flex justify-between text-[13px]">
+                    <span className="text-muted-foreground">Customer acquisition cost</span>
+                    <span className="font-medium tabular-nums text-foreground">{formatCurrency(cac)}</span>
                   </div>
-                  <div className="flex justify-between border-b pb-2">
-                    <span className="text-sm text-muted-foreground dark:text-slate-400 font-medium">Estimated LTV:</span>
-                    <span className="font-semibold text-slate-900 dark:text-white">{formatCurrency(ltv)}</span>
+                  <div className="flex justify-between text-[13px]">
+                    <span className="text-muted-foreground">Estimated LTV</span>
+                    <span className="font-medium tabular-nums text-foreground">{formatCurrency(ltv)}</span>
                   </div>
-                  <div className="flex justify-between items-center pt-2">
-                    <span className="text-sm text-muted-foreground dark:text-slate-400 font-semibold">LTV to CAC Ratio:</span>
+                  <div className="flex items-baseline justify-between border-t border-border pt-3">
+                    <span className="text-[13px] text-muted-foreground">LTV to CAC ratio</span>
                     <div className="flex items-center gap-2">
-                      <span className="text-xl font-semibold text-slate-900 dark:text-white">{ltvToCacRatio}x</span>
+                      <span className="text-2xl font-medium tabular-nums text-foreground">{ltvToCacRatio}x</span>
                       {(() => {
                         if (cac === 0) return <Badge variant="outline" className="font-medium">Organic</Badge>;
                         if (ltvToCacRatio >= 3.0) return <Badge variant="outline" className="font-medium text-emerald-700 border-emerald-200 dark:text-emerald-300 dark:border-emerald-900">Healthy</Badge>;
@@ -1948,54 +1714,49 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
                   </div>
                 </div>
 
-                {/* Health Meter Visualization */}
-                <div className="space-y-2">
-                  <div className="flex justify-between text-[10px] text-slate-400 font-semibold">
-                    <span>Critical (&lt;1x)</span>
-                    <span>Target (3x)</span>
-                    <span>Scale (&gt;5x)</span>
-                  </div>
-                  <div className="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden relative">
-                    <div 
-                      className={`h-full rounded-full transition-colors duration-500 ${
+                <div className="space-y-1.5">
+                  <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
+                    <div
+                      className={cn(
+                        'h-full rounded-full transition-colors duration-300',
                         cac === 0 ? 'bg-slate-400' :
                         ltvToCacRatio >= 3.0 ? 'bg-emerald-500' :
                         ltvToCacRatio >= 1.0 ? 'bg-amber-500' : 'bg-rose-500'
-                      }`}
+                      )}
                       style={{ width: `${Math.min(100, cac === 0 ? 100 : (ltvToCacRatio / 6) * 100)}%` }}
-                    ></div>
+                    />
+                  </div>
+                  <div className="flex justify-between text-xs tabular-nums text-muted-foreground">
+                    <span>Critical &lt;1x</span>
+                    <span>Target 3x</span>
+                    <span>Scale 5x+</span>
                   </div>
                 </div>
 
-                {/* Strategic Commentary */}
-                <div className="p-3 bg-slate-50 dark:bg-slate-900/50 border rounded-lg text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                <div className="rounded-lg border border-border bg-muted/40 p-3 text-[13px] leading-relaxed text-muted-foreground">
                   {cac === 0 ? (
-                    <p>• **Organic Growth:** Your marketing spend is ZMW 0.00, meaning CAC is technically zero. While highly efficient, this limits your growth ceiling. Consider deploying a budget on local search/social ads to test if paid customer acquisition can scale lead volume.</p>
+                    <p><strong className="font-medium text-foreground">Organic growth.</strong> Marketing spend is zero, so acquisition is effectively free. Growth stays capped until paid channels are tested.</p>
                   ) : ltvToCacRatio >= 3.0 ? (
-                    <p>• **Scalable Efficiency:** Your LTV is over 3x higher than your CAC. This indicates a highly profitable acquisition engine. You can aggressively increase marketing budgets on high-converting channels to acquire more schools.</p>
+                    <p><strong className="font-medium text-foreground">Scalable efficiency.</strong> LTV is more than 3x CAC. Paid acquisition is profitable, so increasing budget on converting channels is viable.</p>
                   ) : ltvToCacRatio >= 1.0 ? (
-                    <p>• **Low Efficiency:** Your customer acquisition cost is close to the lifetime revenue they generate. Focus on increasing subscription prices, reducing churn, or targeting high-value private schools to increase your ARPU.</p>
+                    <p><strong className="font-medium text-foreground">Low efficiency.</strong> CAC is close to the lifetime value each school returns. Raise prices, reduce churn or target higher-value schools.</p>
                   ) : (
-                    <p>• **Critical Loss:** You are spending more to acquire a customer than they generate in their lifetime. Immediately optimize marketing spend, eliminate low-performing ad channels, and increase plans' subscription fees.</p>
+                    <p><strong className="font-medium text-foreground">Critical loss.</strong> Acquisition costs more than the customer returns. Cut low-performing channels and review subscription pricing.</p>
                   )}
                 </div>
               </CardContent>
             </Card>
           </div>
 
-          {/* Groq AI Strategic Advisory Panel */}
           <Card>
             <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <CardTitle className="text-lg flex items-center gap-2 text-slate-900 dark:text-white">
-                  <MessageSquare className="h-5 w-5 text-muted-foreground" />
-                  Groq AI Pricing & Marketing Strategy Advisor
-                </CardTitle>
+                <CardTitle className="text-base font-medium">Pricing and marketing advisor</CardTitle>
                 <CardDescription>
-                  Uses Llama 3 via Groq to analyze your platform metrics, pipeline conversion funnel, and financial ledger to generate custom, actionable growth strategies.
+                  Analyzes platform metrics, pipeline conversion and the ledger to suggest growth actions.
                 </CardDescription>
               </div>
-              <Button 
+              <Button
                 onClick={() => {
                   const schoolsList = registeredSchools.map(s => {
                     const countObj = schoolStudentCounts.find(c => c.school_id === s.id);
@@ -2021,75 +1782,67 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
                     ltvToCacRatio,
                     plans: stats?.planDistribution,
                     schools: schoolsList,
-                    fixedExpenses: 2420,
+                    fixedExpenses,
                     travelExpenses: travelSpendThisMonth
                   });
-                }} 
+                }}
                 disabled={loadingAi || loading}
-                className="bg-primary hover:bg-primary/90 text-white font-semibold shrink-0 self-start sm:self-center"
+                size="sm"
+                className="shrink-0 self-start sm:self-center"
               >
                 {loadingAi ? (
                   <>
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin text-white" />
-                    Generating...
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Generating
                   </>
                 ) : (
-                  <>
-                    <MessageSquare className="h-4 w-4 mr-2 text-white" />
-                    Generate AI Insights
-                  </>
+                  'Generate insights'
                 )}
               </Button>
             </CardHeader>
             <CardContent>
               {aiInsights ? (
-                <div className="p-5 bg-white dark:bg-slate-900/50 rounded-xl border border-blue-100 dark:border-blue-950 text-slate-900 dark:text-slate-300 max-h-[450px] overflow-y-auto scrollbar-thin">
+                <div className="max-h-[450px] overflow-y-auto rounded-lg border border-border bg-muted/30 p-5 scrollbar-thin">
                   {renderMarkdown(aiInsights)}
                 </div>
               ) : (
-                <div className="text-center py-10 border border-dashed rounded-xl bg-slate-50/50 dark:bg-slate-900/20">
-                  <MessageSquare className="h-10 w-10 text-muted-foreground mx-auto mb-3" />
-                  <h4 className="text-sm font-semibold text-slate-700 dark:text-muted-foreground">No Strategy Logged</h4>
-                  <p className="text-xs text-slate-500 max-w-sm mx-auto mt-1 leading-relaxed">
-                    Click the "Generate AI Insights" button above to dynamically consult Groq AI based on your live financial and pipeline status.
+                <div className="rounded-lg border border-dashed border-border py-10 text-center">
+                  <p className="text-sm text-muted-foreground">No insights generated yet</p>
+                  <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-muted-foreground">
+                    Generate an analysis to get recommendations from your live financial and pipeline data.
                   </p>
                 </div>
               )}
             </CardContent>
           </Card>
 
-          {/* Warning Capacity Alert section */}
           {capacityWarnings.length > 0 && (
-            <Card className="border-amber-200 dark:border-amber-900/30 bg-amber-50/10 dark:bg-amber-950/5">
+            <Card>
               <CardHeader>
-                <CardTitle className="text-lg flex items-center gap-2 text-amber-600 dark:text-amber-400">
-                  <AlertTriangle className="h-5 w-5" />
-                  Pricing Capacity Alerts
+                <CardTitle className="flex items-center gap-2 text-base font-medium">
+                  <span className="h-1.5 w-1.5 rounded-full bg-amber-500" aria-hidden="true" />
+                  Plan capacity alerts
                 </CardTitle>
-                <CardDescription>
-                  The following schools are approaching or have exceeded their current subscription plan student capacity limits. Use this to contact them for an upgrade.
-                </CardDescription>
+                <CardDescription>Schools approaching or over their plan's student capacity.</CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="space-y-4">
+                <div className="divide-y divide-border">
                   {capacityWarnings.map((warning, index) => (
-                    <div key={index} className="flex flex-col sm:flex-row justify-between items-start sm:items-center p-4 rounded-xl border bg-white dark:bg-slate-900 gap-4 shadow-sm">
+                    <div key={index} className="flex flex-col justify-between gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center">
                       <div>
-                        <h4 className="font-semibold text-slate-900 dark:text-white text-sm">{warning.schoolName}</h4>
-                        <p className="text-xs text-slate-500">
-                          Current Tier: <strong className="font-semibold text-slate-800 dark:text-muted-foreground">{warning.planName}</strong>
-                        </p>
+                        <h4 className="text-[13px] font-medium text-foreground">{warning.schoolName}</h4>
+                        <p className="text-xs text-muted-foreground">Plan {warning.planName}</p>
                       </div>
-                      <div className="flex flex-col sm:items-end w-full sm:w-auto gap-1">
-                        <div className="flex justify-between w-full text-xs font-semibold text-slate-600 dark:text-slate-400">
-                          <span>Capacity Utilization:</span>
-                          <span className="text-amber-600 dark:text-amber-400 font-semibold">{warning.studentCount} / {warning.limit} students ({warning.utilization}%)</span>
+                      <div className="w-full sm:w-56">
+                        <div className="flex justify-between text-xs tabular-nums">
+                          <span className="text-amber-600 dark:text-amber-400">{warning.studentCount} / {warning.limit} students</span>
+                          <span className="text-muted-foreground">{warning.utilization}%</span>
                         </div>
-                        <div className="w-full sm:w-48 bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
-                          <div 
-                            className="bg-amber-500 h-full rounded-full transition-colors duration-300"
+                        <div className="mt-1.5 h-1.5 w-full rounded-full bg-muted overflow-hidden">
+                          <div
+                            className="h-full rounded-full bg-amber-500 transition-colors duration-300"
                             style={{ width: `${Math.min(100, warning.utilization)}%` }}
-                          ></div>
+                          />
                         </div>
                       </div>
                     </div>
@@ -2099,163 +1852,141 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
             </Card>
           )}
 
-          {/* Interactive Pricing and Marketing Decision Simulator */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg flex items-center gap-2">
-                <Sliders className="h-5 w-5 text-muted-foreground" />
-                Strategic Growth Simulator
-              </CardTitle>
-              <CardDescription>
-                Simulate changes in pricing model, conversion improvement, and marketing budgets to preview projected outcomes.
-              </CardDescription>
+              <CardTitle className="text-base font-medium">Growth simulator</CardTitle>
+              <CardDescription>Adjust pricing, conversion and marketing spend to preview outcomes.</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-8">
-              {/* Sliders Control Section */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-                {/* Price Change slider */}
-                <div className="space-y-4">
-                  <div className="flex justify-between items-center">
-                    <Label htmlFor="price-sim" className="text-xs font-semibold text-slate-500">Subscription Price Adjust</Label>
-                    <span className="text-sm font-semibold text-foreground">{simPriceChange >= 0 ? `+${simPriceChange}` : simPriceChange}%</span>
+            <CardContent className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor="price-sim" className="text-[13px] font-medium text-muted-foreground">Subscription price</Label>
+                    <span className="text-[13px] font-medium tabular-nums text-foreground">{simPriceChange >= 0 ? `+${simPriceChange}` : simPriceChange}%</span>
                   </div>
-                  <input 
+                  <input
                     id="price-sim"
                     type="range"
                     min="-50"
                     max="100"
                     value={simPriceChange}
                     onChange={(e) => setSimPriceChange(Number(e.target.value))}
-                    className="w-full h-1.5 cursor-pointer bg-slate-200 dark:bg-slate-800 rounded-lg appearance-none accent-primary"
+                    className="w-full h-1.5 cursor-pointer appearance-none rounded-lg bg-muted accent-primary"
                   />
-                  <p className="text-[10px] text-slate-500 leading-normal">
-                    Adjust subscription fees across all plans. Affects ARPU and Lifetime Value.
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    Changes fees across all plans. Affects ARPU and lifetime value.
                   </p>
                 </div>
 
-                {/* Conversion Rate slider */}
-                <div className="space-y-4">
-                  <div className="flex justify-between items-center">
-                    <Label htmlFor="conv-sim" className="text-xs font-semibold text-slate-500">Funnel Conversion Adjust</Label>
-                    <span className="text-sm font-semibold text-emerald-600 dark:text-emerald-400">{simConversionChange >= 0 ? `+${simConversionChange}` : simConversionChange}%</span>
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor="conv-sim" className="text-[13px] font-medium text-muted-foreground">Funnel conversion</Label>
+                    <span className="text-[13px] font-medium tabular-nums text-foreground">{simConversionChange >= 0 ? `+${simConversionChange}` : simConversionChange}%</span>
                   </div>
-                  <input 
+                  <input
                     id="conv-sim"
                     type="range"
                     min="-50"
                     max="100"
                     value={simConversionChange}
                     onChange={(e) => setSimConversionChange(Number(e.target.value))}
-                    className="w-full h-1.5 cursor-pointer bg-slate-200 dark:bg-slate-800 rounded-lg appearance-none accent-primary"
+                    className="w-full h-1.5 cursor-pointer appearance-none rounded-lg bg-muted accent-primary"
                   />
-                  <p className="text-[10px] text-slate-500 leading-normal">
-                    Improve sales outreach or demo success. Affects lead win rate and customer count.
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    Improves outreach or demo success. Affects win rate and customer count.
                   </p>
                 </div>
 
-                {/* Marketing Spend slider */}
-                <div className="space-y-4">
-                  <div className="flex justify-between items-center">
-                    <Label htmlFor="marketing-sim" className="text-xs font-semibold text-slate-500">Marketing Budget Adjust</Label>
-                    <span className="text-sm font-semibold text-foreground">{simMarketingChange >= 0 ? `+${simMarketingChange}` : simMarketingChange}%</span>
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor="marketing-sim" className="text-[13px] font-medium text-muted-foreground">Marketing budget</Label>
+                    <span className="text-[13px] font-medium tabular-nums text-foreground">{simMarketingChange >= 0 ? `+${simMarketingChange}` : simMarketingChange}%</span>
                   </div>
-                  <input 
+                  <input
                     id="marketing-sim"
                     type="range"
                     min="-100"
                     max="200"
                     value={simMarketingChange}
                     onChange={(e) => setSimMarketingChange(Number(e.target.value))}
-                    className="w-full h-1.5 cursor-pointer bg-slate-200 dark:bg-slate-800 rounded-lg appearance-none accent-primary"
+                    className="w-full h-1.5 cursor-pointer appearance-none rounded-lg bg-muted accent-primary"
                   />
-                  <p className="text-[10px] text-muted-foreground leading-normal">
-                    Adjust marketing and advertising spend. Affects marketing cost basis and CAC.
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    Adjusts marketing and advertising spend. Affects cost basis and CAC.
                   </p>
                 </div>
               </div>
 
-              {/* Simulation Results Section */}
               {(() => {
                 const simulatedArpu = arpu * (1 + simPriceChange / 100);
                 const simulatedSpend = marketingSpend * (1 + simMarketingChange / 100);
                 const simulatedWinRate = Math.min(100, winRate * (1 + simConversionChange / 100));
-                
+
                 const simulatedCustomers = totalProspects > 0 ? Math.round(totalProspects * (simulatedWinRate / 100)) : (stats?.summary.activeSubscriptions || 0);
                 const simulatedCac = simulatedCustomers > 0 ? Math.round(simulatedSpend / simulatedCustomers) : 0;
-                
+
                 const simulatedLtv = churnRate > 0 ? Math.round(simulatedArpu / churnRate) : Math.round(simulatedArpu * 36);
                 const simulatedRatio = simulatedCac > 0 ? Number((simulatedLtv / simulatedCac).toFixed(1)) : 0;
 
-                const arpuDiff = simulatedArpu - arpu;
-                const spendDiff = simulatedSpend - marketingSpend;
                 const winRateDiff = simulatedWinRate - winRate;
                 const cacDiff = simulatedCac - cac;
                 const ltvDiff = simulatedLtv - ltv;
 
                 return (
-                  <div className="p-6 bg-slate-50 dark:bg-slate-900/50 rounded-xl border border-slate-100 dark:border-slate-800 space-y-6">
-                    <h4 className="text-xs font-semibold text-slate-900 dark:text-white border-b pb-2">Projected Simulation Outcomes</h4>
-                    
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                      {/* Sim Output 1: Win Rate */}
-                      <div className="space-y-1">
-                        <span className="text-[10px] font-semibold text-slate-400">Projected Win Rate</span>
-                        <h5 className="text-xl font-semibold text-slate-900 dark:text-white">
-                          {simulatedWinRate.toFixed(0)}%
-                        </h5>
+                  <div className="rounded-lg border border-border bg-muted/40 p-5">
+                    <h4 className="text-[13px] font-medium text-foreground">Projected outcomes</h4>
+                    <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                      <div>
+                        <p className="text-xs text-muted-foreground">Projected win rate</p>
+                        <p className="mt-1 text-xl font-medium tabular-nums text-foreground">{simulatedWinRate.toFixed(0)}%</p>
                         {winRateDiff !== 0 && (
-                          <p className={`text-[10px] font-semibold ${winRateDiff > 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+                          <p className={cn('mt-1 text-xs tabular-nums', winRateDiff > 0 ? 'text-emerald-600' : 'text-rose-600')}>
                             {winRateDiff > 0 ? `+${winRateDiff.toFixed(0)}%` : `${winRateDiff.toFixed(0)}%`} vs current
                           </p>
                         )}
                       </div>
 
-                      {/* Sim Output 2: Projected CAC */}
-                      <div className="space-y-1">
-                        <span className="text-[10px] font-semibold text-slate-400">Projected CAC</span>
-                        <h5 className="text-xl font-semibold text-slate-900 dark:text-white">
-                          {formatCurrency(simulatedCac)}
-                        </h5>
+                      <div>
+                        <p className="text-xs text-muted-foreground">Projected CAC</p>
+                        <p className="mt-1 text-xl font-medium tabular-nums text-foreground">{formatCurrency(simulatedCac)}</p>
                         {cacDiff !== 0 && (
-                          <p className={`text-[10px] font-semibold ${cacDiff < 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+                          <p className={cn('mt-1 text-xs tabular-nums', cacDiff < 0 ? 'text-emerald-600' : 'text-rose-600')}>
                             {cacDiff > 0 ? `+${formatCurrency(cacDiff)}` : `${formatCurrency(cacDiff)}`} vs current
                           </p>
                         )}
                       </div>
 
-                      {/* Sim Output 3: Projected LTV */}
-                      <div className="space-y-1">
-                        <span className="text-[10px] font-semibold text-slate-400">Projected LTV</span>
-                        <h5 className="text-xl font-semibold text-slate-900 dark:text-white">
-                          {formatCurrency(simulatedLtv)}
-                        </h5>
+                      <div>
+                        <p className="text-xs text-muted-foreground">Projected LTV</p>
+                        <p className="mt-1 text-xl font-medium tabular-nums text-foreground">{formatCurrency(simulatedLtv)}</p>
                         {ltvDiff !== 0 && (
-                          <p className={`text-[10px] font-semibold ${ltvDiff > 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+                          <p className={cn('mt-1 text-xs tabular-nums', ltvDiff > 0 ? 'text-emerald-600' : 'text-rose-600')}>
                             {ltvDiff > 0 ? `+${formatCurrency(ltvDiff)}` : `${formatCurrency(ltvDiff)}`} vs current
                           </p>
                         )}
                       </div>
 
-                      {/* Sim Output 4: Simulated Ratio */}
-                      <div className="space-y-1">
-                        <span className="text-[10px] font-semibold text-slate-400">Projected LTV:CAC</span>
-                        <div className="flex items-center gap-1.5">
-                          <h5 className="text-xl font-semibold text-slate-900 dark:text-white">
+                      <div>
+                        <p className="text-xs text-muted-foreground">Projected LTV to CAC</p>
+                        <div className="mt-1 flex items-center gap-2">
+                          <p className="text-xl font-medium tabular-nums text-foreground">
                             {simulatedCac > 0 ? `${simulatedRatio}x` : 'N/A'}
-                          </h5>
+                          </p>
                           {simulatedCac > 0 && (
-                            <Badge className={
-                              simulatedRatio >= 3.0 ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300' :
-                              simulatedRatio >= 1.0 ? 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300' :
-                              'bg-rose-500 text-white font-semibold border-none'
-                            }>
+                            <Badge
+                              variant="outline"
+                              className={cn(
+                                'font-medium',
+                                simulatedRatio >= 3.0 ? 'text-emerald-700 border-emerald-200 dark:text-emerald-300 dark:border-emerald-900' :
+                                simulatedRatio >= 1.0 ? 'text-amber-700 border-amber-200 dark:text-amber-300 dark:border-amber-900' :
+                                'text-rose-700 border-rose-200 dark:text-rose-300 dark:border-rose-900'
+                              )}
+                            >
                               {simulatedRatio >= 3.0 ? 'Healthy' : simulatedRatio >= 1.0 ? 'Warning' : 'Critical'}
                             </Badge>
                           )}
                         </div>
-                        <p className="text-[10px] text-slate-500">
-                          Target baseline: 3.0x or higher
-                        </p>
+                        <p className="mt-1 text-xs text-muted-foreground">Target 3x or higher</p>
                       </div>
                     </div>
                   </div>
@@ -2270,60 +2001,60 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
       <Dialog open={isPlanModalOpen} onOpenChange={setIsPlanModalOpen}>
         <DialogContent className="sm:max-w-[450px]">
           <DialogHeader>
-            <DialogTitle>{selectedPlan ? 'Edit Pricing Plan' : 'Create Pricing Plan'}</DialogTitle>
+            <DialogTitle>{selectedPlan ? 'Edit pricing plan' : 'Create pricing plan'}</DialogTitle>
             <DialogDescription>
-              Modify pricing parameters for the Muchi application. These govern the reminder alerts and billing.
+              Pricing parameters governing billing and capacity limits.
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSavePlan}>
             <div className="space-y-4 py-4">
-              <div className="space-y-1">
-                <Label htmlFor="plan_name">Plan Name</Label>
-                <Input 
-                  id="plan_name" 
-                  value={planForm.name} 
+              <div className="space-y-1.5">
+                <Label htmlFor="plan_name">Plan name</Label>
+                <Input
+                  id="plan_name"
+                  value={planForm.name}
                   onChange={(e) => setPlanForm(prev => ({ ...prev, name: e.target.value }))}
-                  required 
-                  placeholder="e.g. Premium Plan"
+                  required
+                  placeholder="e.g. Premium plan"
                   disabled={!!selectedPlan}
                 />
               </div>
 
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <Label htmlFor="plan_description">Description</Label>
-                <Input 
-                  id="plan_description" 
-                  value={planForm.description} 
+                <Input
+                  id="plan_description"
+                  value={planForm.description}
                   onChange={(e) => setPlanForm(prev => ({ ...prev, description: e.target.value }))}
                   placeholder="Essential features for standard schools"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   <Label htmlFor="plan_price">
-                    {planForm.billing_cycle === 'monthly' && 'Monthly Price'}
-                    {planForm.billing_cycle === 'termly' && 'Price per Term'}
-                    {planForm.billing_cycle === 'yearly' && 'Price per Year'}
-                    {planForm.billing_cycle === 'custom' && 'Price per Period'}
+                    {planForm.billing_cycle === 'monthly' && 'Monthly price'}
+                    {planForm.billing_cycle === 'termly' && 'Price per term'}
+                    {planForm.billing_cycle === 'yearly' && 'Price per year'}
+                    {planForm.billing_cycle === 'custom' && 'Price per period'}
                   </Label>
                   <div className="relative">
-                    <span className="absolute left-3 top-2.5 text-xs text-slate-500 font-semibold">K</span>
-                    <Input 
-                      id="plan_price" 
+                    <span className="absolute left-3 top-2.5 text-xs font-medium text-muted-foreground">K</span>
+                    <Input
+                      id="plan_price"
                       type="number"
-                      value={planForm.price} 
+                      value={planForm.price}
                       onChange={(e) => setPlanForm(prev => ({ ...prev, price: Number(e.target.value) }))}
-                      required 
+                      required
                       className="pl-7"
                     />
                   </div>
                 </div>
 
-                <div className="space-y-1">
-                  <Label htmlFor="plan_cycle">Billing Cycle / Period</Label>
-                  <Select 
-                    value={planForm.billing_cycle} 
+                <div className="space-y-1.5">
+                  <Label htmlFor="plan_cycle">Billing cycle</Label>
+                  <Select
+                    value={planForm.billing_cycle}
                     onValueChange={(val) => {
                       let durVal = planForm.duration_value;
                       let durUnit = planForm.duration_unit;
@@ -2337,45 +2068,45 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
                         durVal = 12;
                         durUnit = 'months';
                       }
-                      setPlanForm(prev => ({ 
-                        ...prev, 
+                      setPlanForm(prev => ({
+                        ...prev,
                         billing_cycle: val,
                         duration_value: durVal,
                         duration_unit: durUnit as any
                       }));
                     }}
                   >
-                    <SelectTrigger className="w-full bg-white dark:bg-slate-950">
+                    <SelectTrigger className="w-full">
                       <SelectValue placeholder="Select cycle" />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="monthly">Monthly</SelectItem>
-                      <SelectItem value="termly">Termly (per Term)</SelectItem>
-                      <SelectItem value="yearly">Yearly (for 1 Year)</SelectItem>
-                      <SelectItem value="custom">Custom Duration</SelectItem>
+                      <SelectItem value="termly">Termly</SelectItem>
+                      <SelectItem value="yearly">Yearly</SelectItem>
+                      <SelectItem value="custom">Custom duration</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
               </div>
 
               {planForm.billing_cycle === 'custom' && (
-                <div className="grid grid-cols-2 gap-4 p-3 border rounded-lg bg-muted/50">
-                  <div className="space-y-1">
-                    <Label className="font-medium text-foreground">Custom Duration Value</Label>
-                    <Input 
-                      type="number" 
+                <div className="grid grid-cols-2 gap-4 rounded-lg border border-border bg-muted/50 p-3">
+                  <div className="space-y-1.5">
+                    <Label className="font-medium text-foreground">Duration value</Label>
+                    <Input
+                      type="number"
                       min="1"
-                      value={planForm.duration_value} 
-                      onChange={(e) => setPlanForm(prev => ({ ...prev, duration_value: Number(e.target.value) || 1 }))} 
+                      value={planForm.duration_value}
+                      onChange={(e) => setPlanForm(prev => ({ ...prev, duration_value: Number(e.target.value) || 1 }))}
                     />
                   </div>
-                  <div className="space-y-1">
-                    <Label className="font-medium text-foreground">Duration Unit</Label>
-                    <Select 
-                      value={planForm.duration_unit} 
+                  <div className="space-y-1.5">
+                    <Label className="font-medium text-foreground">Duration unit</Label>
+                    <Select
+                      value={planForm.duration_unit}
                       onValueChange={(val: any) => setPlanForm(prev => ({ ...prev, duration_unit: val }))}
                     >
-                      <SelectTrigger className="w-full bg-white dark:bg-slate-950">
+                      <SelectTrigger className="w-full">
                         <SelectValue placeholder="Unit" />
                       </SelectTrigger>
                       <SelectContent>
@@ -2388,50 +2119,50 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
               )}
 
               <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1">
-                  <Label htmlFor="plan_min_students">Min Students</Label>
-                  <Input 
-                    id="plan_min_students" 
+                <div className="space-y-1.5">
+                  <Label htmlFor="plan_min_students">Min students</Label>
+                  <Input
+                    id="plan_min_students"
                     type="number"
-                    value={planForm.min_students} 
+                    value={planForm.min_students}
                     onChange={(e) => setPlanForm(prev => ({ ...prev, min_students: Number(e.target.value) }))}
-                    required 
+                    required
                   />
                 </div>
 
-                <div className="space-y-1">
-                  <Label htmlFor="plan_max_students">Max Students (Blank = Unlimited)</Label>
-                  <Input 
-                    id="plan_max_students" 
+                <div className="space-y-1.5">
+                  <Label htmlFor="plan_max_students">Max students</Label>
+                  <Input
+                    id="plan_max_students"
                     type="number"
-                    value={planForm.max_students} 
+                    value={planForm.max_students}
                     onChange={(e) => setPlanForm(prev => ({ ...prev, max_students: e.target.value }))}
-                    placeholder="Leave blank for unlimited"
+                    placeholder="Blank for unlimited"
                   />
                 </div>
               </div>
 
-              <div className="flex items-center justify-between border-t pt-4">
+              <div className="flex items-center justify-between border-t border-border pt-4">
                 <div className="space-y-0.5">
-                  <Label className="text-sm font-semibold">Active Status</Label>
-                  <p className="text-xs text-slate-500">Allow schools to select or redeem this tier.</p>
+                  <Label className="text-sm font-medium">Active status</Label>
+                  <p className="text-xs text-muted-foreground">Allow schools to select or redeem this tier.</p>
                 </div>
-                <Switch 
-                  checked={planForm.is_active} 
+                <Switch
+                  checked={planForm.is_active}
                   onCheckedChange={(checked) => setPlanForm(prev => ({ ...prev, is_active: checked }))}
                 />
               </div>
             </div>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setIsPlanModalOpen(false)}>Cancel</Button>
-              <Button type="submit" disabled={savingPlan} className="bg-primary hover:bg-primary/90">
+              <Button type="submit" disabled={savingPlan}>
                 {savingPlan ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Saving...
+                    Saving
                   </>
                 ) : (
-                  "Save Pricing Plan"
+                  'Save plan'
                 )}
               </Button>
             </DialogFooter>
@@ -2443,19 +2174,19 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
       <Dialog open={isTxModalOpen} onOpenChange={setIsTxModalOpen}>
         <DialogContent className="sm:max-w-[450px]">
           <DialogHeader>
-            <DialogTitle>Record Business Transaction</DialogTitle>
+            <DialogTitle>Record transaction</DialogTitle>
             <DialogDescription>
-              Add a custom platform-level operational income or expense ledger item.
+              Add a platform-level operating income or expense entry.
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSaveTransaction}>
             <div className="space-y-4 py-4">
               <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1">
-                  <Label htmlFor="tx_type">Transaction Type</Label>
-                  <select 
+                <div className="space-y-1.5">
+                  <Label htmlFor="tx_type">Type</Label>
+                  <select
                     id="tx_type"
-                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                     value={txForm.type}
                     onChange={(e) => setTxForm(prev => ({ ...prev, type: e.target.value as 'income' | 'expense' }))}
                   >
@@ -2464,22 +2195,22 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
                   </select>
                 </div>
 
-                <div className="space-y-1">
-                  <Label htmlFor="tx_date">Transaction Date</Label>
-                  <Input 
-                    id="tx_date" 
+                <div className="space-y-1.5">
+                  <Label htmlFor="tx_date">Date</Label>
+                  <Input
+                    id="tx_date"
                     type="date"
-                    value={txForm.date} 
+                    value={txForm.date}
                     onChange={(e) => setTxForm(prev => ({ ...prev, date: e.target.value }))}
-                    required 
+                    required
                   />
                 </div>
               </div>
 
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <Label htmlFor="tx_category">Category</Label>
                 {txForm.type === 'expense' ? (
-                  <select 
+                  <select
                     id="tx_category"
                     className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                     value={txForm.category}
@@ -2488,13 +2219,13 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
                     <option value="Server Hosting">Server Hosting</option>
                     <option value="Marketing">Marketing</option>
                     <option value="Software Licenses">Software Licenses</option>
-                    <option value="Salaries & Wages">Salaries & Wages</option>
+                    <option value="Salaries &amp; Wages">Salaries &amp; Wages</option>
                     <option value="Office Supplies">Office Supplies</option>
                     <option value="Utilities">Utilities</option>
                     <option value="Other">Other</option>
                   </select>
                 ) : (
-                  <select 
+                  <select
                     id="tx_category"
                     className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                     value={txForm.category}
@@ -2509,55 +2240,55 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
               </div>
 
               <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   <Label htmlFor="tx_amount">Amount</Label>
                   <div className="relative">
-                    <span className="absolute left-3 top-2.5 text-xs text-slate-500 font-semibold">K</span>
-                    <Input 
-                      id="tx_amount" 
+                    <span className="absolute left-3 top-2.5 text-xs font-medium text-muted-foreground">K</span>
+                    <Input
+                      id="tx_amount"
                       type="number"
                       min="0"
                       step="0.01"
-                      value={txForm.amount} 
+                      value={txForm.amount}
                       onChange={(e) => setTxForm(prev => ({ ...prev, amount: Number(e.target.value) }))}
-                      required 
+                      required
                       className="pl-7"
                     />
                   </div>
                 </div>
 
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   <Label htmlFor="tx_currency">Currency</Label>
-                  <Input 
-                    id="tx_currency" 
-                    value={txForm.currency} 
-                    required 
+                  <Input
+                    id="tx_currency"
+                    value={txForm.currency}
+                    required
                     disabled
-                    className="bg-slate-50 text-slate-500"
+                    className="bg-muted/50 text-muted-foreground"
                   />
                 </div>
               </div>
 
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <Label htmlFor="tx_desc">Description</Label>
-                <Input 
-                  id="tx_desc" 
-                  value={txForm.description} 
+                <Input
+                  id="tx_desc"
+                  value={txForm.description}
                   onChange={(e) => setTxForm(prev => ({ ...prev, description: e.target.value }))}
-                  placeholder="Details of the payment..."
+                  placeholder="Details of the payment"
                 />
               </div>
             </div>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setIsTxModalOpen(false)}>Cancel</Button>
-              <Button type="submit" disabled={savingTx} className="bg-primary hover:bg-primary/90">
+              <Button type="submit" disabled={savingTx}>
                 {savingTx ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Recording...
+                    Recording
                   </>
                 ) : (
-                  "Record Transaction"
+                  'Record transaction'
                 )}
               </Button>
             </DialogFooter>
@@ -2569,33 +2300,33 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
       <Dialog open={isExportModalOpen} onOpenChange={setIsExportModalOpen}>
         <DialogContent className="sm:max-w-[450px]">
           <DialogHeader>
-            <DialogTitle>Export Financial Report</DialogTitle>
+            <DialogTitle>Export financial report</DialogTitle>
             <DialogDescription>
-              Select a period filter or define a custom date range for the generated MUCHI financial PDF report.
+              Choose a period or custom date range for the MUCHI financial PDF report.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
-            <div className="space-y-1">
-              <Label htmlFor="export_period">Report Period</Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="export_period">Report period</Label>
               <select
                 id="export_period"
                 className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 value={exportPeriod}
                 onChange={(e) => setExportPeriod(e.target.value as any)}
               >
-                <option value="all">All Time</option>
-                <option value="30days">Last 30 Days</option>
-                <option value="thisMonth">This Month</option>
-                <option value="lastMonth">Last Month</option>
-                <option value="thisYear">This Year</option>
-                <option value="custom">Custom Date Range</option>
+                <option value="all">All time</option>
+                <option value="30days">Last 30 days</option>
+                <option value="thisMonth">This month</option>
+                <option value="lastMonth">Last month</option>
+                <option value="thisYear">This year</option>
+                <option value="custom">Custom date range</option>
               </select>
             </div>
 
             {exportPeriod === 'custom' && (
-              <div className="grid grid-cols-2 gap-4 p-3 border rounded-lg bg-muted/50">
-                <div className="space-y-1">
-                  <Label htmlFor="export_start_date" className="font-medium text-foreground">Start Date</Label>
+              <div className="grid grid-cols-2 gap-4 rounded-lg border border-border bg-muted/50 p-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="export_start_date" className="font-medium text-foreground">Start date</Label>
                   <Input
                     id="export_start_date"
                     type="date"
@@ -2604,8 +2335,8 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
                     required
                   />
                 </div>
-                <div className="space-y-1">
-                  <Label htmlFor="export_end_date" className="font-medium text-foreground">End Date</Label>
+                <div className="space-y-1.5">
+                  <Label htmlFor="export_end_date" className="font-medium text-foreground">End date</Label>
                   <Input
                     id="export_end_date"
                     type="date"
@@ -2619,8 +2350,8 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setIsExportModalOpen(false)}>Cancel</Button>
-            <Button onClick={handleExportPDF} className="bg-primary hover:bg-primary/90 text-white">
-              <FileText className="h-4 w-4 mr-1.5" />
+            <Button onClick={handleExportPDF}>
+              <FileText className="h-4 w-4" />
               Generate PDF
             </Button>
           </DialogFooter>

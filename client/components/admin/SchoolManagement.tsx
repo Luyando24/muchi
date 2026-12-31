@@ -3,7 +3,7 @@ import {
   Building,
   Plus,
   Search,
-  MoreVertical,
+  MoreHorizontal,
   Edit,
   Trash2,
   Loader2,
@@ -12,9 +12,7 @@ import {
   Users
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Table,
   TableBody,
@@ -627,6 +625,22 @@ export default function SchoolManagement({ sharedData }: { sharedData?: any }) {
   const totalPages = Math.ceil(totalItems / pageSize);
   const paginatedSchools = processedSchools.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
+  const statusDotClass = (status: string) => cn(
+    'h-1.5 w-1.5 shrink-0 rounded-full',
+    status === 'Active & Onboarded' && 'bg-emerald-500',
+    status === 'In Progress' && 'bg-primary',
+    status === 'Pending' && 'bg-amber-500',
+  );
+
+  const licenseStatusDotClass = (status: string) => cn(
+    'h-1.5 w-1.5 shrink-0 rounded-full',
+    status === 'active'
+      ? 'bg-emerald-500'
+      : status === 'pending' || status === 'suspended'
+        ? 'bg-amber-500'
+        : 'bg-rose-500',
+  );
+
   if (viewingSchool) {
     return (
       <SchoolDetails 
@@ -638,23 +652,23 @@ export default function SchoolManagement({ sharedData }: { sharedData?: any }) {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
         <div>
-          <h2 className="text-2xl font-semibold">Schools Management</h2>
-          <p className="text-muted-foreground">Manage registered schools and their configurations</p>
+          <h2 className="text-[28px] font-medium leading-tight text-foreground">Schools</h2>
+          <p className="text-sm text-muted-foreground mt-1">Registered schools, onboarding and license status.</p>
         </div>
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
             <Button onClick={openCreateDialog} className="w-full sm:w-auto">
-              <Plus className="mr-2 h-4 w-4" /> Add School
+              <Plus className="h-4 w-4" /> Add school
             </Button>
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>{editingSchool ? 'Edit School' : 'Add New School'}</DialogTitle>
+              <DialogTitle>{editingSchool ? 'Edit school' : 'Add school'}</DialogTitle>
               <DialogDescription>
-                {editingSchool ? 'Update school details below.' : 'Enter the details for the new school.'}
+                {editingSchool ? 'Update the school details below.' : 'Enter the details for the new school.'}
               </DialogDescription>
             </DialogHeader>
             <Form {...form}>
@@ -664,7 +678,7 @@ export default function SchoolManagement({ sharedData }: { sharedData?: any }) {
                   name="name"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>School Name</FormLabel>
+                      <FormLabel>School name</FormLabel>
                       <FormControl>
                         <Input placeholder="e.g. Chongwe Secondary" {...field} />
                       </FormControl>
@@ -677,7 +691,7 @@ export default function SchoolManagement({ sharedData }: { sharedData?: any }) {
                   name="slug"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>URL Slug</FormLabel>
+                      <FormLabel>URL slug</FormLabel>
                       <FormControl>
                         <Input placeholder="e.g. chongwe-secondary" {...field} />
                       </FormControl>
@@ -690,7 +704,7 @@ export default function SchoolManagement({ sharedData }: { sharedData?: any }) {
                   name="plan"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Subscription Plan</FormLabel>
+                      <FormLabel>Subscription plan</FormLabel>
                       <FormControl>
                         <Input placeholder="Standard, Premium, Enterprise" {...field} />
                       </FormControl>
@@ -703,7 +717,7 @@ export default function SchoolManagement({ sharedData }: { sharedData?: any }) {
                   name="contact_email"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Contact Email</FormLabel>
+                      <FormLabel>Contact email</FormLabel>
                       <FormControl>
                         <Input placeholder="admin@school.com" {...field} />
                       </FormControl>
@@ -726,7 +740,7 @@ export default function SchoolManagement({ sharedData }: { sharedData?: any }) {
                 />
                 <DialogFooter>
                   <Button type="submit">
-                    {editingSchool ? 'Save Changes' : 'Create School'}
+                    {editingSchool ? 'Save changes' : 'Create school'}
                   </Button>
                 </DialogFooter>
               </form>
@@ -738,9 +752,9 @@ export default function SchoolManagement({ sharedData }: { sharedData?: any }) {
       <div className="flex flex-col gap-4">
         <div className="flex items-center justify-between gap-4">
           <div className="relative flex-1 max-w-sm">
-            <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Search schools..."
+              placeholder="Search schools"
               className="pl-8"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -748,78 +762,71 @@ export default function SchoolManagement({ sharedData }: { sharedData?: any }) {
           </div>
         </div>
 
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full animate-in fade-in duration-300">
-          <TabsList className="flex overflow-x-auto w-full max-w-full h-auto gap-1 bg-slate-100 p-1 dark:bg-slate-800 rounded-lg border scrollbar-none">
-            <TabsTrigger value="all" className="font-semibold text-sm py-2.5 px-4 shrink-0">All</TabsTrigger>
-            <TabsTrigger value="new" className="font-semibold text-sm py-2.5 px-4 shrink-0">Newest</TabsTrigger>
-            <TabsTrigger value="oldest" className="font-semibold text-sm py-2.5 px-4 shrink-0">Oldest</TabsTrigger>
-            <TabsTrigger value="paid" className="font-semibold text-sm py-2.5 px-4 shrink-0">Paid Subscriptions</TabsTrigger>
-            <TabsTrigger value="overdue" className="font-semibold text-sm py-2.5 px-4 shrink-0">Overdue & Grace</TabsTrigger>
-            <TabsTrigger value="unpaid" className="font-semibold text-sm py-2.5 px-4 shrink-0">Unpaid</TabsTrigger>
-            <TabsTrigger value="active" className="font-semibold text-sm py-2.5 px-4 shrink-0">Onboarded</TabsTrigger>
-            <TabsTrigger value="in-progress" className="font-semibold text-sm py-2.5 px-4 shrink-0">In Progress</TabsTrigger>
-            <TabsTrigger value="pending" className="font-semibold text-sm py-2.5 px-4 shrink-0">Pending Setup</TabsTrigger>
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+          <TabsList className="flex w-full max-w-full h-auto justify-start gap-1 overflow-x-auto scrollbar-none bg-muted/50 p-1 rounded-lg border border-border">
+            <TabsTrigger value="all" className="shrink-0 text-[13px] px-3 py-1.5">All</TabsTrigger>
+            <TabsTrigger value="new" className="shrink-0 text-[13px] px-3 py-1.5">Newest</TabsTrigger>
+            <TabsTrigger value="oldest" className="shrink-0 text-[13px] px-3 py-1.5">Oldest</TabsTrigger>
+            <TabsTrigger value="paid" className="shrink-0 text-[13px] px-3 py-1.5">Paid subscriptions</TabsTrigger>
+            <TabsTrigger value="overdue" className="shrink-0 text-[13px] px-3 py-1.5">Overdue &amp; grace</TabsTrigger>
+            <TabsTrigger value="unpaid" className="shrink-0 text-[13px] px-3 py-1.5">Unpaid</TabsTrigger>
+            <TabsTrigger value="active" className="shrink-0 text-[13px] px-3 py-1.5">Onboarded</TabsTrigger>
+            <TabsTrigger value="in-progress" className="shrink-0 text-[13px] px-3 py-1.5">In progress</TabsTrigger>
+            <TabsTrigger value="pending" className="shrink-0 text-[13px] px-3 py-1.5">Pending setup</TabsTrigger>
           </TabsList>
         </Tabs>
       </div>
 
-      <div className="rounded-md border overflow-x-auto w-full max-w-full">
+      <div className="rounded-lg border border-border overflow-x-auto w-full max-w-full">
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead colSpan={1}>Name</TableHead>
-              <TableHead>Onboarding</TableHead>
-              <TableHead className="hidden md:table-cell">Last Contact</TableHead>
-              <TableHead className="hidden sm:table-cell">Plan</TableHead>
-              <TableHead>License</TableHead>
-              <TableHead className="hidden md:table-cell">Created</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
+              <TableHead colSpan={1} className="text-xs">Name</TableHead>
+              <TableHead className="text-xs">Onboarding</TableHead>
+              <TableHead className="text-xs hidden md:table-cell">Last contact</TableHead>
+              <TableHead className="text-xs hidden sm:table-cell">Plan</TableHead>
+              <TableHead className="text-xs">License</TableHead>
+              <TableHead className="text-xs hidden md:table-cell">Created</TableHead>
+              <TableHead className="text-xs text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {loading ? (
               <TableRow>
                 <TableCell colSpan={7} className="h-24 text-center">
-                  <Loader2 className="h-6 w-6 animate-spin mx-auto" />
+                  <Loader2 className="h-4 w-4 animate-spin text-muted-foreground mx-auto" />
                 </TableCell>
               </TableRow>
             ) : paginatedSchools.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
-                  No schools found.
+                <TableCell colSpan={7} className="h-24 text-center text-[13px] text-muted-foreground">
+                  No schools found
                 </TableCell>
               </TableRow>
             ) : (
               paginatedSchools.map((school) => (
                 <TableRow key={school.id}>
-                  <TableCell className="font-medium">
+                  <TableCell className="py-3 font-medium text-foreground">
                     <div className="flex items-center gap-2">
-                      <Building className="h-4 w-4 text-muted-foreground" />
+                      <Building className="h-4 w-4 shrink-0 text-muted-foreground" />
                       {school.name}
                     </div>
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="py-3">
                     {(() => {
                       const onboardingStatusDisplay = getDisplayOnboardingStatus(school);
                       return (
-                        <Badge variant={
-                          onboardingStatusDisplay === 'Active & Onboarded' ? 'default' :
-                          onboardingStatusDisplay === 'In Progress' ? 'secondary' :
-                          'outline'
-                        } className={cn(
-                          onboardingStatusDisplay === 'Active & Onboarded' && "bg-emerald-500 hover:bg-emerald-600 text-white font-semibold border-none",
-                          onboardingStatusDisplay === 'In Progress' && "bg-blue-500 hover:bg-blue-600 text-white font-semibold border-none",
-                          onboardingStatusDisplay === 'Pending' && "border-amber-500 text-amber-600 font-semibold"
-                        )}>
+                        <span className="inline-flex items-center gap-1.5 text-[13px] text-foreground">
+                          <span className={statusDotClass(onboardingStatusDisplay)} aria-hidden="true" />
                           {onboardingStatusDisplay}
-                        </Badge>
+                        </span>
                       );
                     })()}
                   </TableCell>
-                  <TableCell className="hidden md:table-cell">
+                  <TableCell className="py-3 hidden md:table-cell">
                     {(() => {
                       if (!school.school_contact_logs || school.school_contact_logs.length === 0) {
-                        return <span className="text-muted-foreground text-xs font-semibold">Never Contacted</span>;
+                        return <span className="text-[13px] text-muted-foreground">Never contacted</span>;
                       }
                       
                       const latestContact = school.school_contact_logs.reduce((latest, current) => {
@@ -828,38 +835,40 @@ export default function SchoolManagement({ sharedData }: { sharedData?: any }) {
                       
                       return (
                         <div className="flex flex-col gap-0.5">
-                          <span className="text-sm font-semibold">{new Date(latestContact.contacted_at).toLocaleDateString()}</span>
-                          <span className="text-[10px] text-muted-foreground font-semibold">{latestContact.channel}</span>
+                          <span className="text-[13px] font-medium text-foreground tabular-nums">{new Date(latestContact.contacted_at).toLocaleDateString()}</span>
+                          <span className="text-xs text-muted-foreground">{latestContact.channel}</span>
                         </div>
                       );
                     })()}
                   </TableCell>
-                  <TableCell className="hidden sm:table-cell">{school.plan}</TableCell>
-                  <TableCell>
+                  <TableCell className="py-3 hidden sm:table-cell text-[13px] text-muted-foreground">{school.plan}</TableCell>
+                  <TableCell className="py-3">
                     {(() => {
                       const license = getActiveLicense(school);
                       if (license) {
                         return (
-                          <Badge className="bg-green-500 hover:bg-green-600">
-                            Active until {new Date(license.end_date).toLocaleDateString()}
-                          </Badge>
+                          <span className="inline-flex items-center gap-1.5 text-[13px] text-foreground">
+                            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" aria-hidden="true" />
+                            <span>Active until <span className="tabular-nums">{new Date(license.end_date).toLocaleDateString()}</span></span>
+                          </span>
                         );
                       } else {
                         return (
-                          <Badge variant="destructive">
-                            Expired / None
-                          </Badge>
+                          <span className="inline-flex items-center gap-1.5 text-[13px] text-muted-foreground">
+                            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-slate-300 dark:bg-slate-600" aria-hidden="true" />
+                            Expired or none
+                          </span>
                         );
                       }
                     })()}
                   </TableCell>
-                  <TableCell className="hidden md:table-cell">{new Date(school.created_at).toLocaleDateString()}</TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="py-3 hidden md:table-cell text-[13px] text-muted-foreground tabular-nums">{new Date(school.created_at).toLocaleDateString()}</TableCell>
+                  <TableCell className="py-3 text-right">
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" className="h-8 w-8 p-0">
+                        <Button variant="ghost" className="h-8 w-8 p-0 text-muted-foreground">
                           <span className="sr-only">Open menu</span>
-                          <MoreVertical className="h-4 w-4" />
+                          <MoreHorizontal className="h-4 w-4" />
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
@@ -869,29 +878,28 @@ export default function SchoolManagement({ sharedData }: { sharedData?: any }) {
                           setSelectedPlanName(school.plan || 'Standard');
                           setIsLicenseDialogOpen(true);
                         }}>
-                          <Building className="mr-2 h-4 w-4" /> Manage License
+                          <Building className="mr-2 h-4 w-4" /> Manage license
                         </DropdownMenuItem>
                         <DropdownMenuItem onClick={() => {
                           const url = `${window.location.origin}/${school.slug}`;
                           window.open(url, '_blank');
                         }}>
-                          <ExternalLink className="mr-2 h-4 w-4" /> Visit Website (New)
+                          <ExternalLink className="mr-2 h-4 w-4" /> Visit website
                         </DropdownMenuItem>
                         <DropdownMenuItem
-                          className="text-blue-600 focus:text-blue-600"
                           onClick={() => setViewingSchool(school)}
                         >
-                          <Users className="mr-2 h-4 w-4" /> View Details & Staff
+                          <Users className="mr-2 h-4 w-4" /> View details &amp; staff
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem onClick={() => openEditDialog(school)}>
-                          <Edit className="mr-2 h-4 w-4" /> Edit Details
+                          <Edit className="mr-2 h-4 w-4" /> Edit details
                         </DropdownMenuItem>
                         <DropdownMenuItem
-                          className="text-red-600 focus:text-red-600"
+                          className="text-destructive focus:text-destructive"
                           onClick={() => setDeleteTargetId(school.id)}
                         >
-                          <Trash2 className="mr-2 h-4 w-4" /> Delete School
+                          <Trash2 className="mr-2 h-4 w-4" /> Delete school
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
@@ -918,23 +926,23 @@ export default function SchoolManagement({ sharedData }: { sharedData?: any }) {
       <Dialog open={isLicenseDialogOpen} onOpenChange={setIsLicenseDialogOpen}>
         <DialogContent className="sm:max-w-3xl">
           <DialogHeader>
-            <DialogTitle>Manage License - {selectedSchool?.name}</DialogTitle>
+            <DialogTitle>Manage license - {selectedSchool?.name}</DialogTitle>
             <DialogDescription>
-              View history and generate new licenses.
+              Review license history and generate a new license.
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-6 py-4">
             {/* License History */}
-            <div className="rounded-md border">
+            <div className="rounded-lg border border-border">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Key</TableHead>
-                    <TableHead>Start Date</TableHead>
-                    <TableHead>End Date</TableHead>
-                    <TableHead className="text-right">Action</TableHead>
+                    <TableHead className="text-xs">Status</TableHead>
+                    <TableHead className="text-xs">Key</TableHead>
+                    <TableHead className="text-xs">Start date</TableHead>
+                    <TableHead className="text-xs">End date</TableHead>
+                    <TableHead className="text-xs text-right">Action</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -948,42 +956,42 @@ export default function SchoolManagement({ sharedData }: { sharedData?: any }) {
                     if (paginatedLicenses.length > 0) {
                       return (
                         <>
-                          {paginatedLicenses.map((license) => (
-                            <TableRow key={license.id}>
-                              <TableCell>
-                                <Badge variant={
-                                  license.status === 'active' && new Date(license.end_date) > new Date()
-                                    ? 'default'
-                                    : 'destructive'
-                                }>
-                                  {license.status === 'active' && new Date(license.end_date) < new Date() ? 'expired' : license.status}
-                                </Badge>
-                              </TableCell>
-                              <TableCell className="font-mono text-xs">{license.license_key.substring(0, 8)}...</TableCell>
-                              <TableCell>{new Date(license.start_date).toLocaleDateString()}</TableCell>
-                              <TableCell>{new Date(license.end_date).toLocaleDateString()}</TableCell>
-                              <TableCell className="text-right space-x-2">
-                                {license.status === 'active' && new Date(license.end_date) > new Date() && (
-                                  <>
-                                    <Button
-                                      variant="outline"
-                                      size="sm"
-                                      onClick={() => handleExtendLicense(license.id, license.end_date)}
-                                    >
-                                      Extend
-                                    </Button>
-                                    <Button
-                                      variant="destructive"
-                                      size="sm"
-                                      onClick={() => handleRevokeLicense(license.id)}
-                                    >
-                                      Revoke
-                                    </Button>
-                                  </>
-                                )}
-                              </TableCell>
-                            </TableRow>
-                          ))}
+                          {paginatedLicenses.map((license) => {
+                            const licenseStatusDisplay = license.status === 'active' && new Date(license.end_date) < new Date() ? 'expired' : license.status;
+                            return (
+                              <TableRow key={license.id}>
+                                <TableCell className="py-3">
+                                  <span className="inline-flex items-center gap-1.5 text-[13px] text-foreground capitalize">
+                                    <span className={licenseStatusDotClass(licenseStatusDisplay)} aria-hidden="true" />
+                                    {licenseStatusDisplay}
+                                  </span>
+                                </TableCell>
+                                <TableCell className="py-3 font-mono text-xs text-muted-foreground">{license.license_key.substring(0, 8)}...</TableCell>
+                                <TableCell className="py-3 text-[13px] text-muted-foreground tabular-nums">{new Date(license.start_date).toLocaleDateString()}</TableCell>
+                                <TableCell className="py-3 text-[13px] text-muted-foreground tabular-nums">{new Date(license.end_date).toLocaleDateString()}</TableCell>
+                                <TableCell className="py-3 text-right space-x-2">
+                                  {license.status === 'active' && new Date(license.end_date) > new Date() && (
+                                    <>
+                                      <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => handleExtendLicense(license.id, license.end_date)}
+                                      >
+                                        Extend
+                                      </Button>
+                                      <Button
+                                        variant="destructive"
+                                        size="sm"
+                                        onClick={() => handleRevokeLicense(license.id)}
+                                      >
+                                        Revoke
+                                      </Button>
+                                    </>
+                                  )}
+                                </TableCell>
+                              </TableRow>
+                            );
+                          })}
                           <TableRow>
                             <TableCell colSpan={5} className="p-0">
                               <PaginationControls
@@ -1004,8 +1012,8 @@ export default function SchoolManagement({ sharedData }: { sharedData?: any }) {
                     } else {
                       return (
                         <TableRow>
-                          <TableCell colSpan={5} className="text-center text-muted-foreground py-4">
-                            No licenses found.
+                          <TableCell colSpan={5} className="text-center text-[13px] text-muted-foreground py-4">
+                            No licenses found
                           </TableCell>
                         </TableRow>
                       );
@@ -1016,11 +1024,11 @@ export default function SchoolManagement({ sharedData }: { sharedData?: any }) {
             </div>
 
             {/* Generate New License */}
-            <div className="rounded-lg border p-4 bg-muted/50">
-              <h4 className="font-medium mb-4">Generate New License</h4>
+            <div className="rounded-lg border border-border p-4 bg-muted/50">
+              <h4 className="text-sm font-medium text-foreground mb-4">Generate new license</h4>
               <div className="flex flex-col md:flex-row items-start md:items-end gap-4">
                 <div className="grid gap-2">
-                  <Label htmlFor="plan-select">Subscription Plan</Label>
+                  <Label htmlFor="plan-select">Subscription plan</Label>
                   <Select value={selectedPlanName} onValueChange={setSelectedPlanName}>
                     <SelectTrigger className="w-56">
                       <SelectValue placeholder="Select plan" />
@@ -1036,12 +1044,12 @@ export default function SchoolManagement({ sharedData }: { sharedData?: any }) {
                 </div>
 
                 <div className="grid gap-2">
-                  <Label htmlFor="duration">Duration / Period</Label>
+                  <Label htmlFor="duration">Duration</Label>
                   <Select 
                     value={selectedDurationOption} 
                     onValueChange={setSelectedDurationOption}
                   >
-                    <SelectTrigger className="w-56 bg-white dark:bg-slate-950">
+                    <SelectTrigger className="w-56">
                       <SelectValue placeholder="Select duration" />
                     </SelectTrigger>
                     <SelectContent>
@@ -1058,7 +1066,7 @@ export default function SchoolManagement({ sharedData }: { sharedData?: any }) {
                   </Select>
                 </div>
 
-                <div className="flex-1 text-sm text-muted-foreground pb-2 space-y-1">
+                <div className="flex-1 text-[13px] text-muted-foreground pb-2 space-y-1">
                   {(() => {
                     const plan = plans.find(p => p.name === selectedPlanName);
                     if (!plan) return null;
@@ -1090,13 +1098,13 @@ export default function SchoolManagement({ sharedData }: { sharedData?: any }) {
                     return (
                       <>
                         <div>
-                          Rate: <span className="font-semibold text-foreground">{plan.currency} {price.toLocaleString()} ({plan.billing_cycle === 'termly' ? 'per Term' : plan.billing_cycle === 'yearly' ? 'per Year' : plan.billing_cycle === 'monthly' ? 'per Month' : `per ${plan.duration_value} ${plan.duration_unit}`})</span>
+                          Rate: <span className="font-medium text-foreground tabular-nums">{plan.currency} {price.toLocaleString()} ({plan.billing_cycle === 'termly' ? 'per term' : plan.billing_cycle === 'yearly' ? 'per year' : plan.billing_cycle === 'monthly' ? 'per month' : `per ${plan.duration_value} ${plan.duration_unit}`})</span>
                         </div>
                         <div>
-                          Total Cost: <span className="font-semibold text-foreground">{plan.currency} {totalCost.toLocaleString()}</span>
+                          Total cost: <span className="font-medium text-foreground tabular-nums">{plan.currency} {totalCost.toLocaleString()}</span>
                         </div>
                         <div>
-                          Expires on: <span className="font-semibold text-foreground">{expDate.toLocaleDateString()}</span>
+                          Expires on: <span className="font-medium text-foreground tabular-nums">{expDate.toLocaleDateString()}</span>
                         </div>
                       </>
                     );
@@ -1106,11 +1114,11 @@ export default function SchoolManagement({ sharedData }: { sharedData?: any }) {
                 <Button onClick={handleGenerateLicense} disabled={generatingLicense}>
                   {generatingLicense ? (
                     <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Generating...
+                      <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                      Generating
                     </>
                   ) : (
-                    'Generate License'
+                    'Generate license'
                   )}
                 </Button>
               </div>
@@ -1126,9 +1134,9 @@ export default function SchoolManagement({ sharedData }: { sharedData?: any }) {
       <ConfirmDialog
         open={!!deleteTargetId}
         onOpenChange={(open) => !open && setDeleteTargetId(null)}
-        title="Delete School"
-        description="Are you sure you want to delete this school? This action cannot be undone and will remove all associated data."
-        confirmLabel="Delete School"
+        title="Delete school"
+        description="This permanently removes the school and its data. This cannot be undone."
+        confirmLabel="Delete school"
         variant="danger"
         loading={isDeleting}
         onConfirm={handleDelete}
@@ -1136,9 +1144,9 @@ export default function SchoolManagement({ sharedData }: { sharedData?: any }) {
       <ConfirmDialog
         open={!!teacherDeleteTargetId}
         onOpenChange={(open) => !open && setTeacherDeleteTargetId(null)}
-        title="Permanently Delete All Teachers"
-        description="This will permanently delete ALL teachers in this school from both the database and authentication system. This action is IRREVERSIBLE. Are you absolutely sure?"
-        confirmLabel="Permanently Delete Teachers"
+        title="Delete all teachers"
+        description="This permanently deletes every teacher at this school from the database and authentication. This cannot be undone."
+        confirmLabel="Delete all teachers"
         variant="danger"
         loading={isDeletingTeachers}
         onConfirm={handleDeleteTeachers}

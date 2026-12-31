@@ -381,14 +381,14 @@ export default function SystemAdminPortal() {
                       setIsSidebarOpen(false);
                     }}
                   >
-                    <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-blue-400' : 'text-[#85858b]'}`} strokeWidth={1.5} />
+                    <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-primary' : 'text-[#85858b]'}`} strokeWidth={1.5} />
                     <span className="truncate">{item.label}</span>
                   </button>
                 );
               })}
             </nav>
             <div className="p-4 border-t border-white/[0.08]">
-              <p className="text-[11px] text-[#63636a]">MUCHI platform console</p>
+              <p className="text-xs text-[#63636a]">MUCHI platform console</p>
             </div>
           </div>
         </aside>
@@ -452,8 +452,8 @@ export default function SystemAdminPortal() {
             {/* Security Tab */}
             <TabsContent value="security" className="space-y-6">
               <div>
-                <h2 className="text-[28px] font-medium leading-tight text-slate-900 dark:text-white">Security & access</h2>
-                <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">Audit log and access controls for the platform.</p>
+                <h2 className="text-[28px] font-medium leading-tight text-foreground">Security & access</h2>
+                <p className="text-sm text-muted-foreground mt-1">Audit log and access controls for the platform.</p>
               </div>
 
               <div className="grid gap-4 md:grid-cols-2 max-w-xl">
@@ -524,8 +524,8 @@ export default function SystemAdminPortal() {
             {/* Database Tab */}
             <TabsContent value="database" className="space-y-6">
               <div>
-                <h2 className="text-[28px] font-medium leading-tight text-slate-900 dark:text-white">Database</h2>
-                <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">Report card cache, maintenance tools and backups.</p>
+                <h2 className="text-[28px] font-medium leading-tight text-foreground">Database</h2>
+                <p className="text-sm text-muted-foreground mt-1">Report card cache, maintenance tools and backups.</p>
               </div>
 
               <Card>
@@ -559,12 +559,15 @@ export default function SystemAdminPortal() {
                           <TableCell>{backup.size}</TableCell>
                           <TableCell>{backup.date}</TableCell>
                           <TableCell>
-                            <Badge variant="outline" className={
-                              backup.status === 'Success' ? 'bg-green-50 text-green-700 border-green-200' :
-                              'bg-yellow-50 text-yellow-700 border-yellow-200'
-                            }>
+                            <span className="inline-flex items-center gap-1.5 text-[13px] text-foreground">
+                              <span
+                                className={`h-1.5 w-1.5 rounded-full ${
+                                  backup.status === 'Success' ? 'bg-emerald-500' : 'bg-amber-500'
+                                }`}
+                                aria-hidden="true"
+                              />
                               {backup.status}
-                            </Badge>
+                            </span>
                           </TableCell>
                           <TableCell className="text-right">
                             <div className="flex justify-end gap-2">
@@ -594,7 +597,7 @@ export default function SystemAdminPortal() {
                 <CardContent className="space-y-4">
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-4 rounded-lg bg-muted/40">
                     <div>
-                      <h4 className="text-sm font-medium text-slate-900 dark:text-white">Fix mismatched class enrollments</h4>
+                      <h4 className="text-sm font-medium text-foreground">Fix mismatched class enrollments</h4>
                       <p className="text-sm text-muted-foreground mt-1 max-w-xl">
                         Scans all students across all schools and repairs missing or incorrect class enrollments caused by spacing/case differences in bulk Excel uploads (e.g., matching "FORM 1T3" to "FORM 1 T3").
                       </p>
@@ -607,10 +610,10 @@ export default function SystemAdminPortal() {
                       {isFixingEnrollments ? (
                         <>
                           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          Running...
+                          Running…
                         </>
                       ) : (
-                        "Run Diagnostic & Fix"
+                        "Run diagnostic & fix"
                       )}
                     </Button>
                   </div>
@@ -659,12 +662,12 @@ export default function SystemAdminPortal() {
                         {precomputeSummary?.tableReady ? (
                           <>
                             <CheckCircle className="h-4 w-4 text-emerald-500" strokeWidth={1.5} />
-                            <span className="font-medium text-slate-900 dark:text-white">report_card_cache ready</span>
+                            <span className="font-medium text-foreground">report_card_cache ready</span>
                           </>
                         ) : (
                           <>
                             <AlertTriangle className="h-4 w-4 text-amber-500" strokeWidth={1.5} />
-                            <span className="font-medium text-amber-700 dark:text-amber-400">
+                            <span className="font-medium text-foreground">
                               {precomputeSummary?.error ? 'Status unavailable' : 'Migration pending'}
                             </span>
                           </>
@@ -684,10 +687,10 @@ export default function SystemAdminPortal() {
                       <div className="mt-1 text-[28px] font-medium leading-none tabular-nums text-foreground">
                         {precomputeSummary?.progressReady
                           ? precomputeSummary.cachedReportCardCount.toLocaleString()
-                          : '...'}
+                          : '…'}
                       </div>
                       <p className="text-xs text-muted-foreground mt-1">
-                        Across {precomputeSummary?.progressReady ? precomputeSummary.totalSchools : '...'} registered schools
+                        Across {precomputeSummary?.progressReady ? precomputeSummary.totalSchools : '…'} registered schools
                       </p>
                     </div>
 
@@ -697,22 +700,22 @@ export default function SystemAdminPortal() {
                         {!precomputeSummary?.progressReady ? (
                           <>
                             <AlertTriangle className="h-4 w-4 text-amber-500" strokeWidth={1.5} />
-                            <span className="font-medium text-amber-600 dark:text-amber-400">Status unavailable</span>
+                            <span className="font-medium text-foreground">Status unavailable</span>
                           </>
                         ) : precomputeSummary.isStale ? (
                           <>
                             <AlertTriangle className="h-4 w-4 text-amber-500" strokeWidth={1.5} />
-                            <span className="font-medium text-amber-600 dark:text-amber-400">Showing cached status</span>
+                            <span className="font-medium text-foreground">Showing cached status</span>
                           </>
                         ) : precomputeSummary.isCalculating ? (
                           <>
                             <Loader2 className="h-4 w-4 text-amber-500 animate-spin" />
-                            <span className="font-medium text-amber-600 dark:text-amber-400">Calculating...</span>
+                            <span className="font-medium text-foreground">Calculating…</span>
                           </>
                         ) : (
                           <>
                             <CheckCircle className="h-4 w-4 text-emerald-500" strokeWidth={1.5} />
-                            <span className="font-medium text-slate-700 dark:text-slate-300">
+                            <span className="font-medium text-foreground">
                               {precomputeSummary && precomputeSummary.cachedReportCardCount > 0 ? 'Up to date' : 'Idle'}
                             </span>
                           </>
@@ -734,7 +737,7 @@ export default function SystemAdminPortal() {
                       <div>
                         <div className="flex items-center gap-2">
                           <Activity className={`h-4 w-4 ${precomputeSummary?.isCalculating ? 'text-primary' : 'text-muted-foreground'}`} strokeWidth={1.5} />
-                          <h4 className="text-sm font-medium text-slate-900 dark:text-white">Results calculation progress across all schools</h4>
+                          <h4 className="text-sm font-medium text-foreground">Results calculation progress across all schools</h4>
                         </div>
                         <p className="text-xs text-muted-foreground mt-1">
                           {precomputeSummary?.progressReady
@@ -758,20 +761,20 @@ export default function SystemAdminPortal() {
 
                     <Progress
                       value={precomputeSummary?.progressReady ? precomputeSummary.calculationProgressPercentage : 0}
-                      className="h-2.5 bg-slate-200 dark:bg-slate-700 [&>div]:bg-primary"
+                      className="h-2.5 bg-muted [&>div]:bg-primary"
                       aria-label="System-wide results calculation progress"
                     />
 
                     {precomputeSummary?.error && !precomputeSummary.progressReady && (
-                      <div className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
-                        <AlertTriangle className="h-4 w-4 shrink-0" />
+                      <div className="flex items-start gap-2 rounded-md border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
+                        <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" strokeWidth={1.5} />
                         <span>{precomputeSummary.error}</span>
                       </div>
                     )}
 
                     {precomputeSummary?.progressReady && precomputeRefreshError && (
-                      <div className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
-                        <AlertTriangle className="h-4 w-4 shrink-0" />
+                      <div className="flex items-start gap-2 rounded-md border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
+                        <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" strokeWidth={1.5} />
                         <span>Showing the last successful progress snapshot. {precomputeRefreshError}</span>
                       </div>
                     )}
@@ -779,7 +782,7 @@ export default function SystemAdminPortal() {
                     <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-sm">
                       <div>
                         <p className="text-xs text-muted-foreground">Schools calculated</p>
-                        <p className="font-medium tabular-nums text-slate-900 dark:text-white">
+                        <p className="font-medium tabular-nums text-foreground">
                           {precomputeSummary?.progressReady
                             ? `${precomputeSummary.schoolsCalculationComplete} / ${precomputeSummary.schoolsWithResults}`
                             : '--'}
@@ -787,13 +790,13 @@ export default function SystemAdminPortal() {
                       </div>
                       <div>
                         <p className="text-xs text-muted-foreground">Classes remaining</p>
-                        <p className="font-medium tabular-nums text-slate-900 dark:text-white">
+                        <p className="font-medium tabular-nums text-foreground">
                           {precomputeSummary?.progressReady ? precomputeSummary.remainingClasses : '--'}
                         </p>
                       </div>
                       <div>
                         <p className="text-xs text-muted-foreground">PDFs ready</p>
-                        <p className="font-medium tabular-nums text-slate-900 dark:text-white">
+                        <p className="font-medium tabular-nums text-foreground">
                           {precomputeSummary?.progressReady
                             ? `${precomputeSummary.builtPdfs} / ${precomputeSummary.totalPdfs}`
                             : '--'}
@@ -801,7 +804,7 @@ export default function SystemAdminPortal() {
                       </div>
                       <div>
                         <p className="text-xs text-muted-foreground">PDF progress</p>
-                        <p className="font-medium tabular-nums text-slate-900 dark:text-white">
+                        <p className="font-medium tabular-nums text-foreground">
                           {precomputeSummary?.progressReady ? `${precomputeSummary.pdfProgressPercentage}%` : '--'}
                         </p>
                       </div>
@@ -811,7 +814,7 @@ export default function SystemAdminPortal() {
                   {/* Per-school progress */}
                   <div className="space-y-3">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-                      <h4 className="text-sm font-medium text-slate-900 dark:text-white">School progress</h4>
+                      <h4 className="text-sm font-medium text-foreground">School progress</h4>
                       {precomputeSummary?.generatedAt && (
                         <p className="text-xs text-muted-foreground tabular-nums">
                           Updated {new Date(precomputeSummary.generatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
@@ -834,7 +837,7 @@ export default function SystemAdminPortal() {
                             <TableRow>
                               <TableCell colSpan={4} className="h-24 text-center text-sm text-muted-foreground">
                                 {isLoadingPrecomputeSummary
-                                  ? 'Loading school progress...'
+                                  ? 'Loading school progress…'
                                   : precomputeSummary?.progressReady
                                   ? 'No schools found'
                                   : 'School progress is temporarily unavailable'}
@@ -845,23 +848,23 @@ export default function SystemAdminPortal() {
                             const isActive = precomputeSummary.currentSchoolId === school.schoolId;
                             const isFullyComplete = school.isCalculationCompleted && school.isPdfCompleted;
                             const status = !hasResults
-                              ? { label: 'No results', className: 'bg-muted text-muted-foreground border-border' }
+                              ? { label: 'No results', dotClassName: 'bg-slate-300 dark:bg-slate-600' }
                               : isActive
-                              ? { label: 'Calculating', className: 'bg-primary/10 text-primary border-primary/20' }
+                              ? { label: 'Calculating', dotClassName: 'bg-primary' }
                               : isFullyComplete
-                              ? { label: 'Complete', className: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900' }
+                              ? { label: 'Complete', dotClassName: 'bg-emerald-500' }
                               : school.isCalculationCompleted
-                              ? { label: 'Building PDFs', className: 'bg-muted text-muted-foreground border-border' }
+                              ? { label: 'Building PDFs', dotClassName: 'bg-slate-300 dark:bg-slate-600' }
                               : school.isQueued
-                              ? { label: 'Queued', className: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900' }
-                              : { label: 'Pending', className: 'bg-muted text-muted-foreground border-border' };
+                              ? { label: 'Queued', dotClassName: 'bg-amber-500' }
+                              : { label: 'Pending', dotClassName: 'bg-slate-300 dark:bg-slate-600' };
 
                             return (
                               <TableRow key={school.schoolId}>
                                 <TableCell>
                                   <div className="flex items-center gap-2">
-                                    <Building className="h-4 w-4 text-slate-400 shrink-0" />
-                                    <span className="font-semibold text-slate-900 dark:text-white">{school.schoolName}</span>
+                                    <Building className="h-4 w-4 text-muted-foreground shrink-0" strokeWidth={1.5} />
+                                    <span className="font-medium text-foreground">{school.schoolName}</span>
                                   </div>
                                 </TableCell>
                                 <TableCell>
@@ -869,11 +872,11 @@ export default function SystemAdminPortal() {
                                     <div className="space-y-1.5">
                                       <div className="flex items-center justify-between gap-3 text-xs">
                                         <span className="text-muted-foreground tabular-nums">{school.calculatedClasses} / {school.totalClasses} classes</span>
-                                        <span className="font-medium tabular-nums text-slate-700 dark:text-slate-300">{school.calculationProgressPercentage}%</span>
+                                        <span className="font-medium tabular-nums text-foreground">{school.calculationProgressPercentage}%</span>
                                       </div>
                                       <Progress
                                         value={school.calculationProgressPercentage}
-                                        className="h-1.5 bg-slate-200 dark:bg-slate-700 [&>div]:bg-primary"
+                                        className="h-1.5 bg-muted [&>div]:bg-primary"
                                         aria-label={`${school.schoolName} calculation progress`}
                                       />
                                     </div>
@@ -884,7 +887,7 @@ export default function SystemAdminPortal() {
                                 <TableCell>
                                   {hasResults ? (
                                     <div className="tabular-nums">
-                                      <span className="font-medium text-slate-800 dark:text-slate-200">{school.builtPdfs} / {school.totalPdfs}</span>
+                                      <span className="font-medium text-foreground">{school.builtPdfs} / {school.totalPdfs}</span>
                                       <span className="text-xs text-muted-foreground ml-1.5">({school.pdfProgressPercentage}%)</span>
                                     </div>
                                   ) : (
@@ -892,11 +895,10 @@ export default function SystemAdminPortal() {
                                   )}
                                 </TableCell>
                                 <TableCell className="text-right">
-                                  <Badge variant="outline" className={`whitespace-nowrap ${status.className}`}>
-                                    {isActive && <Loader2 className="h-3 w-3 mr-1 animate-spin" />}
-                                    {!isActive && isFullyComplete && <CheckCircle className="h-3 w-3 mr-1" strokeWidth={1.5} />}
+                                  <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] text-foreground">
+                                    <span className={`h-1.5 w-1.5 rounded-full ${status.dotClassName}`} aria-hidden="true" />
                                     {status.label}
-                                  </Badge>
+                                  </span>
                                 </TableCell>
                               </TableRow>
                             );
@@ -925,7 +927,7 @@ export default function SystemAdminPortal() {
                       {isTriggeringPrecompute ? (
                         <>
                           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          Starting queue...
+                          Starting queue…
                         </>
                       ) : (
                         <>
@@ -948,8 +950,8 @@ export default function SystemAdminPortal() {
             {/* Logs Tab */}
             <TabsContent value="logs" className="space-y-6">
               <div>
-                <h2 className="text-[28px] font-medium leading-tight text-slate-900 dark:text-white">System logs</h2>
-                <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">Stream of platform events.</p>
+                <h2 className="text-[28px] font-medium leading-tight text-foreground">System logs</h2>
+                <p className="text-sm text-muted-foreground mt-1">Stream of platform events.</p>
               </div>
               <div className="flex items-center justify-center h-64 border border-dashed border-border rounded-lg">
                 <p className="text-sm text-muted-foreground">Log streaming is not set up yet</p>
@@ -963,7 +965,7 @@ export default function SystemAdminPortal() {
       <div className="lg:hidden fixed bottom-0 left-0 right-0 h-16 bg-background border-t border-border z-50 flex justify-around items-center px-2 pb-safe">
         <button
           onClick={() => setActiveTab("dashboard")}
-          className={`flex flex-col items-center justify-center flex-1 h-full py-1 text-[11px] font-medium transition-colors ${
+          className={`flex flex-col items-center justify-center flex-1 h-full py-1 text-xs font-medium transition-colors ${
             activeTab === "dashboard" ? "text-primary" : "text-muted-foreground"
           }`}
         >
@@ -973,7 +975,7 @@ export default function SystemAdminPortal() {
 
         <button
           onClick={() => setActiveTab("schools")}
-          className={`flex flex-col items-center justify-center flex-1 h-full py-1 text-[11px] font-medium transition-colors ${
+          className={`flex flex-col items-center justify-center flex-1 h-full py-1 text-xs font-medium transition-colors ${
             activeTab === "schools" ? "text-primary" : "text-muted-foreground"
           }`}
         >
@@ -983,7 +985,7 @@ export default function SystemAdminPortal() {
 
         <button
           onClick={() => setActiveTab("prospects")}
-          className={`flex flex-col items-center justify-center flex-1 h-full py-1 text-[11px] font-medium transition-colors ${
+          className={`flex flex-col items-center justify-center flex-1 h-full py-1 text-xs font-medium transition-colors ${
             activeTab === "prospects" ? "text-primary" : "text-muted-foreground"
           }`}
         >
@@ -993,7 +995,7 @@ export default function SystemAdminPortal() {
 
         <button
           onClick={() => setActiveTab("finances")}
-          className={`flex flex-col items-center justify-center flex-1 h-full py-1 text-[11px] font-medium transition-colors ${
+          className={`flex flex-col items-center justify-center flex-1 h-full py-1 text-xs font-medium transition-colors ${
             activeTab === "finances" ? "text-primary" : "text-muted-foreground"
           }`}
         >
@@ -1003,7 +1005,7 @@ export default function SystemAdminPortal() {
 
         <button
           onClick={() => setIsSidebarOpen(true)}
-          className={`flex flex-col items-center justify-center flex-1 h-full py-1 text-[11px] font-medium transition-colors ${
+          className={`flex flex-col items-center justify-center flex-1 h-full py-1 text-xs font-medium transition-colors ${
             !["dashboard", "schools", "prospects", "finances"].includes(activeTab) 
               ? "text-primary" 
               : "text-muted-foreground"
