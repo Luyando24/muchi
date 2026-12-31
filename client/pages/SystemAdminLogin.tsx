@@ -16,7 +16,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Loader2, GraduationCap, Lock, Mail, ArrowRight, ShieldCheck } from "lucide-react";
+import { Loader2, Lock, Mail, ArrowRight, ShieldCheck } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 
 const formSchema = z.object({
@@ -127,8 +127,8 @@ export default function SystemAdminLogin() {
         }
 
         toast({
-          title: "Welcome back!",
-          description: "Successfully logged in to your account.",
+          title: "Signed in",
+          description: "Opening the admin console.",
         });
 
         handleRoleNavigation(profile.role, data.session.user.id);
@@ -147,62 +147,50 @@ export default function SystemAdminLogin() {
   return (
     <div className="min-h-screen grid lg:grid-cols-2">
       {/* Left Column - Branding (Hidden on mobile) */}
-      <div className="hidden lg:flex flex-col justify-between bg-slate-950 p-12 text-white relative overflow-hidden">
-        {/* Abstract Background Shapes - Different colors for Admin */}
-        <div className="absolute top-0 left-0 w-full h-full overflow-hidden opacity-10 pointer-events-none">
-          <div className="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-red-600 blur-3xl"></div>
-          <div className="absolute top-1/2 left-1/2 w-64 h-64 rounded-full bg-orange-600 blur-3xl"></div>
-          <div className="absolute -bottom-24 -right-24 w-96 h-96 rounded-full bg-red-800 blur-3xl"></div>
-        </div>
-
-        <div className="relative z-10">
-          <div className="flex items-center gap-3 mb-8">
-            <div className="p-2 bg-red-600 rounded-lg">
-              <ShieldCheck className="h-8 w-8 text-white" />
-            </div>
-            <span className="text-2xl font-bold tracking-tight">MUCHI System Admin</span>
+      <div className="hidden lg:flex flex-col justify-between bg-[#0f0f10] p-12 text-[#ededed]">
+        <div>
+          <div className="flex items-center gap-2.5">
+            <ShieldCheck className="h-[18px] w-[18px] text-blue-400" strokeWidth={1.5} />
+            <span className="text-[17px] font-medium leading-none">MUCHI System Admin</span>
           </div>
-          
-          <div className="space-y-6 max-w-md">
-            <h1 className="text-4xl font-bold leading-tight">
-              System Administration Console
+
+          <div className="mt-24 max-w-[36rem] space-y-4">
+            <h1 className="text-[40px] font-medium leading-[1.08] tracking-[-0.02em]">
+              Platform operations console
             </h1>
-            <p className="text-slate-400 text-lg">
-              Secure access for system maintenance, user management, and platform configuration.
+            <p className="text-[18px] leading-7 text-[#a1a1a6]">
+              Manage schools, licenses, revenue, users and infrastructure across the MUCHI platform.
             </p>
           </div>
         </div>
 
-        <div className="relative z-10 space-y-4">
-          <div className="flex items-center gap-2 text-slate-400">
-            <Lock className="h-4 w-4" />
-            <span className="text-sm font-medium">Restricted Access Area</span>
+        <div className="space-y-3">
+          <div className="flex items-center gap-2 text-[#85858b]">
+            <Lock className="h-4 w-4" strokeWidth={1.5} />
+            <span className="text-[13px]">Restricted to the MUCHI platform team</span>
           </div>
-        </div>
-        
-        <div className="relative z-10 text-sm text-slate-600">
-          © {new Date().getFullYear()} MUCHI Systems. All rights reserved.
+          <div className="text-[13px] text-[#63636a]">
+            © {new Date().getFullYear()} MUCHI Systems
+          </div>
         </div>
       </div>
 
       {/* Right Column - Login Form */}
-      <div className="flex items-center justify-center p-6 bg-slate-50 dark:bg-slate-950">
+      <div className="flex items-center justify-center p-6 bg-background">
         <div className="w-full max-w-md space-y-8">
           <div className="text-center lg:text-left">
             <div className="lg:hidden flex justify-center mb-6">
-              <div className="p-2 bg-red-600 rounded-lg inline-flex">
-                <ShieldCheck className="h-8 w-8 text-white" />
-              </div>
+              <ShieldCheck className="h-7 w-7 text-blue-600" strokeWidth={1.5} />
             </div>
-            <h2 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
-              Admin Login
+            <h2 className="text-[28px] font-medium leading-tight text-foreground">
+              Admin login
             </h2>
-            <p className="mt-2 text-slate-600 dark:text-slate-400">
-              Please enter your administrative credentials
+            <p className="mt-2 text-sm text-muted-foreground">
+              Enter your system administrator credentials
             </p>
           </div>
 
-          <div className="bg-white dark:bg-slate-900 p-8 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 border-t-4 border-t-red-600">
+          <div className="bg-card p-8 rounded-2xl border border-border">
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
                 <FormField
@@ -210,13 +198,13 @@ export default function SystemAdminLogin() {
                   name="email"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Email Address</FormLabel>
+                      <FormLabel>Email</FormLabel>
                       <FormControl>
                         <div className="relative">
-                          <Mail className="absolute left-3 top-2.5 h-5 w-5 text-slate-400" />
+                          <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" strokeWidth={1.5} />
                           <Input 
                             placeholder="admin@muchi.com" 
-                            className="pl-10 h-11 bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 focus-visible:ring-red-500" 
+                            className="pl-10 h-11" 
                             {...field} 
                           />
                         </div>
@@ -236,11 +224,11 @@ export default function SystemAdminLogin() {
                       </div>
                       <FormControl>
                         <div className="relative">
-                          <Lock className="absolute left-3 top-2.5 h-5 w-5 text-slate-400" />
+                          <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" strokeWidth={1.5} />
                           <Input 
                             type="password" 
                             placeholder="••••••••" 
-                            className="pl-10 h-11 bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 focus-visible:ring-red-500" 
+                            className="pl-10 h-11" 
                             {...field} 
                           />
                         </div>
@@ -255,16 +243,15 @@ export default function SystemAdminLogin() {
                     control={form.control}
                     name="rememberMe"
                     render={({ field }) => (
-                      <FormItem className="flex flex-row items-start space-x-2 space-y-0">
+                      <FormItem className="flex flex-row items-center space-x-2 space-y-0">
                         <FormControl>
                           <Checkbox
                             checked={field.value}
                             onCheckedChange={field.onChange}
-                            className="data-[state=checked]:bg-red-600 data-[state=checked]:border-red-600"
                           />
                         </FormControl>
-                        <div className="space-y-1 leading-none">
-                          <FormLabel className="font-normal text-slate-600 cursor-pointer">
+                        <div className="leading-none">
+                          <FormLabel className="font-normal text-muted-foreground cursor-pointer">
                             Remember me
                           </FormLabel>
                         </div>
@@ -274,42 +261,42 @@ export default function SystemAdminLogin() {
                   
                   <Link 
                     to="/forgot-password" 
-                    className="text-sm font-medium text-red-600 hover:text-red-500 hover:underline"
+                    className="text-sm text-muted-foreground hover:text-foreground transition-colors"
                   >
-                    Forgot password?
+                    Forgot password
                   </Link>
                 </div>
 
                 <Button 
                   type="submit" 
-                  className="w-full h-11 bg-red-600 hover:bg-red-700 text-white font-medium transition-all shadow-md hover:shadow-lg" 
+                  className="w-full h-11 bg-primary text-primary-foreground hover:bg-primary/90 font-medium transition-colors active:scale-[0.98]" 
                   disabled={loading}
                 >
                   {loading ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Authenticating...
+                      Signing in...
                     </>
                   ) : (
                     <span className="flex items-center justify-center gap-2">
-                      Access Console <ArrowRight className="h-4 w-4" />
+                      Sign in <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
                     </span>
                   )}
                 </Button>
               </form>
             </Form>
 
-            <div className="mt-6 pt-6 border-t border-slate-100 dark:border-slate-800 text-center">
-              <p className="text-sm text-slate-500">
-                Authorized personnel only.
+            <div className="mt-6 pt-6 border-t border-border text-center">
+              <p className="text-[13px] text-muted-foreground">
+                Authorized personnel only
               </p>
-              <Link to="/login" className="mt-2 inline-block text-sm font-medium text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200">
-                Return to Main Login
+              <Link to="/login" className="mt-2 inline-block text-[13px] text-muted-foreground hover:text-foreground transition-colors">
+                Return to main login
               </Link>
             </div>
           </div>
           
-          <div className="text-center lg:hidden text-xs text-slate-400 mt-8">
+          <div className="text-center lg:hidden text-xs text-muted-foreground mt-8">
             © {new Date().getFullYear()} MUCHI Systems
           </div>
         </div>

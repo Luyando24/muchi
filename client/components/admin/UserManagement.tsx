@@ -356,7 +356,7 @@ export default function UserManagement() {
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight">User Management</h2>
+          <h2 className="text-2xl font-semibold">User Management</h2>
           <p className="text-muted-foreground">Manage system administrators and school administrators</p>
         </div>
         <div className="flex flex-wrap gap-2 w-full sm:w-auto">

@@ -15,7 +15,7 @@ import {
   Trash2,
   ListFilter,
   FileText,
-  Sparkles,
+  MessageSquare,
   AlertTriangle,
   Percent,
   Sliders,
@@ -133,20 +133,20 @@ const renderMarkdown = (text: string) => {
   return text.split('\n').map((line, idx) => {
     let trimmed = line.trim();
     if (trimmed.startsWith('###')) {
-      return <h4 key={idx} className="text-base font-black text-slate-900 dark:text-white mt-4 mb-2 flex items-center gap-1.5">{trimmed.replace('###', '').trim()}</h4>;
+      return <h4 key={idx} className="text-base font-semibold text-slate-900 dark:text-white mt-4 mb-2 flex items-center gap-1.5">{trimmed.replace('###', '').trim()}</h4>;
     }
     if (trimmed.startsWith('##')) {
-      return <h3 key={idx} className="text-lg font-black text-slate-900 dark:text-white mt-5 mb-3">{trimmed.replace('##', '').trim()}</h3>;
+      return <h3 key={idx} className="text-lg font-semibold text-slate-900 dark:text-white mt-5 mb-3">{trimmed.replace('##', '').trim()}</h3>;
     }
     if (trimmed.startsWith('#')) {
-      return <h2 key={idx} className="text-xl font-black text-slate-900 dark:text-white mt-6 mb-4">{trimmed.replace('#', '').trim()}</h2>;
+      return <h2 key={idx} className="text-xl font-semibold text-slate-900 dark:text-white mt-6 mb-4">{trimmed.replace('#', '').trim()}</h2>;
     }
     if (trimmed.startsWith('*') || trimmed.startsWith('-')) {
       const rawText = trimmed.substring(1).trim();
       const parts = rawText.split('**');
       return (
-        <li key={idx} className="ml-4 list-disc text-sm text-slate-700 dark:text-slate-355 my-1.5 leading-relaxed">
-          {parts.map((part, pidx) => pidx % 2 === 1 ? <strong key={pidx} className="font-bold text-slate-900 dark:text-white">{part}</strong> : part)}
+        <li key={idx} className="ml-4 list-disc text-sm text-slate-700 dark:text-slate-400 my-1.5 leading-relaxed">
+          {parts.map((part, pidx) => pidx % 2 === 1 ? <strong key={pidx} className="font-semibold text-slate-900 dark:text-white">{part}</strong> : part)}
         </li>
       );
     }
@@ -157,8 +157,8 @@ const renderMarkdown = (text: string) => {
       const rawText = trimmed.substring(1).trim();
       const parts = rawText.split('**');
       return (
-        <li key={idx} className="ml-4 list-disc text-sm text-slate-700 dark:text-slate-355 my-1.5 leading-relaxed">
-          {parts.map((part, pidx) => pidx % 2 === 1 ? <strong key={pidx} className="font-bold text-slate-900 dark:text-white">{part}</strong> : part)}
+        <li key={idx} className="ml-4 list-disc text-sm text-slate-700 dark:text-slate-400 my-1.5 leading-relaxed">
+          {parts.map((part, pidx) => pidx % 2 === 1 ? <strong key={pidx} className="font-semibold text-slate-900 dark:text-white">{part}</strong> : part)}
         </li>
       );
     }
@@ -166,8 +166,8 @@ const renderMarkdown = (text: string) => {
     
     const parts = line.split('**');
     return (
-      <p key={idx} className="text-sm text-slate-750 dark:text-slate-300 my-1.5 leading-relaxed">
-        {parts.map((part, pidx) => pidx % 2 === 1 ? <strong key={pidx} className="font-bold text-slate-900 dark:text-white">{part}</strong> : part)}
+      <p key={idx} className="text-sm text-slate-700 dark:text-slate-300 my-1.5 leading-relaxed">
+        {parts.map((part, pidx) => pidx % 2 === 1 ? <strong key={pidx} className="font-semibold text-slate-900 dark:text-white">{part}</strong> : part)}
       </p>
     );
   });
@@ -1095,7 +1095,7 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
     return (
       <div className="flex flex-col items-center justify-center h-96 gap-4">
         <Loader2 className="h-10 w-10 animate-spin text-blue-600" />
-        <p className="text-slate-500 font-medium animate-pulse">Loading platform financial dashboard...</p>
+        <p className="text-slate-500 font-medium">Loading platform financial dashboard...</p>
       </div>
     );
   }
@@ -1104,15 +1104,15 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
     <div className="space-y-6 pb-12">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-black text-slate-900 dark:text-white leading-tight">Business Finances</h2>
+          <h2 className="text-2xl font-semibold text-slate-900 dark:text-white leading-tight">Business Finances</h2>
           <p className="text-slate-600 dark:text-slate-400">Track subscriptions revenue, trends, active licenses and manage plans.</p>
         </div>
         <div className="flex flex-wrap gap-2 self-start sm:self-center">
-          <Button onClick={() => setIsExportModalOpen(true)} className="h-10 font-bold bg-blue-600 hover:bg-blue-700 text-white">
+          <Button onClick={() => setIsExportModalOpen(true)} className="h-10 font-semibold bg-primary hover:bg-primary/90 text-white">
             <FileText className="h-4 w-4 mr-2" />
             Export PDF
           </Button>
-          <Button onClick={refreshAll} variant="outline" className="h-10 font-bold">
+          <Button onClick={refreshAll} variant="outline" className="h-10 font-semibold">
             <RefreshCw className="h-4 w-4 mr-2" />
             Refresh Stats
           </Button>
@@ -1120,16 +1120,16 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
       </div>
 
       <Tabs defaultValue="subscriptions" className="w-full">
-        <TabsList className="flex overflow-x-auto w-full max-w-full h-auto gap-1 bg-slate-100 p-1 dark:bg-slate-850 rounded-lg border scrollbar-none mb-4">
-          <TabsTrigger value="subscriptions" className="font-bold text-sm py-2.5 px-4 shrink-0">
+        <TabsList className="flex overflow-x-auto w-full max-w-full h-auto gap-1 bg-slate-100 p-1 dark:bg-slate-800 rounded-lg border scrollbar-none mb-4">
+          <TabsTrigger value="subscriptions" className="font-semibold text-sm py-2.5 px-4 shrink-0">
             <span className="hidden sm:inline">Subscription Revenue</span>
             <span className="sm:hidden">Subscriptions</span>
           </TabsTrigger>
-          <TabsTrigger value="ledger" className="font-bold text-sm py-2.5 px-4 shrink-0">
+          <TabsTrigger value="ledger" className="font-semibold text-sm py-2.5 px-4 shrink-0">
             <span className="hidden sm:inline">Operational Ledger (Incomes & Expenses)</span>
             <span className="sm:hidden">Operational Ledger</span>
           </TabsTrigger>
-          <TabsTrigger value="analytics" className="font-bold text-sm py-2.5 px-4 shrink-0">
+          <TabsTrigger value="analytics" className="font-semibold text-sm py-2.5 px-4 shrink-0">
             <span className="hidden sm:inline">Conversion & BI Analytics</span>
             <span className="sm:hidden">BI Analytics</span>
           </TabsTrigger>
@@ -1142,12 +1142,12 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">Platform Lifetime Revenue</p>
-                    <h3 className="text-2xl font-black text-slate-900 dark:text-white mt-1">
+                    <p className="text-xs font-semibold text-slate-500">Platform Lifetime Revenue</p>
+                    <h3 className="text-2xl font-semibold text-slate-900 dark:text-white mt-1">
                       {formatCurrency(stats?.summary.totalRevenue || 0)}
                     </h3>
                   </div>
-                  <div className="p-3 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 rounded-xl">
+                  <div className="p-3 text-slate-400">
                     <DollarSign className="h-6 w-6" />
                   </div>
                 </div>
@@ -1162,12 +1162,12 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">Monthly Recurring Revenue (MRR)</p>
-                    <h3 className="text-2xl font-black text-slate-900 dark:text-white mt-1">
+                    <p className="text-xs font-semibold text-slate-500">Monthly Recurring Revenue (MRR)</p>
+                    <h3 className="text-2xl font-semibold text-slate-900 dark:text-white mt-1">
                       {formatCurrency(stats?.summary.mrr || 0)}
                     </h3>
                   </div>
-                  <div className="p-3 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 rounded-xl">
+                  <div className="p-3 text-slate-400">
                     <TrendingUp className="h-6 w-6" />
                   </div>
                 </div>
@@ -1182,8 +1182,8 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">Net Profit / Burn Rate</p>
-                    <h3 className={`text-2xl font-black mt-1 ${netMonthlyPosition >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+                    <p className="text-xs font-semibold text-slate-500">Net Profit / Burn Rate</p>
+                    <h3 className={`text-2xl font-semibold mt-1 ${netMonthlyPosition >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
                       {formatCurrency(netMonthlyPosition)}
                     </h3>
                   </div>
@@ -1202,12 +1202,12 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">Active Subscriptions</p>
-                    <h3 className="text-2xl font-black text-slate-900 dark:text-white mt-1">
+                    <p className="text-xs font-semibold text-slate-500">Active Subscriptions</p>
+                    <h3 className="text-2xl font-semibold text-slate-900 dark:text-white mt-1">
                       {stats?.summary.activeSubscriptions}
                     </h3>
                   </div>
-                  <div className="p-3 bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400 rounded-xl">
+                  <div className="p-3 text-slate-400">
                     <CreditCard className="h-6 w-6" />
                   </div>
                 </div>
@@ -1224,12 +1224,12 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">Average Revenue / School (ARPU)</p>
-                    <h3 className="text-2xl font-black text-slate-900 dark:text-white mt-1">
+                    <p className="text-xs font-semibold text-slate-500">Average Revenue / School (ARPU)</p>
+                    <h3 className="text-2xl font-semibold text-slate-900 dark:text-white mt-1">
                       {formatCurrency(stats?.summary.arpu || 0)}
                     </h3>
                   </div>
-                  <div className="p-3 bg-purple-50 dark:bg-purple-900/20 text-purple-600 dark:text-purple-400 rounded-xl">
+                  <div className="p-3 text-slate-400">
                     <Building2 className="h-6 w-6" />
                   </div>
                 </div>
@@ -1269,7 +1269,7 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
                     </AreaChart>
                   </ResponsiveContainer>
                 ) : (
-                  <div className="flex items-center justify-center h-full text-slate-400 italic text-sm">
+                  <div className="flex items-center justify-center h-full text-slate-400 text-sm">
                     No financial trends available yet.
                   </div>
                 )}
@@ -1315,7 +1315,7 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
                       </div>
                     </div>
                   ) : (
-                    <div className="flex items-center justify-center h-full text-slate-400 italic text-sm text-center">
+                    <div className="flex items-center justify-center h-full text-slate-400 text-sm text-center">
                       No active subscriptions to display distribution.
                     </div>
                   )}
@@ -1333,9 +1333,9 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
                     <Table>
                       <TableHeader className="[&_tr]:border-b-0">
                         <TableRow className="hover:bg-transparent border-b-0">
-                          <TableHead className="h-7 text-[10px] font-bold uppercase py-0">Item</TableHead>
-                          <TableHead className="h-7 text-right text-[10px] font-bold uppercase py-0">USD</TableHead>
-                          <TableHead className="h-7 text-right text-[10px] font-bold uppercase py-0">ZMW</TableHead>
+                          <TableHead className="h-7 text-[10px] font-semibold py-0">Item</TableHead>
+                          <TableHead className="h-7 text-right text-[10px] font-semibold py-0">USD</TableHead>
+                          <TableHead className="h-7 text-right text-[10px] font-semibold py-0">ZMW</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -1369,10 +1369,10 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
                           <TableCell className="py-1 text-right text-xs font-mono text-slate-400">-</TableCell>
                           <TableCell className="py-1 text-right text-xs font-semibold font-mono text-slate-400">K0.00</TableCell>
                         </TableRow>
-                        <TableRow className="hover:bg-transparent h-7 font-black border-t-2 border-slate-200 dark:border-slate-700">
+                        <TableRow className="hover:bg-transparent h-7 font-semibold border-t-2 border-slate-200 dark:border-slate-700">
                           <TableCell className="py-2 text-xs text-slate-900 dark:text-white">Total Overhead</TableCell>
-                          <TableCell className="py-2 text-right text-xs font-mono font-bold">$70.00</TableCell>
-                          <TableCell className="py-2 text-right text-xs font-mono font-bold text-blue-600 dark:text-blue-400">K2,420.00</TableCell>
+                          <TableCell className="py-2 text-right text-xs font-mono font-semibold">$70.00</TableCell>
+                          <TableCell className="py-2 text-right text-xs font-mono font-semibold text-blue-600 dark:text-blue-400">K2,420.00</TableCell>
                         </TableRow>
                       </TableBody>
                     </Table>
@@ -1389,7 +1389,7 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
                 <CardTitle className="text-lg">Platform Subscription Tiers</CardTitle>
                 <CardDescription>Configure package descriptions, student capacities, and billing prices.</CardDescription>
               </div>
-              <Button onClick={() => handleOpenPlanModal()} size="sm" className="bg-blue-600 hover:bg-blue-700">
+              <Button onClick={() => handleOpenPlanModal()} size="sm" className="bg-primary hover:bg-primary/90">
                 <Plus className="h-4 w-4 mr-1.5" />
                 Add Plan
               </Button>
@@ -1400,7 +1400,7 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
                   <Loader2 className="h-6 w-6 animate-spin text-blue-600" />
                 </div>
               ) : plans.length === 0 ? (
-                <div className="text-center py-6 italic text-slate-500 text-sm">
+                <div className="text-center py-6 text-slate-500 text-sm">
                   No subscription plans defined. Add your first plan tier above.
                 </div>
               ) : (
@@ -1420,7 +1420,7 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
                     <TableBody>
                       {plans.map((plan) => (
                         <TableRow key={plan.id}>
-                          <TableCell className="font-bold text-slate-900 dark:text-white">{plan.name}</TableCell>
+                          <TableCell className="font-semibold text-slate-900 dark:text-white">{plan.name}</TableCell>
                           <TableCell className="max-w-[200px] truncate text-slate-500" title={plan.description}>{plan.description}</TableCell>
                           <TableCell className="text-xs font-medium">
                             {plan.max_students 
@@ -1429,11 +1429,11 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
                             }
                           </TableCell>
                           <TableCell className="capitalize text-xs font-semibold">{plan.billing_cycle}</TableCell>
-                          <TableCell className="font-black text-slate-900 dark:text-white">
+                          <TableCell className="font-semibold text-slate-900 dark:text-white">
                             {formatCurrency(plan.price, plan.currency)}
                           </TableCell>
                           <TableCell>
-                            <Badge variant="outline" className={plan.is_active ? 'bg-green-50 text-green-700 border-green-200 font-bold' : 'bg-slate-50 text-slate-500 border-slate-200'}>
+                            <Badge variant="outline" className={plan.is_active ? 'bg-green-50 text-green-700 border-green-200 font-semibold' : 'bg-slate-50 text-slate-500 border-slate-200'}>
                               {plan.is_active ? 'Active' : 'Disabled'}
                             </Badge>
                           </TableCell>
@@ -1469,7 +1469,7 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
             </CardHeader>
             <CardContent>
               {!stats?.licenses || stats.licenses.length === 0 ? (
-                <div className="text-center py-10 italic text-slate-500 text-sm">
+                <div className="text-center py-10 text-slate-500 text-sm">
                   No school licenses found in the system registry.
                 </div>
               ) : (
@@ -1492,12 +1492,12 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
                         <TableRow key={license.id}>
                           <TableCell>
                             <div>
-                              <p className="font-bold text-slate-900 dark:text-white">{license.schoolName}</p>
+                              <p className="font-semibold text-slate-900 dark:text-white">{license.schoolName}</p>
                               <p className="text-[10px] text-slate-500 font-mono">slug: {license.schoolSlug}</p>
                             </div>
                           </TableCell>
                           <TableCell>
-                            <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200 font-semibold text-xs">
+                            <Badge variant="outline" className="bg-muted text-muted-foreground border-border font-medium text-xs">
                               {license.plan}
                             </Badge>
                           </TableCell>
@@ -1513,7 +1513,7 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
                               {new Date(license.endDate).toLocaleDateString()}
                             </div>
                           </TableCell>
-                          <TableCell className="font-black text-slate-900 dark:text-white text-sm">
+                          <TableCell className="font-semibold text-slate-900 dark:text-white text-sm">
                             {formatCurrency(license.totalCost, license.currency)}
                           </TableCell>
                           <TableCell>
@@ -1535,8 +1535,8 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
                           <TableCell>
                             <Badge variant="outline" className={
                               license.status === 'active' 
-                                ? 'bg-green-100 text-green-800 border-green-200 font-bold uppercase text-[10px]' 
-                                : 'bg-red-100 text-red-800 border-red-200 font-bold uppercase text-[10px]'
+                                ? 'bg-green-100 text-green-800 border-green-200 font-semibold text-[10px]' 
+                                : 'bg-red-100 text-red-800 border-red-200 font-semibold text-[10px]'
                             }>
                               {license.status}
                             </Badge>
@@ -1567,7 +1567,7 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-4 rounded-xl border shadow-sm">
             <div className="flex items-center gap-2">
               <ListFilter className="h-4 w-4 text-slate-500" />
-              <span className="text-xs font-bold text-slate-500 uppercase tracking-widest">Filter Period</span>
+              <span className="text-xs font-semibold text-slate-500">Filter Period</span>
             </div>
             <select
               className="flex h-9 w-full sm:w-44 rounded-md border border-input bg-background px-3 py-1 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
@@ -1588,12 +1588,12 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">Operational Income</p>
-                    <h3 className="text-2xl font-black text-emerald-600 mt-1">
+                    <p className="text-xs font-semibold text-slate-500">Operational Income</p>
+                    <h3 className="text-2xl font-semibold text-emerald-600 mt-1">
                       {formatCurrency(totalOpIncome)}
                     </h3>
                   </div>
-                  <div className="p-3 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 rounded-xl">
+                  <div className="p-3 text-slate-400">
                     <TrendingUp className="h-6 w-6" />
                   </div>
                 </div>
@@ -1605,12 +1605,12 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">Platform Expenses</p>
-                    <h3 className="text-2xl font-black text-rose-600 mt-1">
+                    <p className="text-xs font-semibold text-slate-500">Platform Expenses</p>
+                    <h3 className="text-2xl font-semibold text-rose-600 mt-1">
                       {formatCurrency(totalOpExpense)}
                     </h3>
                   </div>
-                  <div className="p-3 bg-rose-50 dark:bg-rose-900/20 text-rose-600 rounded-xl">
+                  <div className="p-3 text-slate-400">
                     <TrendingDown className="h-6 w-6" />
                   </div>
                 </div>
@@ -1622,12 +1622,12 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">Net Operating Balance</p>
-                    <h3 className={`text-2xl font-black mt-1 ${netBalance >= 0 ? 'text-blue-600' : 'text-rose-600'}`}>
+                    <p className="text-xs font-semibold text-slate-500">Net Operating Balance</p>
+                    <h3 className={`text-2xl font-semibold mt-1 ${netBalance >= 0 ? 'text-blue-600' : 'text-rose-600'}`}>
                       {formatCurrency(netBalance)}
                     </h3>
                   </div>
-                  <div className="p-3 bg-blue-50 dark:bg-blue-900/20 text-blue-600 rounded-xl">
+                  <div className="p-3 text-slate-400">
                     <DollarSign className="h-6 w-6" />
                   </div>
                 </div>
@@ -1643,7 +1643,7 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
                 <CardTitle className="text-lg">Operational Transactions Ledger</CardTitle>
                 <CardDescription>A comprehensive record of custom incomes and platform expenses.</CardDescription>
               </div>
-              <Button onClick={() => setIsTxModalOpen(true)} size="sm" className="bg-blue-600 hover:bg-blue-700">
+              <Button onClick={() => setIsTxModalOpen(true)} size="sm" className="bg-primary hover:bg-primary/90">
                 <Plus className="h-4 w-4 mr-1.5" />
                 Record Transaction
               </Button>
@@ -1654,11 +1654,11 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
                   <Loader2 className="h-6 w-6 animate-spin text-blue-600" />
                 </div>
               ) : transactions.length === 0 ? (
-                <div className="text-center py-10 text-slate-500 italic text-sm">
+                <div className="text-center py-10 text-slate-500 text-sm">
                   No operational transactions recorded yet. Click "Record Transaction" above.
                 </div>
               ) : filteredTxs.length === 0 ? (
-                <div className="text-center py-10 text-slate-500 italic text-sm">
+                <div className="text-center py-10 text-slate-500 text-sm">
                   No transactions found for the selected period filter.
                 </div>
               ) : (
@@ -1680,13 +1680,13 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
                           <TableCell>
                             <Badge className={
                               tx.type === 'income' 
-                                ? 'bg-emerald-100 text-emerald-800 border-emerald-200 font-bold uppercase text-[10px]' 
-                                : 'bg-rose-100 text-rose-800 border-rose-200 font-bold uppercase text-[10px]'
+                                ? 'bg-emerald-100 text-emerald-800 border-emerald-200 font-semibold text-[10px]' 
+                                : 'bg-rose-100 text-rose-800 border-rose-200 font-semibold text-[10px]'
                             }>
                               {tx.type}
                             </Badge>
                           </TableCell>
-                          <TableCell className="font-bold text-slate-900 dark:text-white">{tx.category}</TableCell>
+                          <TableCell className="font-semibold text-slate-900 dark:text-white">{tx.category}</TableCell>
                           <TableCell className="text-xs">
                             <div className="flex items-center gap-1.5 text-slate-600 dark:text-slate-400">
                               <Calendar className="h-3.5 w-3.5" />
@@ -1696,7 +1696,7 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
                           <TableCell className="max-w-[250px] truncate text-slate-500" title={tx.description}>
                             {tx.description || '-'}
                           </TableCell>
-                          <TableCell className={`font-black text-sm ${tx.type === 'income' ? 'text-emerald-600' : 'text-rose-600'}`}>
+                          <TableCell className={`font-semibold text-sm ${tx.type === 'income' ? 'text-emerald-600' : 'text-rose-600'}`}>
                             {tx.type === 'expense' ? '-' : '+'}{formatCurrency(tx.amount, tx.currency)}
                           </TableCell>
                           <TableCell className="text-right">
@@ -1722,13 +1722,12 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
         <TabsContent value="analytics" className="space-y-6">
           {/* Automated Onboarding Reminders Info banner */}
           {sharedData?.lastOnboardingReminder && (
-            <div className="p-4 rounded-xl border border-blue-200 bg-blue-50/20 dark:border-blue-900/30 dark:bg-blue-950/10 flex items-center gap-3 text-xs text-slate-700 dark:text-slate-350 shadow-sm">
+            <div className="p-4 rounded-xl border border-border bg-muted/40 flex items-center gap-3 text-xs text-muted-foreground">
               <span className="relative flex h-2 w-2 shrink-0">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-500"></span>
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
               </span>
               <div className="flex-1">
-                <p className="font-bold text-blue-900 dark:text-blue-400">Automated Setup Auditing Active</p>
+                <p className="font-medium text-foreground">Automated setup auditing active</p>
                 <p className="text-[11px] text-slate-500 mt-0.5 leading-normal">
                   Last bi-weekly onboarding activity email dispatched to admins: <strong className="font-semibold">{new Date(sharedData.lastOnboardingReminder.sent_at).toLocaleDateString()} at {new Date(sharedData.lastOnboardingReminder.sent_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</strong> (Recipient: {sharedData.lastOnboardingReminder.recipient}, Status: {sharedData.lastOnboardingReminder.status}).
                 </p>
@@ -1742,19 +1741,19 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">Total Funnel Leads</p>
-                    <h3 className="text-2xl font-black text-slate-900 dark:text-white mt-1">
+                    <p className="text-xs font-semibold text-slate-500">Total Funnel Leads</p>
+                    <h3 className="text-2xl font-semibold text-slate-900 dark:text-white mt-1">
                       {prospects.length}
                     </h3>
                   </div>
-                  <div className="p-3 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 rounded-xl">
+                  <div className="p-3 text-slate-400">
                     <Activity className="h-6 w-6" />
                   </div>
                 </div>
                 <div className="mt-3 flex items-center gap-1.5 text-xs text-slate-500">
-                  <span className="font-semibold text-slate-905 dark:text-white">{funnelCounts['Closed Won']}</span>
+                  <span className="font-semibold text-slate-900 dark:text-white">{funnelCounts['Closed Won']}</span>
                   <span>won /</span>
-                  <span className="font-semibold text-slate-905 dark:text-white">{funnelCounts['Closed Lost']}</span>
+                  <span className="font-semibold text-slate-900 dark:text-white">{funnelCounts['Closed Lost']}</span>
                   <span>lost leads</span>
                 </div>
               </CardContent>
@@ -1764,12 +1763,12 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">Pipeline Win Rate</p>
-                    <h3 className="text-2xl font-black text-emerald-600 mt-1">
+                    <p className="text-xs font-semibold text-slate-500">Pipeline Win Rate</p>
+                    <h3 className="text-2xl font-semibold text-emerald-600 mt-1">
                       {winRate}%
                     </h3>
                   </div>
-                  <div className="p-3 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 rounded-xl">
+                  <div className="p-3 text-slate-400">
                     <Percent className="h-6 w-6" />
                   </div>
                 </div>
@@ -1783,16 +1782,16 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">Customer Churn Rate</p>
-                    <h3 className="text-2xl font-black text-rose-600 mt-1">
+                    <p className="text-xs font-semibold text-slate-500">Customer Churn Rate</p>
+                    <h3 className="text-2xl font-semibold text-rose-600 mt-1">
                       {Math.round(churnRate * 100)}%
                     </h3>
                   </div>
-                  <div className="p-3 bg-rose-50 dark:bg-rose-900/20 text-rose-600 dark:text-rose-400 rounded-xl">
+                  <div className="p-3 text-slate-400">
                     <TrendingDown className="h-6 w-6" />
                   </div>
                 </div>
-                <div className="mt-3 text-xs text-slate-550">
+                <div className="mt-3 text-xs text-muted-foreground">
                   <span>Based on expired vs total licenses</span>
                 </div>
               </CardContent>
@@ -1802,16 +1801,16 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">Avg Contract Value (ACV)</p>
-                    <h3 className="text-2xl font-black text-purple-600 mt-1">
+                    <p className="text-xs font-semibold text-slate-500">Avg Contract Value (ACV)</p>
+                    <h3 className="text-2xl font-semibold text-foreground mt-1">
                       {formatCurrency(acv)}
                     </h3>
                   </div>
-                  <div className="p-3 bg-purple-50 dark:bg-purple-900/20 text-purple-600 dark:text-purple-400 rounded-xl">
+                  <div className="p-3 text-slate-400">
                     <Building2 className="h-6 w-6" />
                   </div>
                 </div>
-                <div className="mt-3 text-xs text-slate-550">
+                <div className="mt-3 text-xs text-muted-foreground">
                   <span>Average value per license generated</span>
                 </div>
               </CardContent>
@@ -1823,39 +1822,39 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
             <Card className="lg:col-span-2">
               <CardHeader>
                 <CardTitle className="text-lg flex items-center gap-2">
-                  <Activity className="h-5 w-5 text-blue-600" />
+                  <Activity className="h-5 w-5 text-muted-foreground" />
                   Sales Funnel Conversion Path
                 </CardTitle>
                 <CardDescription>Visualizing stage drop-off and conversion rates across the leads lifecycle.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 {prospects.length === 0 ? (
-                  <div className="h-64 flex items-center justify-center text-slate-400 italic text-sm">
+                  <div className="h-64 flex items-center justify-center text-slate-400 text-sm">
                     No prospects in CRM pipeline to visualize funnel.
                   </div>
                 ) : (
                   <div className="space-y-5">
                     {/* Funnel Stage 1: New Leads */}
                     <div className="space-y-1.5">
-                      <div className="flex justify-between text-xs font-bold text-slate-700 dark:text-slate-300">
+                      <div className="flex justify-between text-xs font-semibold text-slate-700 dark:text-slate-300">
                         <span>1. New Leads (Total Prospects)</span>
                         <span>{totalProspects} Schools (100%)</span>
                       </div>
                       <div className="w-full bg-slate-100 dark:bg-slate-800 h-6 rounded-md overflow-hidden relative">
-                        <div className="bg-blue-600 h-full rounded-md transition-all duration-500" style={{ width: '100%' }}></div>
+                        <div className="bg-slate-300 dark:bg-slate-600 h-full rounded-md transition-colors duration-500" style={{ width: '100%' }}></div>
                       </div>
                     </div>
 
                     {/* Funnel Stage 2: Contacted */}
                     <div className="space-y-1.5">
-                      <div className="flex justify-between text-xs font-bold text-slate-700 dark:text-slate-300">
+                      <div className="flex justify-between text-xs font-semibold text-slate-700 dark:text-slate-300">
                         <span>2. Contacted & Engaged</span>
                         <span>{contactedCount} Schools ({leadToContactRate}%)</span>
                       </div>
                       <div className="w-full bg-slate-100 dark:bg-slate-800 h-6 rounded-md overflow-hidden relative">
-                        <div className="bg-blue-500 h-full rounded-md transition-all duration-500" style={{ width: `${leadToContactRate}%` }}></div>
+                        <div className="bg-slate-400 dark:bg-slate-500 h-full rounded-md transition-colors duration-500" style={{ width: `${leadToContactRate}%` }}></div>
                         {leadToContactRate > 0 && (
-                          <span className="absolute right-2.5 top-1 text-[10px] text-slate-500 font-bold">
+                          <span className="absolute right-2.5 top-1 text-[10px] text-slate-500 font-semibold">
                             Dropoff: {100 - leadToContactRate}%
                           </span>
                         )}
@@ -1864,14 +1863,14 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
 
                     {/* Funnel Stage 3: Demo Scheduled */}
                     <div className="space-y-1.5">
-                      <div className="flex justify-between text-xs font-bold text-slate-700 dark:text-slate-300">
+                      <div className="flex justify-between text-xs font-semibold text-slate-700 dark:text-slate-300">
                         <span>3. Demos Completed</span>
                         <span>{demoCount} Schools ({totalProspects > 0 ? Math.round((demoCount / totalProspects) * 100) : 0}%)</span>
                       </div>
                       <div className="w-full bg-slate-100 dark:bg-slate-800 h-6 rounded-md overflow-hidden relative">
-                        <div className="bg-indigo-500 h-full rounded-md transition-all duration-500" style={{ width: `${totalProspects > 0 ? (demoCount / totalProspects) * 100 : 0}%` }}></div>
+                        <div className="bg-slate-400 dark:bg-slate-500 h-full rounded-md transition-colors duration-500" style={{ width: `${totalProspects > 0 ? (demoCount / totalProspects) * 100 : 0}%` }}></div>
                         {contactedCount > 0 && (
-                          <span className="absolute right-2.5 top-1 text-[10px] text-slate-500 font-bold">
+                          <span className="absolute right-2.5 top-1 text-[10px] text-slate-500 font-semibold">
                             Contact-to-Demo Conversion: {contactToDemoRate}%
                           </span>
                         )}
@@ -1880,14 +1879,14 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
 
                     {/* Funnel Stage 4: Negotiation */}
                     <div className="space-y-1.5">
-                      <div className="flex justify-between text-xs font-bold text-slate-700 dark:text-slate-300">
+                      <div className="flex justify-between text-xs font-semibold text-slate-700 dark:text-slate-300">
                         <span>4. Negotiation & Pricing Review</span>
                         <span>{negotiationCount} Schools ({totalProspects > 0 ? Math.round((negotiationCount / totalProspects) * 100) : 0}%)</span>
                       </div>
                       <div className="w-full bg-slate-100 dark:bg-slate-800 h-6 rounded-md overflow-hidden relative">
-                        <div className="bg-purple-500 h-full rounded-md transition-all duration-500" style={{ width: `${totalProspects > 0 ? (negotiationCount / totalProspects) * 100 : 0}%` }}></div>
+                        <div className="bg-slate-400 dark:bg-slate-500 h-full rounded-md transition-colors duration-500" style={{ width: `${totalProspects > 0 ? (negotiationCount / totalProspects) * 100 : 0}%` }}></div>
                         {demoCount > 0 && (
-                          <span className="absolute right-2.5 top-1 text-[10px] text-slate-500 font-bold">
+                          <span className="absolute right-2.5 top-1 text-[10px] text-slate-500 font-semibold">
                             Demo-to-Negotiation: {demoToNegotiationRate}%
                           </span>
                         )}
@@ -1896,13 +1895,13 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
 
                     {/* Funnel Stage 5: Won (Registered) */}
                     <div className="space-y-1.5">
-                      <div className="flex justify-between text-xs font-bold text-slate-700 dark:text-slate-300">
+                      <div className="flex justify-between text-xs font-semibold text-slate-700 dark:text-slate-300">
                         <span>5. Converted (Closed Won)</span>
-                        <span className="text-emerald-600 font-black">{convertedLeads} Schools ({winRate}%)</span>
+                        <span className="text-emerald-600 font-semibold">{convertedLeads} Schools ({winRate}%)</span>
                       </div>
                       <div className="w-full bg-slate-100 dark:bg-slate-800 h-6 rounded-md overflow-hidden relative">
-                        <div className="bg-emerald-500 h-full rounded-md transition-all duration-500" style={{ width: `${winRate}%` }}></div>
-                        <span className="absolute right-2.5 top-1 text-[10px] text-slate-550 font-bold">
+                        <div className="bg-primary h-full rounded-md transition-colors duration-500" style={{ width: `${winRate}%` }}></div>
+                        <span className="absolute right-2.5 top-1 text-[10px] text-muted-foreground font-semibold">
                           Overall Win Rate: {winRate}%
                         </span>
                       </div>
@@ -1916,7 +1915,7 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
             <Card>
               <CardHeader>
                 <CardTitle className="text-lg flex items-center gap-2">
-                  <TrendingUp className="h-5 w-5 text-emerald-600" />
+                  <TrendingUp className="h-5 w-5 text-muted-foreground" />
                   LTV : CAC Economics
                 </CardTitle>
                 <CardDescription>Measure business sustainability and marketing spend ROI.</CardDescription>
@@ -1924,26 +1923,26 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
               <CardContent className="space-y-6">
                 <div className="space-y-4">
                   <div className="flex justify-between border-b pb-2">
-                    <span className="text-sm text-slate-550 dark:text-slate-400 font-medium">Marketing Spend:</span>
-                    <span className="font-bold text-slate-900 dark:text-white">{formatCurrency(marketingSpend)}</span>
+                    <span className="text-sm text-muted-foreground dark:text-slate-400 font-medium">Marketing Spend:</span>
+                    <span className="font-semibold text-slate-900 dark:text-white">{formatCurrency(marketingSpend)}</span>
                   </div>
                   <div className="flex justify-between border-b pb-2">
-                    <span className="text-sm text-slate-550 dark:text-slate-400 font-medium">Customer Acquisition Cost:</span>
-                    <span className="font-bold text-slate-900 dark:text-white">{formatCurrency(cac)}</span>
+                    <span className="text-sm text-muted-foreground dark:text-slate-400 font-medium">Customer Acquisition Cost:</span>
+                    <span className="font-semibold text-slate-900 dark:text-white">{formatCurrency(cac)}</span>
                   </div>
                   <div className="flex justify-between border-b pb-2">
-                    <span className="text-sm text-slate-550 dark:text-slate-400 font-medium">Estimated LTV:</span>
-                    <span className="font-bold text-slate-900 dark:text-white">{formatCurrency(ltv)}</span>
+                    <span className="text-sm text-muted-foreground dark:text-slate-400 font-medium">Estimated LTV:</span>
+                    <span className="font-semibold text-slate-900 dark:text-white">{formatCurrency(ltv)}</span>
                   </div>
                   <div className="flex justify-between items-center pt-2">
-                    <span className="text-sm text-slate-550 dark:text-slate-400 font-bold">LTV to CAC Ratio:</span>
+                    <span className="text-sm text-muted-foreground dark:text-slate-400 font-semibold">LTV to CAC Ratio:</span>
                     <div className="flex items-center gap-2">
-                      <span className="text-xl font-black text-slate-900 dark:text-white">{ltvToCacRatio}x</span>
+                      <span className="text-xl font-semibold text-slate-900 dark:text-white">{ltvToCacRatio}x</span>
                       {(() => {
-                        if (cac === 0) return <Badge className="bg-slate-500 text-white font-bold border-none">Organic</Badge>;
-                        if (ltvToCacRatio >= 3.0) return <Badge className="bg-emerald-500 text-white font-bold border-none">Healthy</Badge>;
-                        if (ltvToCacRatio >= 1.0) return <Badge className="bg-amber-500 text-white font-bold border-none">Warning</Badge>;
-                        return <Badge className="bg-rose-500 text-white font-bold border-none">Critical</Badge>;
+                        if (cac === 0) return <Badge variant="outline" className="font-medium">Organic</Badge>;
+                        if (ltvToCacRatio >= 3.0) return <Badge variant="outline" className="font-medium text-emerald-700 border-emerald-200 dark:text-emerald-300 dark:border-emerald-900">Healthy</Badge>;
+                        if (ltvToCacRatio >= 1.0) return <Badge variant="outline" className="font-medium text-amber-700 border-amber-200 dark:text-amber-300 dark:border-amber-900">Warning</Badge>;
+                        return <Badge variant="outline" className="font-medium text-rose-700 border-rose-200 dark:text-rose-300 dark:border-rose-900">Critical</Badge>;
                       })()}
                     </div>
                   </div>
@@ -1951,14 +1950,14 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
 
                 {/* Health Meter Visualization */}
                 <div className="space-y-2">
-                  <div className="flex justify-between text-[10px] text-slate-400 font-bold uppercase tracking-wider">
+                  <div className="flex justify-between text-[10px] text-slate-400 font-semibold">
                     <span>Critical (&lt;1x)</span>
                     <span>Target (3x)</span>
                     <span>Scale (&gt;5x)</span>
                   </div>
                   <div className="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden relative">
                     <div 
-                      className={`h-full rounded-full transition-all duration-500 ${
+                      className={`h-full rounded-full transition-colors duration-500 ${
                         cac === 0 ? 'bg-slate-400' :
                         ltvToCacRatio >= 3.0 ? 'bg-emerald-500' :
                         ltvToCacRatio >= 1.0 ? 'bg-amber-500' : 'bg-rose-500'
@@ -1969,7 +1968,7 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
                 </div>
 
                 {/* Strategic Commentary */}
-                <div className="p-3 bg-slate-50 dark:bg-slate-900/50 border rounded-lg text-xs leading-relaxed text-slate-655 dark:text-slate-400">
+                <div className="p-3 bg-slate-50 dark:bg-slate-900/50 border rounded-lg text-xs leading-relaxed text-slate-600 dark:text-slate-400">
                   {cac === 0 ? (
                     <p>• **Organic Growth:** Your marketing spend is ZMW 0.00, meaning CAC is technically zero. While highly efficient, this limits your growth ceiling. Consider deploying a budget on local search/social ads to test if paid customer acquisition can scale lead volume.</p>
                   ) : ltvToCacRatio >= 3.0 ? (
@@ -1985,11 +1984,11 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
           </div>
 
           {/* Groq AI Strategic Advisory Panel */}
-          <Card className="border-blue-200 dark:border-blue-900/30 shadow-md bg-gradient-to-br from-white to-blue-50/20 dark:from-slate-950 dark:to-blue-950/5">
+          <Card>
             <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <CardTitle className="text-lg flex items-center gap-2 text-slate-900 dark:text-white">
-                  <Sparkles className="h-5 w-5 text-blue-600 dark:text-blue-400 animate-pulse" />
+                  <MessageSquare className="h-5 w-5 text-muted-foreground" />
                   Groq AI Pricing & Marketing Strategy Advisor
                 </CardTitle>
                 <CardDescription>
@@ -2027,7 +2026,7 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
                   });
                 }} 
                 disabled={loadingAi || loading}
-                className="bg-blue-600 hover:bg-blue-700 text-white font-bold shrink-0 self-start sm:self-center"
+                className="bg-primary hover:bg-primary/90 text-white font-semibold shrink-0 self-start sm:self-center"
               >
                 {loadingAi ? (
                   <>
@@ -2036,7 +2035,7 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
                   </>
                 ) : (
                   <>
-                    <Sparkles className="h-4 w-4 mr-2 text-white" />
+                    <MessageSquare className="h-4 w-4 mr-2 text-white" />
                     Generate AI Insights
                   </>
                 )}
@@ -2044,13 +2043,13 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
             </CardHeader>
             <CardContent>
               {aiInsights ? (
-                <div className="p-5 bg-white dark:bg-slate-900/50 rounded-xl border border-blue-100 dark:border-blue-950 text-slate-850 dark:text-slate-300 max-h-[450px] overflow-y-auto scrollbar-thin">
+                <div className="p-5 bg-white dark:bg-slate-900/50 rounded-xl border border-blue-100 dark:border-blue-950 text-slate-900 dark:text-slate-300 max-h-[450px] overflow-y-auto scrollbar-thin">
                   {renderMarkdown(aiInsights)}
                 </div>
               ) : (
                 <div className="text-center py-10 border border-dashed rounded-xl bg-slate-50/50 dark:bg-slate-900/20">
-                  <Sparkles className="h-10 w-10 text-blue-300 dark:text-blue-700 mx-auto mb-3 animate-pulse" />
-                  <h4 className="text-sm font-bold text-slate-700 dark:text-slate-350">No Strategy Logged</h4>
+                  <MessageSquare className="h-10 w-10 text-muted-foreground mx-auto mb-3" />
+                  <h4 className="text-sm font-semibold text-slate-700 dark:text-muted-foreground">No Strategy Logged</h4>
                   <p className="text-xs text-slate-500 max-w-sm mx-auto mt-1 leading-relaxed">
                     Click the "Generate AI Insights" button above to dynamically consult Groq AI based on your live financial and pipeline status.
                   </p>
@@ -2076,19 +2075,19 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
                   {capacityWarnings.map((warning, index) => (
                     <div key={index} className="flex flex-col sm:flex-row justify-between items-start sm:items-center p-4 rounded-xl border bg-white dark:bg-slate-900 gap-4 shadow-sm">
                       <div>
-                        <h4 className="font-bold text-slate-900 dark:text-white text-sm">{warning.schoolName}</h4>
-                        <p className="text-xs text-slate-505">
-                          Current Tier: <strong className="font-semibold text-slate-800 dark:text-slate-350">{warning.planName}</strong>
+                        <h4 className="font-semibold text-slate-900 dark:text-white text-sm">{warning.schoolName}</h4>
+                        <p className="text-xs text-slate-500">
+                          Current Tier: <strong className="font-semibold text-slate-800 dark:text-muted-foreground">{warning.planName}</strong>
                         </p>
                       </div>
                       <div className="flex flex-col sm:items-end w-full sm:w-auto gap-1">
-                        <div className="flex justify-between w-full text-xs font-semibold text-slate-655 dark:text-slate-400">
+                        <div className="flex justify-between w-full text-xs font-semibold text-slate-600 dark:text-slate-400">
                           <span>Capacity Utilization:</span>
-                          <span className="text-amber-600 dark:text-amber-400 font-bold">{warning.studentCount} / {warning.limit} students ({warning.utilization}%)</span>
+                          <span className="text-amber-600 dark:text-amber-400 font-semibold">{warning.studentCount} / {warning.limit} students ({warning.utilization}%)</span>
                         </div>
                         <div className="w-full sm:w-48 bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
                           <div 
-                            className="bg-amber-500 h-full rounded-full transition-all duration-300"
+                            className="bg-amber-500 h-full rounded-full transition-colors duration-300"
                             style={{ width: `${Math.min(100, warning.utilization)}%` }}
                           ></div>
                         </div>
@@ -2104,7 +2103,7 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
           <Card>
             <CardHeader>
               <CardTitle className="text-lg flex items-center gap-2">
-                <Sliders className="h-5 w-5 text-blue-650" />
+                <Sliders className="h-5 w-5 text-muted-foreground" />
                 Strategic Growth Simulator
               </CardTitle>
               <CardDescription>
@@ -2117,8 +2116,8 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
                 {/* Price Change slider */}
                 <div className="space-y-4">
                   <div className="flex justify-between items-center">
-                    <Label htmlFor="price-sim" className="text-xs font-bold text-slate-500 uppercase tracking-wider">Subscription Price Adjust</Label>
-                    <span className="text-sm font-black text-blue-600 dark:text-blue-400">{simPriceChange >= 0 ? `+${simPriceChange}` : simPriceChange}%</span>
+                    <Label htmlFor="price-sim" className="text-xs font-semibold text-slate-500">Subscription Price Adjust</Label>
+                    <span className="text-sm font-semibold text-foreground">{simPriceChange >= 0 ? `+${simPriceChange}` : simPriceChange}%</span>
                   </div>
                   <input 
                     id="price-sim"
@@ -2127,9 +2126,9 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
                     max="100"
                     value={simPriceChange}
                     onChange={(e) => setSimPriceChange(Number(e.target.value))}
-                    className="w-full h-1.5 cursor-pointer bg-slate-200 dark:bg-slate-800 rounded-lg appearance-none accent-blue-650"
+                    className="w-full h-1.5 cursor-pointer bg-slate-200 dark:bg-slate-800 rounded-lg appearance-none accent-primary"
                   />
-                  <p className="text-[10px] text-slate-505 leading-normal">
+                  <p className="text-[10px] text-slate-500 leading-normal">
                     Adjust subscription fees across all plans. Affects ARPU and Lifetime Value.
                   </p>
                 </div>
@@ -2137,8 +2136,8 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
                 {/* Conversion Rate slider */}
                 <div className="space-y-4">
                   <div className="flex justify-between items-center">
-                    <Label htmlFor="conv-sim" className="text-xs font-bold text-slate-500 uppercase tracking-wider">Funnel Conversion Adjust</Label>
-                    <span className="text-sm font-black text-emerald-600 dark:text-emerald-400">{simConversionChange >= 0 ? `+${simConversionChange}` : simConversionChange}%</span>
+                    <Label htmlFor="conv-sim" className="text-xs font-semibold text-slate-500">Funnel Conversion Adjust</Label>
+                    <span className="text-sm font-semibold text-emerald-600 dark:text-emerald-400">{simConversionChange >= 0 ? `+${simConversionChange}` : simConversionChange}%</span>
                   </div>
                   <input 
                     id="conv-sim"
@@ -2147,9 +2146,9 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
                     max="100"
                     value={simConversionChange}
                     onChange={(e) => setSimConversionChange(Number(e.target.value))}
-                    className="w-full h-1.5 cursor-pointer bg-slate-200 dark:bg-slate-800 rounded-lg appearance-none accent-emerald-500"
+                    className="w-full h-1.5 cursor-pointer bg-slate-200 dark:bg-slate-800 rounded-lg appearance-none accent-primary"
                   />
-                  <p className="text-[10px] text-slate-505 leading-normal">
+                  <p className="text-[10px] text-slate-500 leading-normal">
                     Improve sales outreach or demo success. Affects lead win rate and customer count.
                   </p>
                 </div>
@@ -2157,8 +2156,8 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
                 {/* Marketing Spend slider */}
                 <div className="space-y-4">
                   <div className="flex justify-between items-center">
-                    <Label htmlFor="marketing-sim" className="text-xs font-bold text-slate-500 uppercase tracking-wider">Marketing Budget Adjust</Label>
-                    <span className="text-sm font-black text-purple-600 dark:text-purple-400">{simMarketingChange >= 0 ? `+${simMarketingChange}` : simMarketingChange}%</span>
+                    <Label htmlFor="marketing-sim" className="text-xs font-semibold text-slate-500">Marketing Budget Adjust</Label>
+                    <span className="text-sm font-semibold text-foreground">{simMarketingChange >= 0 ? `+${simMarketingChange}` : simMarketingChange}%</span>
                   </div>
                   <input 
                     id="marketing-sim"
@@ -2167,9 +2166,9 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
                     max="200"
                     value={simMarketingChange}
                     onChange={(e) => setSimMarketingChange(Number(e.target.value))}
-                    className="w-full h-1.5 cursor-pointer bg-slate-200 dark:bg-slate-800 rounded-lg appearance-none accent-purple-500"
+                    className="w-full h-1.5 cursor-pointer bg-slate-200 dark:bg-slate-800 rounded-lg appearance-none accent-primary"
                   />
-                  <p className="text-[10px] text-slate-550 leading-normal">
+                  <p className="text-[10px] text-muted-foreground leading-normal">
                     Adjust marketing and advertising spend. Affects marketing cost basis and CAC.
                   </p>
                 </div>
@@ -2195,17 +2194,17 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
 
                 return (
                   <div className="p-6 bg-slate-50 dark:bg-slate-900/50 rounded-xl border border-slate-100 dark:border-slate-800 space-y-6">
-                    <h4 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider border-b pb-2">Projected Simulation Outcomes</h4>
+                    <h4 className="text-xs font-semibold text-slate-900 dark:text-white border-b pb-2">Projected Simulation Outcomes</h4>
                     
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                       {/* Sim Output 1: Win Rate */}
                       <div className="space-y-1">
-                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Projected Win Rate</span>
-                        <h5 className="text-xl font-black text-slate-900 dark:text-white">
+                        <span className="text-[10px] font-semibold text-slate-400">Projected Win Rate</span>
+                        <h5 className="text-xl font-semibold text-slate-900 dark:text-white">
                           {simulatedWinRate.toFixed(0)}%
                         </h5>
                         {winRateDiff !== 0 && (
-                          <p className={`text-[10px] font-bold ${winRateDiff > 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+                          <p className={`text-[10px] font-semibold ${winRateDiff > 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
                             {winRateDiff > 0 ? `+${winRateDiff.toFixed(0)}%` : `${winRateDiff.toFixed(0)}%`} vs current
                           </p>
                         )}
@@ -2213,12 +2212,12 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
 
                       {/* Sim Output 2: Projected CAC */}
                       <div className="space-y-1">
-                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Projected CAC</span>
-                        <h5 className="text-xl font-black text-slate-900 dark:text-white">
+                        <span className="text-[10px] font-semibold text-slate-400">Projected CAC</span>
+                        <h5 className="text-xl font-semibold text-slate-900 dark:text-white">
                           {formatCurrency(simulatedCac)}
                         </h5>
                         {cacDiff !== 0 && (
-                          <p className={`text-[10px] font-bold ${cacDiff < 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+                          <p className={`text-[10px] font-semibold ${cacDiff < 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
                             {cacDiff > 0 ? `+${formatCurrency(cacDiff)}` : `${formatCurrency(cacDiff)}`} vs current
                           </p>
                         )}
@@ -2226,12 +2225,12 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
 
                       {/* Sim Output 3: Projected LTV */}
                       <div className="space-y-1">
-                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Projected LTV</span>
-                        <h5 className="text-xl font-black text-slate-900 dark:text-white">
+                        <span className="text-[10px] font-semibold text-slate-400">Projected LTV</span>
+                        <h5 className="text-xl font-semibold text-slate-900 dark:text-white">
                           {formatCurrency(simulatedLtv)}
                         </h5>
                         {ltvDiff !== 0 && (
-                          <p className={`text-[10px] font-bold ${ltvDiff > 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+                          <p className={`text-[10px] font-semibold ${ltvDiff > 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
                             {ltvDiff > 0 ? `+${formatCurrency(ltvDiff)}` : `${formatCurrency(ltvDiff)}`} vs current
                           </p>
                         )}
@@ -2239,16 +2238,16 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
 
                       {/* Sim Output 4: Simulated Ratio */}
                       <div className="space-y-1">
-                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Projected LTV:CAC</span>
+                        <span className="text-[10px] font-semibold text-slate-400">Projected LTV:CAC</span>
                         <div className="flex items-center gap-1.5">
-                          <h5 className="text-xl font-black text-slate-900 dark:text-white">
+                          <h5 className="text-xl font-semibold text-slate-900 dark:text-white">
                             {simulatedCac > 0 ? `${simulatedRatio}x` : 'N/A'}
                           </h5>
                           {simulatedCac > 0 && (
                             <Badge className={
-                              simulatedRatio >= 3.0 ? 'bg-emerald-500 text-white font-bold border-none' :
-                              simulatedRatio >= 1.0 ? 'bg-amber-500 text-white font-bold border-none' :
-                              'bg-rose-500 text-white font-bold border-none'
+                              simulatedRatio >= 3.0 ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300' :
+                              simulatedRatio >= 1.0 ? 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300' :
+                              'bg-rose-500 text-white font-semibold border-none'
                             }>
                               {simulatedRatio >= 3.0 ? 'Healthy' : simulatedRatio >= 1.0 ? 'Warning' : 'Critical'}
                             </Badge>
@@ -2309,7 +2308,7 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
                     {planForm.billing_cycle === 'custom' && 'Price per Period'}
                   </Label>
                   <div className="relative">
-                    <span className="absolute left-3 top-2.5 text-xs text-slate-500 font-bold">K</span>
+                    <span className="absolute left-3 top-2.5 text-xs text-slate-500 font-semibold">K</span>
                     <Input 
                       id="plan_price" 
                       type="number"
@@ -2360,9 +2359,9 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
               </div>
 
               {planForm.billing_cycle === 'custom' && (
-                <div className="grid grid-cols-2 gap-4 p-3 border rounded-lg bg-blue-50/20 dark:bg-blue-950/10 border-blue-100 dark:border-blue-900/30">
+                <div className="grid grid-cols-2 gap-4 p-3 border rounded-lg bg-muted/50">
                   <div className="space-y-1">
-                    <Label className="text-blue-700 dark:text-blue-400 font-semibold">Custom Duration Value</Label>
+                    <Label className="font-medium text-foreground">Custom Duration Value</Label>
                     <Input 
                       type="number" 
                       min="1"
@@ -2371,7 +2370,7 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-blue-700 dark:text-blue-400 font-semibold">Duration Unit</Label>
+                    <Label className="font-medium text-foreground">Duration Unit</Label>
                     <Select 
                       value={planForm.duration_unit} 
                       onValueChange={(val: any) => setPlanForm(prev => ({ ...prev, duration_unit: val }))}
@@ -2425,7 +2424,7 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
             </div>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setIsPlanModalOpen(false)}>Cancel</Button>
-              <Button type="submit" disabled={savingPlan} className="bg-blue-600 hover:bg-blue-700">
+              <Button type="submit" disabled={savingPlan} className="bg-primary hover:bg-primary/90">
                 {savingPlan ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -2513,7 +2512,7 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
                 <div className="space-y-1">
                   <Label htmlFor="tx_amount">Amount</Label>
                   <div className="relative">
-                    <span className="absolute left-3 top-2.5 text-xs text-slate-500 font-bold">K</span>
+                    <span className="absolute left-3 top-2.5 text-xs text-slate-500 font-semibold">K</span>
                     <Input 
                       id="tx_amount" 
                       type="number"
@@ -2551,7 +2550,7 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
             </div>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setIsTxModalOpen(false)}>Cancel</Button>
-              <Button type="submit" disabled={savingTx} className="bg-blue-600 hover:bg-blue-700">
+              <Button type="submit" disabled={savingTx} className="bg-primary hover:bg-primary/90">
                 {savingTx ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -2594,9 +2593,9 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
             </div>
 
             {exportPeriod === 'custom' && (
-              <div className="grid grid-cols-2 gap-4 p-3 border rounded-lg bg-blue-50/20 dark:bg-blue-950/10 border-blue-100 dark:border-blue-900/30">
+              <div className="grid grid-cols-2 gap-4 p-3 border rounded-lg bg-muted/50">
                 <div className="space-y-1">
-                  <Label htmlFor="export_start_date" className="text-blue-700 dark:text-blue-400 font-semibold">Start Date</Label>
+                  <Label htmlFor="export_start_date" className="font-medium text-foreground">Start Date</Label>
                   <Input
                     id="export_start_date"
                     type="date"
@@ -2606,7 +2605,7 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label htmlFor="export_end_date" className="text-blue-700 dark:text-blue-400 font-semibold">End Date</Label>
+                  <Label htmlFor="export_end_date" className="font-medium text-foreground">End Date</Label>
                   <Input
                     id="export_end_date"
                     type="date"
@@ -2620,7 +2619,7 @@ export default function BusinessFinances({ sharedData }: { sharedData?: any }) {
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setIsExportModalOpen(false)}>Cancel</Button>
-            <Button onClick={handleExportPDF} className="bg-blue-600 hover:bg-blue-700 text-white">
+            <Button onClick={handleExportPDF} className="bg-primary hover:bg-primary/90 text-white">
               <FileText className="h-4 w-4 mr-1.5" />
               Generate PDF
             </Button>

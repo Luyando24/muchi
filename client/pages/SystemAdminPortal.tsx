@@ -51,7 +51,7 @@ import SystemDashboard from '@/components/admin/SystemDashboard';
 import SystemAdminNavbar from '@/components/admin/SystemAdminNavbar';
 import GovernmentPortal from '@/pages/GovernmentPortal';
 import { useToast } from "@/components/ui/use-toast";
-import { Loader2, Wrench, DollarSign, UserPlus, Sparkles } from 'lucide-react';
+import { Loader2, Wrench, DollarSign, UserPlus, Sparkles, MessageSquare } from 'lucide-react';
 import BusinessFinances from '@/components/admin/BusinessFinances';
 import ProspectsManagement from '@/components/admin/ProspectsManagement';
 import AdvisorChat from '@/components/admin/AdvisorChat';
@@ -330,20 +330,20 @@ export default function SystemAdminPortal() {
   const sidebarItems = [
 
     { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
-    { id: "schools", label: "Schools Management", icon: Building },
+    { id: "schools", label: "Schools management", icon: Building },
     { id: "prospects", label: "Prospects & CRM", icon: UserPlus },
-    { id: "finances", label: "Business Finances", icon: DollarSign },
-    { id: "business-advisor", label: "Business Advisor", icon: Sparkles },
-    { id: "users", label: "User Directory", icon: Users },
+    { id: "finances", label: "Business finances", icon: DollarSign },
+    { id: "business-advisor", label: "Business advisor", icon: MessageSquare },
+    { id: "users", label: "User directory", icon: Users },
     { id: "infrastructure", label: "Infrastructure", icon: Server },
-    { id: "settings", label: "Global Settings", icon: Settings },
-    { id: "security", label: "Security & Access", icon: Shield },
+    { id: "settings", label: "Global settings", icon: Settings },
+    { id: "security", label: "Security & access", icon: Shield },
     { id: "database", label: "Database", icon: Database },
-    { id: "logs", label: "System Logs", icon: Activity }
+    { id: "logs", label: "System logs", icon: Activity }
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-900">
+    <div className="min-h-screen bg-muted/30">
       <SystemAdminNavbar 
         isSidebarOpen={isSidebarOpen}
         setIsSidebarOpen={setIsSidebarOpen}
@@ -354,16 +354,21 @@ export default function SystemAdminPortal() {
 
       <div className="flex">
         {/* Sidebar */}
-        <aside className={`${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0 fixed lg:static inset-y-0 left-0 z-40 w-64 bg-slate-900 text-slate-300 transition-transform duration-300 ease-in-out`}>
+        <aside className={`${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0 fixed lg:static inset-y-0 left-0 z-40 w-64 bg-[#0f0f10] text-[#a1a1a6] transition-transform duration-300 ease-in-out`}>
           <div className="flex flex-col h-full pt-16 lg:pt-0">
-            <nav className="flex-1 px-4 py-6 space-y-2">
+            <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
               {sidebarItems.map((item) => {
                 const Icon = item.icon;
+                const isActive = activeTab === item.id;
                 return (
-                  <Button
+                  <button
                     key={item.id}
-                    variant={activeTab === item.id ? "secondary" : "ghost"}
-                    className={`w-full justify-start ${activeTab === item.id ? 'bg-blue-600 text-white hover:bg-blue-700' : 'hover:bg-slate-800 hover:text-white'}`}
+                    type="button"
+                    className={`w-full h-9 px-3 rounded-lg flex items-center gap-2.5 text-sm text-left transition-colors ${
+                      isActive
+                        ? 'bg-[#232325] text-[#ededed] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
+                        : 'text-[#a1a1a6] hover:bg-white/[0.04] hover:text-[#ededed]'
+                    }`}
                     onClick={() => {
                       if (item.id === 'business-advisor') {
                         const isSubdomain = window.location.hostname.startsWith('system.');
@@ -376,23 +381,14 @@ export default function SystemAdminPortal() {
                       setIsSidebarOpen(false);
                     }}
                   >
-                    <Icon className="h-5 w-5 mr-3" />
-                    {item.label}
-                  </Button>
+                    <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-blue-400' : 'text-[#85858b]'}`} strokeWidth={1.5} />
+                    <span className="truncate">{item.label}</span>
+                  </button>
                 );
               })}
             </nav>
-            <div className="p-4 border-t border-slate-800">
-              <div className="bg-slate-800 p-4 rounded-lg">
-                <div className="flex items-center gap-2 mb-2">
-                  <Shield className="h-4 w-4 text-green-400" />
-                  <p className="text-sm font-medium text-white">System Secure</p>
-                </div>
-                <p className="text-xs text-slate-400 mb-3">Last security scan: 10 mins ago</p>
-                <div className="h-1.5 w-full bg-slate-700 rounded-full overflow-hidden">
-                  <div className="h-full bg-green-500 w-full"></div>
-                </div>
-              </div>
+            <div className="p-4 border-t border-white/[0.08]">
+              <p className="text-[11px] text-[#63636a]">MUCHI platform console</p>
             </div>
           </div>
         </aside>
@@ -406,7 +402,7 @@ export default function SystemAdminPortal() {
         )}
 
         {/* Main Content */}
-        <main className="flex-1 p-6 overflow-y-auto h-[calc(100vh-64px)] pb-24 lg:pb-6">
+        <main className="flex-1 px-6 py-6 lg:px-8 overflow-y-auto h-[calc(100vh-64px)] pb-24 lg:pb-8">
           <Tabs value={activeTab} onValueChange={setActiveTab}>
             {/* Dashboard Tab */}
             <TabsContent value="dashboard" className="space-y-6">
@@ -455,61 +451,33 @@ export default function SystemAdminPortal() {
 
             {/* Security Tab */}
             <TabsContent value="security" className="space-y-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Security & Access</h2>
-                  <p className="text-slate-600 dark:text-slate-400">Security audit logs and access control policies.</p>
-                </div>
-                <div className="flex gap-2">
-                  <Button variant="outline">
-                    <Shield className="h-4 w-4 mr-2" />
-                    Security Policies
-                  </Button>
-                </div>
+              <div>
+                <h2 className="text-[28px] font-medium leading-tight text-slate-900 dark:text-white">Security & access</h2>
+                <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">Audit log and access controls for the platform.</p>
               </div>
 
-              <div className="grid gap-6 md:grid-cols-3">
+              <div className="grid gap-4 md:grid-cols-2 max-w-xl">
                 <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <Shield className="h-5 w-5 text-green-600" />
-                      Threat Level
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-3xl font-bold text-green-600">Low</div>
-                    <p className="text-sm text-slate-500 mt-1">No active threats detected in last 24h</p>
+                  <CardContent className="p-5">
+                    <p className="text-[13px] text-muted-foreground">Online users (15 min)</p>
+                    <p className="mt-1 text-[28px] font-medium leading-none tabular-nums text-foreground">
+                      {dashboardData?.stats?.onlineUsers ?? '--'}
+                    </p>
                   </CardContent>
                 </Card>
                 <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <Lock className="h-5 w-5 text-blue-600" />
-                      Failed Logins
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-3xl font-bold text-slate-900 dark:text-white">0</div>
-                    <p className="text-sm text-slate-500 mt-1">Last 24 hours</p>
-                  </CardContent>
-                </Card>
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <Users className="h-5 w-5 text-purple-600" />
-                      Active Sessions
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-3xl font-bold text-slate-900 dark:text-white">0</div>
-                    <p className="text-sm text-slate-500 mt-1">Active users</p>
+                  <CardContent className="p-5">
+                    <p className="text-[13px] text-muted-foreground">Registered accounts</p>
+                    <p className="mt-1 text-[28px] font-medium leading-none tabular-nums text-foreground">
+                      {dashboardData?.stats?.activeUsers != null ? dashboardData.stats.activeUsers.toLocaleString() : '--'}
+                    </p>
                   </CardContent>
                 </Card>
               </div>
 
               <Card>
                 <CardHeader>
-                  <CardTitle>Security Audit Log</CardTitle>
+                  <CardTitle className="text-base font-medium">Security audit log</CardTitle>
                   <CardDescription>Recent security-related events and alerts</CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -518,28 +486,27 @@ export default function SystemAdminPortal() {
                       <TableRow>
                         <TableHead>Event</TableHead>
                         <TableHead>User / Source</TableHead>
-                        <TableHead>IP Address</TableHead>
+                        <TableHead>IP address</TableHead>
                         <TableHead>Time</TableHead>
                         <TableHead>Severity</TableHead>
                         <TableHead className="text-right">Actions</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {securityLogs.map((log) => (
+                      {securityLogs.length === 0 ? (
+                        <TableRow>
+                          <TableCell colSpan={6} className="h-24 text-center text-sm text-muted-foreground">
+                            No security events recorded
+                          </TableCell>
+                        </TableRow>
+                      ) : securityLogs.map((log) => (
                         <TableRow key={log.id}>
                           <TableCell className="font-medium">{log.event}</TableCell>
                           <TableCell>{log.user}</TableCell>
                           <TableCell className="font-mono text-xs">{log.ip}</TableCell>
-                          <TableCell>{log.time}</TableCell>
+                          <TableCell className="tabular-nums">{log.time}</TableCell>
                           <TableCell>
-                            <Badge variant="outline" className={
-                              log.severity === 'Critical' ? 'bg-red-50 text-red-700 border-red-200' :
-                              log.severity === 'High' ? 'bg-orange-50 text-orange-700 border-orange-200' :
-                              log.severity === 'Medium' ? 'bg-yellow-50 text-yellow-700 border-yellow-200' :
-                              'bg-green-50 text-green-700 border-green-200'
-                            }>
-                              {log.severity}
-                            </Badge>
+                            <Badge variant="outline">{log.severity}</Badge>
                           </TableCell>
                           <TableCell className="text-right">
                             <Button variant="ghost" size="sm">
@@ -556,94 +523,14 @@ export default function SystemAdminPortal() {
 
             {/* Database Tab */}
             <TabsContent value="database" className="space-y-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Database Management</h2>
-                  <p className="text-slate-600 dark:text-slate-400">Database health, backups, and maintenance.</p>
-                </div>
-                <div className="flex gap-2">
-                  <Button variant="outline">
-                    <Database className="h-4 w-4 mr-2" />
-                    Query Console
-                  </Button>
-                </div>
-              </div>
-
-              <div className="grid gap-6 md:grid-cols-2">
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Storage Overview</CardTitle>
-                    <CardDescription>Database size and growth</CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-4">
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between text-sm">
-                          <span>Primary DB Size</span>
-                          <span className="font-bold">45.2 GB</span>
-                        </div>
-                        <Progress value={65} className="h-2" />
-                      </div>
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between text-sm">
-                          <span>Index Size</span>
-                          <span className="font-bold">12.8 GB</span>
-                        </div>
-                        <Progress value={25} className="h-2" />
-                      </div>
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between text-sm">
-                          <span>Logs</span>
-                          <span className="font-bold">5.4 GB</span>
-                        </div>
-                        <Progress value={10} className="h-2" />
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Performance Metrics</CardTitle>
-                    <CardDescription>Current database performance indicators</CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="p-4 rounded-lg bg-slate-50 dark:bg-slate-800">
-                        <div className="text-sm text-slate-500">Connections</div>
-                        <div className="text-2xl font-bold text-slate-900 dark:text-white">245</div>
-                        <div className="text-xs text-green-600 flex items-center mt-1">
-                          <CheckCircle className="h-3 w-3 mr-1" /> Optimal
-                        </div>
-                      </div>
-                      <div className="p-4 rounded-lg bg-slate-50 dark:bg-slate-800">
-                        <div className="text-sm text-slate-500">QPS</div>
-                        <div className="text-2xl font-bold text-slate-900 dark:text-white">1.2k</div>
-                        <div className="text-xs text-green-600 flex items-center mt-1">
-                          <CheckCircle className="h-3 w-3 mr-1" /> Stable
-                        </div>
-                      </div>
-                      <div className="p-4 rounded-lg bg-slate-50 dark:bg-slate-800">
-                        <div className="text-sm text-slate-500">Avg Query Time</div>
-                        <div className="text-2xl font-bold text-slate-900 dark:text-white">12ms</div>
-                        <div className="text-xs text-green-600 flex items-center mt-1">
-                          <CheckCircle className="h-3 w-3 mr-1" /> Fast
-                        </div>
-                      </div>
-                      <div className="p-4 rounded-lg bg-slate-50 dark:bg-slate-800">
-                        <div className="text-sm text-slate-500">Cache Hit Rate</div>
-                        <div className="text-2xl font-bold text-slate-900 dark:text-white">94%</div>
-                        <div className="text-xs text-green-600 flex items-center mt-1">
-                          <CheckCircle className="h-3 w-3 mr-1" /> Good
-                        </div>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
+              <div>
+                <h2 className="text-[28px] font-medium leading-tight text-slate-900 dark:text-white">Database</h2>
+                <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">Report card cache, maintenance tools and backups.</p>
               </div>
 
               <Card>
                 <CardHeader>
-                  <CardTitle>Recent Backups</CardTitle>
+                  <CardTitle className="text-base font-medium">Recent backups</CardTitle>
                   <CardDescription>History of automated and manual backups</CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -659,7 +546,13 @@ export default function SystemAdminPortal() {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {databaseBackups.map((backup) => (
+                      {databaseBackups.length === 0 ? (
+                        <TableRow>
+                          <TableCell colSpan={6} className="h-24 text-center text-sm text-muted-foreground">
+                            No backups recorded
+                          </TableCell>
+                        </TableRow>
+                      ) : databaseBackups.map((backup) => (
                         <TableRow key={backup.id}>
                           <TableCell className="font-mono text-xs">{backup.id}</TableCell>
                           <TableCell>{backup.name}</TableCell>
@@ -690,26 +583,26 @@ export default function SystemAdminPortal() {
                 </CardContent>
               </Card>
 
-              <Card className="border-blue-200 shadow-sm dark:border-blue-900/50">
+              <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2 text-blue-700 dark:text-blue-400">
-                    <Wrench className="h-5 w-5" />
-                    Data Maintenance & Repairs
+                  <CardTitle className="flex items-center gap-2 text-base font-medium">
+                    <Wrench className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} />
+                    Data maintenance & repairs
                   </CardTitle>
                   <CardDescription>Run system-wide diagnostic and repair tools</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-4 rounded-lg bg-slate-50 dark:bg-slate-800/50">
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-4 rounded-lg bg-muted/40">
                     <div>
-                      <h4 className="font-bold text-slate-900 dark:text-white">Fix Mismatched Class Enrollments</h4>
-                      <p className="text-sm text-slate-500 mt-1 max-w-xl">
+                      <h4 className="text-sm font-medium text-slate-900 dark:text-white">Fix mismatched class enrollments</h4>
+                      <p className="text-sm text-muted-foreground mt-1 max-w-xl">
                         Scans all students across all schools and repairs missing or incorrect class enrollments caused by spacing/case differences in bulk Excel uploads (e.g., matching "FORM 1T3" to "FORM 1 T3").
                       </p>
                     </div>
                     <Button 
                       onClick={handleFixEnrollments} 
                       disabled={isFixingEnrollments}
-                      className="shrink-0 bg-blue-600 hover:bg-blue-700"
+                      className="shrink-0"
                     >
                       {isFixingEnrollments ? (
                         <>
@@ -724,13 +617,13 @@ export default function SystemAdminPortal() {
                 </CardContent>
               </Card>
 
-              <Card className="border-indigo-200 shadow-sm dark:border-indigo-900/50">
+              <Card>
                 <CardHeader>
                   <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                     <div>
-                      <CardTitle className="flex items-center gap-2 text-indigo-700 dark:text-indigo-400">
-                        <Zap className="h-5 w-5 text-amber-500 fill-amber-500" />
-                        Report Card Background Calculation & Cache
+                      <CardTitle className="flex items-center gap-2 text-base font-medium">
+                        <Zap className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} />
+                        Report card calculation & cache
                       </CardTitle>
                       <CardDescription>
                         Pre-calculates student report cards, subject scores, and class rankings in the background for near-instant printing.
@@ -741,10 +634,9 @@ export default function SystemAdminPortal() {
                         variant="outline" 
                         size="sm" 
                         onClick={() => setIsActiveCalculationModalOpen(true)}
-                        className="border-indigo-300 text-indigo-700 hover:bg-indigo-50 dark:border-indigo-800 dark:text-indigo-300 font-bold"
                       >
-                        <Activity className="h-4 w-4 mr-1.5 text-indigo-600 animate-pulse" />
-                        Review Live Progress
+                        <Activity className="h-4 w-4 mr-1.5" strokeWidth={1.5} />
+                        Review live progress
                       </Button>
                       <Button 
                         variant="outline" 
@@ -761,24 +653,24 @@ export default function SystemAdminPortal() {
                 <CardContent className="space-y-4">
                   {/* Status Banner */}
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div className="p-4 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
-                      <div className="text-xs font-semibold uppercase text-slate-500">Database Table</div>
+                    <div className="p-4 rounded-lg bg-muted/40 border border-border">
+                      <div className="text-[13px] text-muted-foreground">Database table</div>
                       <div className="mt-1 flex items-center gap-2">
                         {precomputeSummary?.tableReady ? (
                           <>
-                            <CheckCircle className="h-4 w-4 text-emerald-500" />
-                            <span className="font-semibold text-slate-900 dark:text-white">report_card_cache Ready</span>
+                            <CheckCircle className="h-4 w-4 text-emerald-500" strokeWidth={1.5} />
+                            <span className="font-medium text-slate-900 dark:text-white">report_card_cache ready</span>
                           </>
                         ) : (
                           <>
-                            <AlertTriangle className="h-4 w-4 text-amber-500" />
-                            <span className="font-semibold text-amber-700 dark:text-amber-400">
-                              {precomputeSummary?.error ? 'Status unavailable' : 'Migration Pending'}
+                            <AlertTriangle className="h-4 w-4 text-amber-500" strokeWidth={1.5} />
+                            <span className="font-medium text-amber-700 dark:text-amber-400">
+                              {precomputeSummary?.error ? 'Status unavailable' : 'Migration pending'}
                             </span>
                           </>
                         )}
                       </div>
-                      <p className="text-xs text-slate-400 mt-1">
+                      <p className="text-xs text-muted-foreground mt-1">
                         {precomputeSummary?.tableReady
                           ? 'Table connected & active'
                           : precomputeSummary?.error
@@ -787,46 +679,46 @@ export default function SystemAdminPortal() {
                       </p>
                     </div>
 
-                    <div className="p-4 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
-                      <div className="text-xs font-semibold uppercase text-slate-500">Cached Report Cards</div>
-                      <div className="mt-1 text-2xl font-bold text-indigo-600 dark:text-indigo-400">
+                    <div className="p-4 rounded-lg bg-muted/40 border border-border">
+                      <div className="text-[13px] text-muted-foreground">Cached report cards</div>
+                      <div className="mt-1 text-[28px] font-medium leading-none tabular-nums text-foreground">
                         {precomputeSummary?.progressReady
                           ? precomputeSummary.cachedReportCardCount.toLocaleString()
                           : '...'}
                       </div>
-                      <p className="text-xs text-slate-400 mt-1">
+                      <p className="text-xs text-muted-foreground mt-1">
                         Across {precomputeSummary?.progressReady ? precomputeSummary.totalSchools : '...'} registered schools
                       </p>
                     </div>
 
-                    <div className="p-4 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
-                      <div className="text-xs font-semibold uppercase text-slate-500">Calculation Worker Status</div>
+                    <div className="p-4 rounded-lg bg-muted/40 border border-border">
+                      <div className="text-[13px] text-muted-foreground">Calculation worker</div>
                       <div className="mt-1 flex items-center gap-2">
                         {!precomputeSummary?.progressReady ? (
                           <>
-                            <AlertTriangle className="h-4 w-4 text-amber-500" />
-                            <span className="font-bold text-amber-600 dark:text-amber-400">Status unavailable</span>
+                            <AlertTriangle className="h-4 w-4 text-amber-500" strokeWidth={1.5} />
+                            <span className="font-medium text-amber-600 dark:text-amber-400">Status unavailable</span>
                           </>
                         ) : precomputeSummary.isStale ? (
                           <>
-                            <AlertTriangle className="h-4 w-4 text-amber-500" />
-                            <span className="font-bold text-amber-600 dark:text-amber-400">Showing cached status</span>
+                            <AlertTriangle className="h-4 w-4 text-amber-500" strokeWidth={1.5} />
+                            <span className="font-medium text-amber-600 dark:text-amber-400">Showing cached status</span>
                           </>
                         ) : precomputeSummary.isCalculating ? (
                           <>
                             <Loader2 className="h-4 w-4 text-amber-500 animate-spin" />
-                            <span className="font-bold text-amber-600 dark:text-amber-400">Calculating...</span>
+                            <span className="font-medium text-amber-600 dark:text-amber-400">Calculating...</span>
                           </>
                         ) : (
                           <>
-                            <CheckCircle className="h-4 w-4 text-emerald-500" />
-                            <span className="font-bold text-slate-700 dark:text-slate-300">
+                            <CheckCircle className="h-4 w-4 text-emerald-500" strokeWidth={1.5} />
+                            <span className="font-medium text-slate-700 dark:text-slate-300">
                               {precomputeSummary && precomputeSummary.cachedReportCardCount > 0 ? 'Up to date' : 'Idle'}
                             </span>
                           </>
                         )}
                       </div>
-                      <p className="text-xs text-slate-400 mt-1 truncate">
+                      <p className="text-xs text-muted-foreground mt-1 truncate">
                         {precomputeSummary?.isCalculating 
                           ? `${precomputeSummary.currentSchoolName || 'School'}: ${precomputeSummary.currentClassLabel || ''}`
                           : !precomputeSummary?.progressReady
@@ -837,26 +729,26 @@ export default function SystemAdminPortal() {
                   </div>
 
                   {/* System-wide progress */}
-                  <div className="border-y border-slate-200 dark:border-slate-700 py-5 space-y-5">
+                  <div className="border-y border-border py-5 space-y-5">
                     <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
                       <div>
                         <div className="flex items-center gap-2">
-                          <Activity className={`h-4 w-4 ${precomputeSummary?.isCalculating ? 'text-blue-600 animate-pulse' : 'text-slate-500'}`} />
-                          <h4 className="font-bold text-slate-900 dark:text-white">Results Calculation Progress Across All Schools</h4>
+                          <Activity className={`h-4 w-4 ${precomputeSummary?.isCalculating ? 'text-primary' : 'text-muted-foreground'}`} strokeWidth={1.5} />
+                          <h4 className="text-sm font-medium text-slate-900 dark:text-white">Results calculation progress across all schools</h4>
                         </div>
-                        <p className="text-xs text-slate-500 mt-1">
+                        <p className="text-xs text-muted-foreground mt-1">
                           {precomputeSummary?.progressReady
                             ? `${precomputeSummary.schoolsWithResults} schools have submitted results`
                             : 'Progress temporarily unavailable'}
                         </p>
                       </div>
                       <div className="md:text-right">
-                        <div className="text-2xl font-bold text-blue-700 dark:text-blue-400">
+                        <div className="text-[28px] font-medium leading-none tabular-nums text-foreground">
                           {precomputeSummary?.progressReady
                             ? `${precomputeSummary.calculationProgressPercentage}%`
                             : '--'}
                         </div>
-                        <p className="text-xs text-slate-500">
+                        <p className="text-xs text-muted-foreground mt-1">
                           {precomputeSummary?.progressReady
                             ? `${precomputeSummary.calculatedClasses} of ${precomputeSummary.totalClasses} classes calculated`
                             : 'Progress temporarily unavailable'}
@@ -866,7 +758,7 @@ export default function SystemAdminPortal() {
 
                     <Progress
                       value={precomputeSummary?.progressReady ? precomputeSummary.calculationProgressPercentage : 0}
-                      className="h-2.5 bg-slate-200 dark:bg-slate-700 [&>div]:bg-blue-600"
+                      className="h-2.5 bg-slate-200 dark:bg-slate-700 [&>div]:bg-primary"
                       aria-label="System-wide results calculation progress"
                     />
 
@@ -886,30 +778,30 @@ export default function SystemAdminPortal() {
 
                     <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-sm">
                       <div>
-                        <p className="text-xs text-slate-500">Schools Calculated</p>
-                        <p className="font-bold text-slate-900 dark:text-white">
+                        <p className="text-xs text-muted-foreground">Schools calculated</p>
+                        <p className="font-medium tabular-nums text-slate-900 dark:text-white">
                           {precomputeSummary?.progressReady
                             ? `${precomputeSummary.schoolsCalculationComplete} / ${precomputeSummary.schoolsWithResults}`
                             : '--'}
                         </p>
                       </div>
                       <div>
-                        <p className="text-xs text-slate-500">Classes Remaining</p>
-                        <p className="font-bold text-slate-900 dark:text-white">
+                        <p className="text-xs text-muted-foreground">Classes remaining</p>
+                        <p className="font-medium tabular-nums text-slate-900 dark:text-white">
                           {precomputeSummary?.progressReady ? precomputeSummary.remainingClasses : '--'}
                         </p>
                       </div>
                       <div>
-                        <p className="text-xs text-slate-500">PDFs Ready</p>
-                        <p className="font-bold text-slate-900 dark:text-white">
+                        <p className="text-xs text-muted-foreground">PDFs ready</p>
+                        <p className="font-medium tabular-nums text-slate-900 dark:text-white">
                           {precomputeSummary?.progressReady
                             ? `${precomputeSummary.builtPdfs} / ${precomputeSummary.totalPdfs}`
                             : '--'}
                         </p>
                       </div>
                       <div>
-                        <p className="text-xs text-slate-500">PDF Progress</p>
-                        <p className="font-bold text-slate-900 dark:text-white">
+                        <p className="text-xs text-muted-foreground">PDF progress</p>
+                        <p className="font-medium tabular-nums text-slate-900 dark:text-white">
                           {precomputeSummary?.progressReady ? `${precomputeSummary.pdfProgressPercentage}%` : '--'}
                         </p>
                       </div>
@@ -919,20 +811,20 @@ export default function SystemAdminPortal() {
                   {/* Per-school progress */}
                   <div className="space-y-3">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-                      <h4 className="font-bold text-slate-900 dark:text-white">School Progress</h4>
+                      <h4 className="text-sm font-medium text-slate-900 dark:text-white">School progress</h4>
                       {precomputeSummary?.generatedAt && (
-                        <p className="text-xs text-slate-400">
+                        <p className="text-xs text-muted-foreground tabular-nums">
                           Updated {new Date(precomputeSummary.generatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
                         </p>
                       )}
                     </div>
 
-                    <div className="border border-slate-200 dark:border-slate-700 rounded-lg overflow-x-auto">
+                    <div className="border border-border rounded-lg overflow-x-auto">
                       <Table>
                         <TableHeader>
-                          <TableRow className="bg-slate-50 dark:bg-slate-800/60">
+                          <TableRow className="bg-muted/40">
                             <TableHead className="min-w-48">School</TableHead>
-                            <TableHead className="min-w-56">Class Calculations</TableHead>
+                            <TableHead className="min-w-56">Class calculations</TableHead>
                             <TableHead className="min-w-44">Stored PDFs</TableHead>
                             <TableHead className="text-right">Status</TableHead>
                           </TableRow>
@@ -940,12 +832,12 @@ export default function SystemAdminPortal() {
                         <TableBody>
                           {!precomputeSummary?.schools?.length ? (
                             <TableRow>
-                              <TableCell colSpan={4} className="h-24 text-center text-sm text-slate-500">
+                              <TableCell colSpan={4} className="h-24 text-center text-sm text-muted-foreground">
                                 {isLoadingPrecomputeSummary
                                   ? 'Loading school progress...'
                                   : precomputeSummary?.progressReady
-                                  ? 'No schools found.'
-                                  : 'School progress is temporarily unavailable.'}
+                                  ? 'No schools found'
+                                  : 'School progress is temporarily unavailable'}
                               </TableCell>
                             </TableRow>
                           ) : precomputeSummary.schools.map((school) => {
@@ -953,16 +845,16 @@ export default function SystemAdminPortal() {
                             const isActive = precomputeSummary.currentSchoolId === school.schoolId;
                             const isFullyComplete = school.isCalculationCompleted && school.isPdfCompleted;
                             const status = !hasResults
-                              ? { label: 'No results', className: 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300' }
+                              ? { label: 'No results', className: 'bg-muted text-muted-foreground border-border' }
                               : isActive
-                              ? { label: 'Calculating', className: 'bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300' }
+                              ? { label: 'Calculating', className: 'bg-primary/10 text-primary border-primary/20' }
                               : isFullyComplete
-                              ? { label: 'Complete', className: 'bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300' }
+                              ? { label: 'Complete', className: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900' }
                               : school.isCalculationCompleted
-                              ? { label: 'Building PDFs', className: 'bg-purple-100 text-purple-700 border-purple-200 dark:bg-purple-950 dark:text-purple-300' }
+                              ? { label: 'Building PDFs', className: 'bg-muted text-muted-foreground border-border' }
                               : school.isQueued
-                              ? { label: 'Queued', className: 'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300' }
-                              : { label: 'Pending', className: 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300' };
+                              ? { label: 'Queued', className: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900' }
+                              : { label: 'Pending', className: 'bg-muted text-muted-foreground border-border' };
 
                             return (
                               <TableRow key={school.schoolId}>
@@ -976,33 +868,33 @@ export default function SystemAdminPortal() {
                                   {hasResults ? (
                                     <div className="space-y-1.5">
                                       <div className="flex items-center justify-between gap-3 text-xs">
-                                        <span className="text-slate-500">{school.calculatedClasses} / {school.totalClasses} classes</span>
-                                        <span className="font-bold text-slate-700 dark:text-slate-300">{school.calculationProgressPercentage}%</span>
+                                        <span className="text-muted-foreground tabular-nums">{school.calculatedClasses} / {school.totalClasses} classes</span>
+                                        <span className="font-medium tabular-nums text-slate-700 dark:text-slate-300">{school.calculationProgressPercentage}%</span>
                                       </div>
                                       <Progress
                                         value={school.calculationProgressPercentage}
-                                        className="h-1.5 bg-slate-200 dark:bg-slate-700 [&>div]:bg-blue-600"
+                                        className="h-1.5 bg-slate-200 dark:bg-slate-700 [&>div]:bg-primary"
                                         aria-label={`${school.schoolName} calculation progress`}
                                       />
                                     </div>
                                   ) : (
-                                    <span className="text-xs text-slate-400">No submitted classes</span>
+                                    <span className="text-xs text-muted-foreground">No submitted classes</span>
                                   )}
                                 </TableCell>
                                 <TableCell>
                                   {hasResults ? (
-                                    <div>
-                                      <span className="font-semibold text-slate-800 dark:text-slate-200">{school.builtPdfs} / {school.totalPdfs}</span>
-                                      <span className="text-xs text-slate-500 ml-1.5">({school.pdfProgressPercentage}%)</span>
+                                    <div className="tabular-nums">
+                                      <span className="font-medium text-slate-800 dark:text-slate-200">{school.builtPdfs} / {school.totalPdfs}</span>
+                                      <span className="text-xs text-muted-foreground ml-1.5">({school.pdfProgressPercentage}%)</span>
                                     </div>
                                   ) : (
-                                    <span className="text-xs text-slate-400">Not applicable</span>
+                                    <span className="text-xs text-muted-foreground">Not applicable</span>
                                   )}
                                 </TableCell>
                                 <TableCell className="text-right">
                                   <Badge variant="outline" className={`whitespace-nowrap ${status.className}`}>
                                     {isActive && <Loader2 className="h-3 w-3 mr-1 animate-spin" />}
-                                    {!isActive && isFullyComplete && <CheckCircle className="h-3 w-3 mr-1" />}
+                                    {!isActive && isFullyComplete && <CheckCircle className="h-3 w-3 mr-1" strokeWidth={1.5} />}
                                     {status.label}
                                   </Badge>
                                 </TableCell>
@@ -1015,30 +907,30 @@ export default function SystemAdminPortal() {
                   </div>
 
                   {/* Manual Trigger Bar */}
-                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-4 rounded-lg bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/50">
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-4 rounded-lg bg-muted/40 border border-border">
                     <div>
-                      <h4 className="font-bold text-indigo-950 dark:text-indigo-100 flex items-center gap-2">
-                        <Zap className="h-4 w-4 text-amber-500 fill-amber-500" />
-                        Trigger Full Background Calculation
+                      <h4 className="text-sm font-medium text-foreground flex items-center gap-2">
+                        <Zap className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} />
+                        Trigger full background calculation
                       </h4>
-                      <p className="text-sm text-slate-600 dark:text-slate-400 mt-1 max-w-xl">
+                      <p className="text-sm text-muted-foreground mt-1 max-w-xl">
                         Enqueues all schools and submitted classes to pre-compute student scores, rankings, and populate the report card cache. Safe to run anytime in the background.
                       </p>
                     </div>
                     <Button 
                       onClick={handleTriggerPrecompute} 
                       disabled={isTriggeringPrecompute}
-                      className="shrink-0 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-sm"
+                      className="shrink-0"
                     >
                       {isTriggeringPrecompute ? (
                         <>
                           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          Starting Queue...
+                          Starting queue...
                         </>
                       ) : (
                         <>
-                          <Zap className="mr-2 h-4 w-4 fill-white" />
-                          Start / Restart Calculation
+                          <Zap className="mr-2 h-4 w-4" strokeWidth={1.5} />
+                          Start / restart calculation
                         </>
                       )}
                     </Button>
@@ -1055,8 +947,12 @@ export default function SystemAdminPortal() {
 
             {/* Logs Tab */}
             <TabsContent value="logs" className="space-y-6">
-              <div className="flex items-center justify-center h-64 border-2 border-dashed rounded-lg">
-                <p className="text-slate-500">Log stream coming soon...</p>
+              <div>
+                <h2 className="text-[28px] font-medium leading-tight text-slate-900 dark:text-white">System logs</h2>
+                <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">Stream of platform events.</p>
+              </div>
+              <div className="flex items-center justify-center h-64 border border-dashed border-border rounded-lg">
+                <p className="text-sm text-muted-foreground">Log streaming is not set up yet</p>
               </div>
             </TabsContent>
           </Tabs>
@@ -1064,56 +960,56 @@ export default function SystemAdminPortal() {
       </div>
 
       {/* Bottom Navigation for Mobile */}
-      <div className="lg:hidden fixed bottom-0 left-0 right-0 h-16 bg-white dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700 z-50 flex justify-around items-center px-2 pb-safe shadow-lg">
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 h-16 bg-background border-t border-border z-50 flex justify-around items-center px-2 pb-safe">
         <button
           onClick={() => setActiveTab("dashboard")}
-          className={`flex flex-col items-center justify-center flex-1 h-full py-1 text-xs font-semibold transition-colors ${
-            activeTab === "dashboard" ? "text-blue-600 dark:text-blue-400" : "text-slate-500 dark:text-slate-400"
+          className={`flex flex-col items-center justify-center flex-1 h-full py-1 text-[11px] font-medium transition-colors ${
+            activeTab === "dashboard" ? "text-primary" : "text-muted-foreground"
           }`}
         >
-          <LayoutDashboard className="h-5 w-5 mb-0.5" />
+          <LayoutDashboard className="h-[18px] w-[18px] mb-1" strokeWidth={1.5} />
           <span>Dashboard</span>
         </button>
 
         <button
           onClick={() => setActiveTab("schools")}
-          className={`flex flex-col items-center justify-center flex-1 h-full py-1 text-xs font-semibold transition-colors ${
-            activeTab === "schools" ? "text-blue-600 dark:text-blue-400" : "text-slate-500 dark:text-slate-400"
+          className={`flex flex-col items-center justify-center flex-1 h-full py-1 text-[11px] font-medium transition-colors ${
+            activeTab === "schools" ? "text-primary" : "text-muted-foreground"
           }`}
         >
-          <Building className="h-5 w-5 mb-0.5" />
+          <Building className="h-[18px] w-[18px] mb-1" strokeWidth={1.5} />
           <span>Schools</span>
         </button>
 
         <button
           onClick={() => setActiveTab("prospects")}
-          className={`flex flex-col items-center justify-center flex-1 h-full py-1 text-xs font-semibold transition-colors ${
-            activeTab === "prospects" ? "text-blue-600 dark:text-blue-400" : "text-slate-500 dark:text-slate-400"
+          className={`flex flex-col items-center justify-center flex-1 h-full py-1 text-[11px] font-medium transition-colors ${
+            activeTab === "prospects" ? "text-primary" : "text-muted-foreground"
           }`}
         >
-          <UserPlus className="h-5 w-5 mb-0.5" />
+          <UserPlus className="h-[18px] w-[18px] mb-1" strokeWidth={1.5} />
           <span>CRM</span>
         </button>
 
         <button
           onClick={() => setActiveTab("finances")}
-          className={`flex flex-col items-center justify-center flex-1 h-full py-1 text-xs font-semibold transition-colors ${
-            activeTab === "finances" ? "text-blue-600 dark:text-blue-400" : "text-slate-500 dark:text-slate-400"
+          className={`flex flex-col items-center justify-center flex-1 h-full py-1 text-[11px] font-medium transition-colors ${
+            activeTab === "finances" ? "text-primary" : "text-muted-foreground"
           }`}
         >
-          <DollarSign className="h-5 w-5 mb-0.5" />
+          <DollarSign className="h-[18px] w-[18px] mb-1" strokeWidth={1.5} />
           <span>Finances</span>
         </button>
 
         <button
           onClick={() => setIsSidebarOpen(true)}
-          className={`flex flex-col items-center justify-center flex-1 h-full py-1 text-xs font-semibold transition-colors ${
+          className={`flex flex-col items-center justify-center flex-1 h-full py-1 text-[11px] font-medium transition-colors ${
             !["dashboard", "schools", "prospects", "finances"].includes(activeTab) 
-              ? "text-blue-600 dark:text-blue-400 animate-pulse" 
-              : "text-slate-500 dark:text-slate-400"
+              ? "text-primary" 
+              : "text-muted-foreground"
           }`}
         >
-          <Menu className="h-5 w-5 mb-0.5" />
+          <Menu className="h-[18px] w-[18px] mb-1" strokeWidth={1.5} />
           <span>More</span>
         </button>
       </div>

@@ -12,6 +12,7 @@ import {
   AlertTriangle,
   Info,
   CheckCircle,
+  X,
   XCircle,
   Building,
   Users,
@@ -188,11 +189,25 @@ export default function SystemAdminNavbar({
 
   const getNotificationIcon = (type: string) => {
     switch (type) {
-      case 'warning': return <AlertTriangle className="h-4 w-4 text-yellow-500" />;
-      case 'error': return <XCircle className="h-4 w-4 text-red-500" />;
-      case 'success': return <CheckCircle className="h-4 w-4 text-green-500" />;
-      default: return <Info className="h-4 w-4 text-blue-500" />;
+      case 'warning': return <AlertTriangle className="h-4 w-4 text-muted-foreground shrink-0" strokeWidth={1.5} />;
+      case 'error': return <XCircle className="h-4 w-4 text-destructive shrink-0" strokeWidth={1.5} />;
+      case 'success': return <CheckCircle className="h-4 w-4 text-muted-foreground shrink-0" strokeWidth={1.5} />;
+      default: return <Info className="h-4 w-4 text-muted-foreground shrink-0" strokeWidth={1.5} />;
     }
+  };
+
+  const pageLabels: Record<string, string> = {
+    'dashboard': 'Dashboard',
+    'schools': 'Schools management',
+    'prospects': 'Prospects & CRM',
+    'finances': 'Business finances',
+    'business-advisor': 'Business advisor',
+    'users': 'User directory',
+    'infrastructure': 'Infrastructure',
+    'settings': 'Global settings',
+    'security': 'Security & access',
+    'database': 'Database',
+    'logs': 'System logs',
   };
 
   // Fallback user if loading
@@ -205,7 +220,7 @@ export default function SystemAdminNavbar({
   };
 
   return (
-    <header className="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 sticky top-0 z-50">
+    <header className="bg-background border-b border-border sticky top-0 z-50">
       <div className="px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           {/* Logo and Portal Name */}
@@ -216,20 +231,17 @@ export default function SystemAdminNavbar({
               className="lg:hidden"
               onClick={() => setIsSidebarOpen(!isSidebarOpen)}
             >
-              {isSidebarOpen ? <XCircle className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              {isSidebarOpen ? <X className="h-[18px] w-[18px]" strokeWidth={1.5} /> : <Menu className="h-[18px] w-[18px]" strokeWidth={1.5} />}
             </Button>
-            <div className="flex items-center gap-3">
-              <GraduationCap className="h-8 w-8 text-blue-600" />
-              <div className="hidden md:block">
-                <h1 className="text-lg font-bold text-slate-900 dark:text-white">
-                  MUCHI System Admin
-                </h1>
-                <p className="text-xs text-slate-600 dark:text-slate-400">System Administration</p>
-              </div>
+            <div className="flex items-center gap-2.5">
+              <GraduationCap className="h-[18px] w-[18px] text-primary" strokeWidth={1.5} />
+              <h1 className="text-[17px] font-medium leading-none text-foreground">
+                MUCHI System Admin
+              </h1>
             </div>
             {/* Breadcrumb */}
-            <div className="hidden md:flex items-center text-sm text-slate-500 ml-4 border-l pl-4 border-slate-200 dark:border-slate-700">
-              <span className="font-medium text-slate-900 dark:text-white capitalize">{activeTab}</span>
+            <div className="hidden md:flex items-center text-sm text-muted-foreground ml-4 border-l pl-4 border-border">
+              <span className="font-medium text-foreground">{pageLabels[activeTab] || activeTab}</span>
             </div>
           </div>
 
@@ -238,11 +250,11 @@ export default function SystemAdminNavbar({
             <Popover open={isSearchOpen} onOpenChange={setIsSearchOpen}>
               <PopoverTrigger asChild>
                 <div className="relative w-full">
-                  <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-500" />
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" strokeWidth={1.5} />
                   <Input
                     type="search"
-                    placeholder="Search schools, users..."
-                    className="w-full pl-9 bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700 focus-visible:ring-blue-500"
+                    placeholder="Search schools, users"
+                    className="w-full pl-9 bg-muted/40 border-border"
                     value={searchQuery}
                     onChange={(e) => handleSearch(e.target.value)}
                   />
@@ -267,7 +279,7 @@ export default function SystemAdminNavbar({
                         <>
                           {searchResults.schools.length > 0 && (
                             <div className="py-2">
-                              <h4 className="px-4 py-1 text-xs font-semibold text-muted-foreground uppercase">Schools</h4>
+                              <h4 className="px-4 py-1 text-xs font-medium text-muted-foreground">Schools</h4>
                               {searchResults.schools.map(school => (
                                 <div 
                                   key={school.id} 
@@ -288,7 +300,7 @@ export default function SystemAdminNavbar({
                           )}
                           {searchResults.users.length > 0 && (
                             <div className="py-2">
-                              <h4 className="px-4 py-1 text-xs font-semibold text-muted-foreground uppercase">Users</h4>
+                              <h4 className="px-4 py-1 text-xs font-medium text-muted-foreground">Users</h4>
                               {searchResults.users.map(user => (
                                 <div 
                                   key={user.id} 
@@ -325,9 +337,9 @@ export default function SystemAdminNavbar({
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="sm" className="relative">
-                  <Bell className="h-5 w-5" />
+                  <Bell className="h-[18px] w-[18px]" strokeWidth={1.5} />
                   {unreadCount > 0 && (
-                    <span className="absolute top-1.5 right-1.5 h-2 w-2 bg-red-500 rounded-full border-2 border-white dark:border-slate-800" />
+                    <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 bg-primary rounded-full" />
                   )}
                 </Button>
               </DropdownMenuTrigger>
@@ -335,7 +347,7 @@ export default function SystemAdminNavbar({
                 <DropdownMenuLabel className="flex justify-between items-center">
                   <span>Notifications</span>
                   {unreadCount > 0 && (
-                    <Badge variant="secondary" className="text-xs">{unreadCount} new</Badge>
+                    <span className="text-xs text-muted-foreground tabular-nums">{unreadCount} unread</span>
                   )}
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
@@ -357,18 +369,18 @@ export default function SystemAdminNavbar({
                         <div className="flex w-full items-start gap-2">
                           {getNotificationIcon(notification.type)}
                           <div className="flex-1 space-y-1">
-                            <p className={cn("text-sm font-medium leading-none", !notification.is_read && "font-bold")}>
+                            <p className={cn("text-sm leading-none", !notification.is_read ? "font-medium" : "text-muted-foreground")}>
                               {notification.title}
                             </p>
                             <p className="text-xs text-muted-foreground line-clamp-2">
                               {notification.message}
                             </p>
-                            <p className="text-[10px] text-muted-foreground">
+                            <p className="text-xs text-muted-foreground tabular-nums">
                               {new Date(notification.created_at).toLocaleString()}
                             </p>
                           </div>
                           {!notification.is_read && (
-                            <div className="h-2 w-2 rounded-full bg-blue-600 mt-1" />
+                            <div className="h-1.5 w-1.5 rounded-full bg-primary mt-1.5" />
                           )}
                         </div>
                       </DropdownMenuItem>
@@ -390,20 +402,20 @@ export default function SystemAdminNavbar({
             {/* Profile Dropdown */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="flex items-center gap-2 px-2 hover:bg-slate-100 dark:hover:bg-slate-800">
-                  <Avatar className="h-8 w-8 border">
+                <Button variant="ghost" className="flex items-center gap-2 px-2">
+                  <Avatar className="h-8 w-8 border border-border">
                     <AvatarImage src={displayUser.profileImage} />
-                    <AvatarFallback>{displayUser.firstName[0]}{displayUser.lastName ? displayUser.lastName[0] : ''}</AvatarFallback>
+                    <AvatarFallback className="text-xs">{displayUser.firstName[0]}{displayUser.lastName ? displayUser.lastName[0] : ''}</AvatarFallback>
                   </Avatar>
                   <div className="hidden sm:block text-left">
-                    <p className="text-sm font-medium text-slate-900 dark:text-white leading-none">
+                    <p className="text-sm font-medium text-foreground leading-none">
                       {displayUser.firstName} {displayUser.lastName}
                     </p>
-                    <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
+                    <p className="text-xs text-muted-foreground mt-1">
                       {displayUser.role}
                     </p>
                   </div>
-                  <ChevronDown className="h-4 w-4 text-slate-500 hidden sm:block" />
+                  <ChevronDown className="h-4 w-4 text-muted-foreground hidden sm:block" strokeWidth={1.5} />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">

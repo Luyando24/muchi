@@ -235,17 +235,17 @@ export default function ProspectsManagement() {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'New':
-        return <Badge variant="outline" className="border-blue-500 text-blue-600 font-bold bg-blue-50 dark:bg-blue-900/20">New</Badge>;
+        return <Badge variant="outline" className="border-blue-500 text-blue-600 font-semibold bg-blue-50 dark:bg-blue-900/20">New</Badge>;
       case 'Contacted':
-        return <Badge variant="secondary" className="bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400 border-none font-bold">Contacted</Badge>;
+        return <Badge variant="secondary" className="bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400 border-none font-semibold">Contacted</Badge>;
       case 'Demo Scheduled':
-        return <Badge className="bg-indigo-500 hover:bg-indigo-600 text-white border-none font-bold">Demo Scheduled</Badge>;
+        return <Badge className="bg-indigo-500 hover:bg-indigo-600 text-white border-none font-semibold">Demo Scheduled</Badge>;
       case 'Negotiation':
-        return <Badge variant="outline" className="border-purple-500 text-purple-600 font-bold bg-purple-50 dark:bg-purple-900/20">Negotiation</Badge>;
+        return <Badge variant="outline" className="border-purple-500 text-purple-600 font-semibold bg-purple-50 dark:bg-purple-900/20">Negotiation</Badge>;
       case 'Closed Won':
-        return <Badge className="bg-emerald-500 hover:bg-emerald-600 text-white border-none font-bold">Closed Won</Badge>;
+        return <Badge className="bg-emerald-500 hover:bg-emerald-600 text-white border-none font-semibold">Closed Won</Badge>;
       case 'Closed Lost':
-        return <Badge variant="destructive" className="font-bold">Closed Lost</Badge>;
+        return <Badge variant="destructive" className="font-semibold">Closed Lost</Badge>;
       default:
         return <Badge>{status}</Badge>;
     }
@@ -255,11 +255,11 @@ export default function ProspectsManagement() {
     <div className="space-y-6 animate-in fade-in duration-500">
       <div className="flex justify-between items-center">
         <div>
-          <h2 className="text-3xl font-black tracking-tight">Prospects & Leads Pipeline</h2>
+          <h2 className="text-3xl font-semibold">Prospects & Leads Pipeline</h2>
           <p className="text-muted-foreground">Add and manage potential school leads in the registration pipeline</p>
         </div>
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
-          <Button onClick={handleOpenCreate} className="shadow-lg shadow-blue-500/25 font-bold">
+          <Button onClick={handleOpenCreate} className="shadow-lg shadow-blue-500/25 font-semibold">
             <Plus className="mr-2 h-4 w-4" /> Add Prospect
           </Button>
           <DialogContent className="sm:max-w-[500px]">
@@ -353,7 +353,7 @@ export default function ProspectsManagement() {
                 <Button type="button" variant="outline" onClick={() => setIsOpen(false)}>
                   Cancel
                 </Button>
-                <Button type="submit" disabled={saving} className="bg-blue-600 hover:bg-blue-700 text-white font-semibold">
+                <Button type="submit" disabled={saving} className="bg-primary hover:bg-primary/90 text-white font-semibold">
                   {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin text-white" />}
                   {editingProspect ? 'Save Changes' : 'Create Lead'}
                 </Button>
@@ -368,17 +368,17 @@ export default function ProspectsManagement() {
         <Card className="bg-white/50 dark:bg-slate-900/50 backdrop-blur-sm border shadow-sm">
           <CardContent className="pt-4 flex items-center justify-between">
             <div>
-              <p className="text-xs text-muted-foreground font-bold uppercase tracking-wider">Total Leads</p>
-              <h3 className="text-2xl font-black mt-1">{prospects.length}</h3>
+              <p className="text-xs text-muted-foreground font-semibold">Total Leads</p>
+              <h3 className="text-2xl font-semibold mt-1">{prospects.length}</h3>
             </div>
-            <TrendingUp className="h-8 w-8 text-blue-500 opacity-60 animate-pulse" />
+            <TrendingUp className="h-8 w-8 text-blue-500 opacity-60" />
           </CardContent>
         </Card>
         <Card className="bg-white/50 dark:bg-slate-900/50 backdrop-blur-sm border shadow-sm">
           <CardContent className="pt-4 flex items-center justify-between">
             <div>
-              <p className="text-xs text-muted-foreground font-bold uppercase tracking-wider">Demo / Negotiation</p>
-              <h3 className="text-2xl font-black mt-1">
+              <p className="text-xs text-muted-foreground font-semibold">Demo / Negotiation</p>
+              <h3 className="text-2xl font-semibold mt-1">
                 {prospects.filter(p => p.status === 'Demo Scheduled' || p.status === 'Negotiation').length}
               </h3>
             </div>
@@ -388,19 +388,19 @@ export default function ProspectsManagement() {
         <Card className="bg-white/50 dark:bg-slate-900/50 backdrop-blur-sm border shadow-sm">
           <CardContent className="pt-4 flex items-center justify-between">
             <div>
-              <p className="text-xs text-muted-foreground font-bold uppercase tracking-wider">Converted (Won)</p>
-              <h3 className="text-2xl font-black mt-1 text-emerald-600">
+              <p className="text-xs text-muted-foreground font-semibold">Converted (Won)</p>
+              <h3 className="text-2xl font-semibold mt-1 text-emerald-600">
                 {prospects.filter(p => p.status === 'Closed Won').length}
               </h3>
             </div>
-            <Badge className="bg-emerald-500 text-white font-bold">Success</Badge>
+            <Badge className="bg-emerald-500 text-white font-semibold">Success</Badge>
           </CardContent>
         </Card>
         <Card className="bg-white/50 dark:bg-slate-900/50 backdrop-blur-sm border shadow-sm">
           <CardContent className="pt-4 flex items-center justify-between">
             <div>
-              <p className="text-xs text-muted-foreground font-bold uppercase tracking-wider">Conversion Rate</p>
-              <h3 className="text-2xl font-black mt-1">
+              <p className="text-xs text-muted-foreground font-semibold">Conversion Rate</p>
+              <h3 className="text-2xl font-semibold mt-1">
                 {prospects.length > 0 
                   ? `${Math.round((prospects.filter(p => p.status === 'Closed Won').length / prospects.length) * 100)}%`
                   : '0%'}
@@ -472,7 +472,7 @@ export default function ProspectsManagement() {
             ) : (
               paginatedProspects.map((prospect) => (
                 <TableRow key={prospect.id}>
-                  <TableCell className="font-bold flex items-center gap-2">
+                  <TableCell className="font-semibold flex items-center gap-2">
                     <Building className="h-4 w-4 text-slate-400 shrink-0" />
                     {prospect.school_name}
                   </TableCell>
@@ -483,7 +483,7 @@ export default function ProspectsManagement() {
                         {prospect.contact_name}
                       </span>
                     ) : (
-                      <span className="text-muted-foreground text-xs italic">N/A</span>
+                      <span className="text-muted-foreground text-xs">N/A</span>
                     )}
                   </TableCell>
                   <TableCell className="hidden md:table-cell">
@@ -493,32 +493,32 @@ export default function ProspectsManagement() {
                         {prospect.email}
                       </a>
                     ) : (
-                      <span className="text-muted-foreground text-xs italic">N/A</span>
+                      <span className="text-muted-foreground text-xs">N/A</span>
                     )}
                   </TableCell>
                   <TableCell className="hidden sm:table-cell">
                     {prospect.phone ? (
-                      <span className="flex items-center gap-1.5 text-slate-650 font-medium">
+                      <span className="flex items-center gap-1.5 text-muted-foreground font-medium">
                         <Phone className="h-3.5 w-3.5 text-slate-400 shrink-0" />
                         {prospect.phone}
                       </span>
                     ) : (
-                      <span className="text-muted-foreground text-xs italic">N/A</span>
+                      <span className="text-muted-foreground text-xs">N/A</span>
                     )}
                   </TableCell>
                   <TableCell className="hidden lg:table-cell">
                     {prospect.address ? (
-                      <span className="flex items-center gap-1.5 text-slate-650">
+                      <span className="flex items-center gap-1.5 text-muted-foreground">
                         <MapPin className="h-3.5 w-3.5 text-slate-400 shrink-0" />
                         {prospect.address}
                       </span>
                     ) : (
-                      <span className="text-muted-foreground text-xs italic">N/A</span>
+                      <span className="text-muted-foreground text-xs">N/A</span>
                     )}
                   </TableCell>
                   <TableCell>{getStatusBadge(prospect.status)}</TableCell>
                   <TableCell className="max-w-xs truncate text-xs text-slate-500 hidden md:table-cell" title={prospect.notes}>
-                    {prospect.notes || <span className="italic text-slate-350">No notes logged</span>}
+                    {prospect.notes || <span className="italic text-muted-foreground">No notes logged</span>}
                   </TableCell>
                   <TableCell className="text-right pr-6">
                     <DropdownMenu>
@@ -534,7 +534,7 @@ export default function ProspectsManagement() {
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem 
-                          className="text-red-650 focus:text-red-600"
+                          className="text-destructive focus:text-destructive"
                           onClick={() => handleDelete(prospect.id)}
                         >
                           <Trash2 className="mr-2 h-4 w-4" /> Delete Prospect

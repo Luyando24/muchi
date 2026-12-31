@@ -171,19 +171,19 @@ export default function GlobalSettings() {
       <Tabs defaultValue="general" className="w-full">
         <div className="flex flex-col sm:flex-row gap-4 justify-between sm:items-center mb-4">
           <TabsList className="flex overflow-x-auto w-full sm:w-auto h-auto gap-1 bg-slate-100 p-1 dark:bg-slate-800 rounded-lg border scrollbar-none">
-            <TabsTrigger value="general" className="font-bold text-sm py-2.5 px-4 shrink-0 flex items-center gap-2">
+            <TabsTrigger value="general" className="font-semibold text-sm py-2.5 px-4 shrink-0 flex items-center gap-2">
               <Settings className="h-4 w-4" />
               General Settings
             </TabsTrigger>
-            <TabsTrigger value="metadata" className="font-bold text-sm py-2.5 px-4 shrink-0 flex items-center gap-2">
+            <TabsTrigger value="metadata" className="font-semibold text-sm py-2.5 px-4 shrink-0 flex items-center gap-2">
               <RefreshCw className="h-4 w-4" />
               Metadata Management
             </TabsTrigger>
-            <TabsTrigger value="email" className="font-bold text-sm py-2.5 px-4 shrink-0 flex items-center gap-2">
+            <TabsTrigger value="email" className="font-semibold text-sm py-2.5 px-4 shrink-0 flex items-center gap-2">
               <Mail className="h-4 w-4" />
               Email Settings
             </TabsTrigger>
-            <TabsTrigger value="communication" className="font-bold text-sm py-2.5 px-4 shrink-0 flex items-center gap-2">
+            <TabsTrigger value="communication" className="font-semibold text-sm py-2.5 px-4 shrink-0 flex items-center gap-2">
               <MessageCircle className="h-4 w-4" />
               Communication Settings
             </TabsTrigger>
@@ -200,7 +200,7 @@ export default function GlobalSettings() {
         <TabsContent value="general" className="space-y-6">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Global Settings</h2>
+              <h2 className="text-2xl font-semibold text-slate-900 dark:text-white">Global Settings</h2>
               <p className="text-slate-600 dark:text-slate-400">Manage system-wide configurations and preferences.</p>
             </div>
           </div>

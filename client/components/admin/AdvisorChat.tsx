@@ -335,7 +335,7 @@ export default function AdvisorChat({ sharedData, isLoading = false, fullScreen 
       // Add error indicator message
       const errorMsg: Message = { 
         role: 'assistant', 
-        content: `### ❌ Communication Error\n\nI was unable to retrieve a response from the Muchi SaaS AI server. Please verify your internet connection or check if the backend Groq configurations are active.`
+        content: `### Communication error\n\nI was unable to retrieve a response from the Muchi SaaS AI server. Please verify your internet connection or check if the backend Groq configurations are active.`
       };
       saveSessions(sessions.map(s => s.id === activeSession.id ? {
         ...updatedSession,
@@ -359,20 +359,20 @@ export default function AdvisorChat({ sharedData, isLoading = false, fullScreen 
     return text.split('\n').map((line, idx) => {
       let trimmed = line.trim();
       if (trimmed.startsWith('###')) {
-        return <h4 key={idx} className="text-base font-bold text-slate-100 mt-4 mb-2 flex items-center gap-1.5">{trimmed.replace('###', '').trim()}</h4>;
+        return <h4 key={idx} className="text-base font-semibold text-slate-100 mt-4 mb-2 flex items-center gap-1.5">{trimmed.replace('###', '').trim()}</h4>;
       }
       if (trimmed.startsWith('##')) {
-        return <h3 key={idx} className="text-lg font-extrabold text-slate-100 mt-5 mb-3">{trimmed.replace('##', '').trim()}</h3>;
+        return <h3 key={idx} className="text-lg font-semibold text-slate-100 mt-5 mb-3">{trimmed.replace('##', '').trim()}</h3>;
       }
       if (trimmed.startsWith('#')) {
-        return <h2 key={idx} className="text-xl font-black text-slate-100 mt-6 mb-4">{trimmed.replace('#', '').trim()}</h2>;
+        return <h2 key={idx} className="text-xl font-semibold text-slate-100 mt-6 mb-4">{trimmed.replace('#', '').trim()}</h2>;
       }
       if (trimmed.startsWith('*') || trimmed.startsWith('-')) {
         const rawText = trimmed.substring(1).trim();
         const parts = rawText.split('**');
         return (
           <li key={idx} className="ml-4 list-disc text-sm text-slate-300 my-1 leading-relaxed">
-            {parts.map((part, pidx) => pidx % 2 === 1 ? <strong key={pidx} className="font-bold text-white">{part}</strong> : part)}
+            {parts.map((part, pidx) => pidx % 2 === 1 ? <strong key={pidx} className="font-semibold text-white">{part}</strong> : part)}
           </li>
         );
       }
@@ -384,7 +384,7 @@ export default function AdvisorChat({ sharedData, isLoading = false, fullScreen 
         const parts = rawText.split('**');
         return (
           <li key={idx} className="ml-4 list-disc text-sm text-slate-300 my-1 leading-relaxed">
-            {parts.map((part, pidx) => pidx % 2 === 1 ? <strong key={pidx} className="font-bold text-white">{part}</strong> : part)}
+            {parts.map((part, pidx) => pidx % 2 === 1 ? <strong key={pidx} className="font-semibold text-white">{part}</strong> : part)}
           </li>
         );
       }
@@ -392,7 +392,7 @@ export default function AdvisorChat({ sharedData, isLoading = false, fullScreen 
         const parts = line.split('**');
         return (
           <p key={idx} className="text-sm text-slate-200 font-medium my-2 flex items-center gap-1.5">
-            {parts.map((part, pidx) => pidx % 2 === 1 ? <strong key={pidx} className="font-bold text-white">{part}</strong> : part)}
+            {parts.map((part, pidx) => pidx % 2 === 1 ? <strong key={pidx} className="font-semibold text-white">{part}</strong> : part)}
           </p>
         );
       }
@@ -401,7 +401,7 @@ export default function AdvisorChat({ sharedData, isLoading = false, fullScreen 
       const parts = line.split('**');
       return (
         <p key={idx} className="text-sm text-slate-300 my-1.5 leading-relaxed">
-          {parts.map((part, pidx) => pidx % 2 === 1 ? <strong key={pidx} className="font-bold text-white">{part}</strong> : part)}
+          {parts.map((part, pidx) => pidx % 2 === 1 ? <strong key={pidx} className="font-semibold text-white">{part}</strong> : part)}
         </p>
       );
     });
@@ -410,7 +410,7 @@ export default function AdvisorChat({ sharedData, isLoading = false, fullScreen 
   const SelectedModelIcon = MODELS.find(m => m.id === selectedModel)?.icon || Cpu;
 
   return (
-    <div className={`flex bg-[#1c1c1c] overflow-hidden text-slate-100 relative ${fullScreen ? 'h-screen w-screen rounded-none border-none' : 'h-[calc(100vh-140px)] min-h-[500px] rounded-xl border border-[#262626] bg-[#1c1c1c] shadow-2xl'}`}>
+    <div className={`flex bg-[#1c1c1c] overflow-hidden text-slate-100 relative ${fullScreen ? 'h-screen w-screen rounded-none border-none' : 'h-[calc(100vh-140px)] min-h-[500px] rounded-xl border border-[#262626] bg-[#1c1c1c] shadow-lg'}`}>
       
       {/* Mobile Sidebar Overlay */}
       {isMobileSidebarOpen && (
@@ -430,7 +430,7 @@ export default function AdvisorChat({ sharedData, isLoading = false, fullScreen 
               handleNewChat();
               setIsMobileSidebarOpen(false);
             }}
-            className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold h-10 flex items-center justify-center gap-2 rounded-lg transition-all"
+            className="w-full bg-primary hover:bg-primary/90 text-white font-semibold h-10 flex items-center justify-center gap-2 rounded-lg transition-colors"
           >
             <Plus className="h-4 w-4" />
             New Advisory Chat
@@ -450,11 +450,11 @@ export default function AdvisorChat({ sharedData, isLoading = false, fullScreen 
 
         {/* History List */}
         <div className="flex-1 overflow-y-auto p-2 space-y-1 scrollbar-thin">
-          <div className="text-[10px] uppercase font-bold tracking-widest text-zinc-500 px-3 py-2">
+          <div className="text-[10px] font-semibold text-zinc-500 px-3 py-2">
             Recent Advisory Sessions
           </div>
           {filteredSessions.length === 0 ? (
-            <div className="text-xs text-zinc-500 text-center py-8 italic">
+            <div className="text-xs text-zinc-500 text-center py-8">
               No conversations found.
             </div>
           ) : (
@@ -472,9 +472,9 @@ export default function AdvisorChat({ sharedData, isLoading = false, fullScreen 
                 }`}
               >
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <MessageSquare className={`h-4 w-4 shrink-0 ${activeSessionId === session.id ? 'text-emerald-400' : 'text-zinc-550'}`} />
+                  <MessageSquare className={`h-4 w-4 shrink-0 ${activeSessionId === session.id ? 'text-emerald-400' : 'text-zinc-500'}`} />
                   <div className="min-w-0">
-                    <p className="text-xs font-bold truncate leading-tight">{session.title}</p>
+                    <p className="text-xs font-semibold truncate leading-tight">{session.title}</p>
                     <p className="text-[9px] text-zinc-500 font-semibold mt-0.5">{session.date}</p>
                   </div>
                 </div>
@@ -492,11 +492,11 @@ export default function AdvisorChat({ sharedData, isLoading = false, fullScreen 
 
         {/* User Footer info */}
         <div className="p-4 border-t border-[#262626] bg-[#101010] flex items-center gap-3">
-          <div className="h-8 w-8 rounded-full bg-emerald-600/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400 font-black text-xs shrink-0 uppercase">
+          <div className="h-8 w-8 rounded-full bg-emerald-600/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400 font-semibold text-xs shrink-0">
             {adminEmail.substring(0, 2)}
           </div>
           <div className="min-w-0">
-            <p className="text-xs font-black text-white truncate leading-tight">System Admin</p>
+            <p className="text-xs font-semibold text-white truncate leading-tight">System Admin</p>
             <p className="text-[9px] text-zinc-500 truncate mt-0.5">{adminEmail}</p>
           </div>
         </div>
@@ -519,13 +519,12 @@ export default function AdvisorChat({ sharedData, isLoading = false, fullScreen 
             </Button>
 
             <span className="relative flex h-2.5 w-2.5">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
               <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
             </span>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-sm font-bold text-white">Business Advisor</h3>
-                <span className="bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 text-[9px] font-bold px-1.5 py-0.5 rounded-full">ADVISOR</span>
+                <h3 className="text-sm font-semibold text-white">Business Advisor</h3>
+                <span className="bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 text-[9px] font-semibold px-1.5 py-0.5 rounded-full">ADVISOR</span>
               </div>
               <p className="text-[10px] text-zinc-400 font-medium">Equipped with fixed costs and school analytics context</p>
             </div>
@@ -558,21 +557,20 @@ export default function AdvisorChat({ sharedData, isLoading = false, fullScreen 
             // Welcome Greeting Screen
             <div className="max-w-2xl mx-auto py-12 text-center space-y-6">
               <div className="relative inline-flex">
-                <div className="absolute inset-0 bg-emerald-600 rounded-full blur-2xl opacity-10 animate-pulse"></div>
-                <div className="h-16 w-16 bg-emerald-650/20 border border-emerald-500/30 rounded-2xl flex items-center justify-center text-emerald-400 shadow-xl">
-                  <Sparkles className="h-8 w-8 animate-spin-slow" />
+                <div className="h-16 w-16 bg-[#242424] border border-[#2d2d2d] rounded-2xl flex items-center justify-center text-emerald-400">
+                  <MessageSquare className="h-8 w-8" strokeWidth={1.5} />
                 </div>
               </div>
 
               <div>
                 <div className="flex items-center justify-center gap-2">
-                  <h2 className="text-xl font-black text-white leading-tight">MUCHI Business Advisor</h2>
-                  <span className="bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 text-[9px] font-bold px-1.5 py-0.5 rounded-full">ADVISOR</span>
+                  <h2 className="text-xl font-semibold text-white leading-tight">MUCHI Business Advisor</h2>
+                  <span className="bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 text-[9px] font-semibold px-1.5 py-0.5 rounded-full">ADVISOR</span>
                 </div>
                 <div className="text-xs text-zinc-400 mt-2 max-w-md mx-auto leading-relaxed">
                   {isLoading ? (
-                    <div className="flex items-center justify-center gap-2 text-emerald-400 font-semibold animate-pulse py-1">
-                      <Loader2 className="h-4.5 w-4.5 animate-spin" />
+                    <div className="flex items-center justify-center gap-2 text-emerald-400 font-semibold py-1">
+                      <Loader2 className="h-4 w-4 animate-spin" />
                       <span>Syncing Business Advisor with live school telemetry...</span>
                     </div>
                   ) : (
@@ -590,13 +588,13 @@ export default function AdvisorChat({ sharedData, isLoading = false, fullScreen 
                       key={pidx}
                       disabled={loading || isLoading}
                       onClick={() => handleSuggestedPrompt(prompt.text)}
-                      className="p-3 bg-[#242424] border border-[#2d2d2d] hover:border-emerald-500/30 hover:bg-[#282828] disabled:opacity-50 disabled:cursor-not-allowed rounded-xl text-left transition-all duration-200 group flex items-start gap-3 shadow-md w-full"
+                      className="p-3 bg-[#242424] border border-[#2d2d2d] hover:border-emerald-500/30 hover:bg-[#282828] disabled:opacity-50 disabled:cursor-not-allowed rounded-xl text-left transition-colors duration-200 group flex items-start gap-3 shadow-md w-full"
                     >
-                      <div className="p-2 bg-emerald-600/10 border border-emerald-500/20 text-emerald-450 rounded-lg group-hover:bg-emerald-600/20 group-hover:text-emerald-300 transition-colors shrink-0">
+                      <div className="p-2 bg-emerald-600/10 border border-emerald-500/20 text-emerald-400 rounded-lg group-hover:bg-emerald-600/20 group-hover:text-emerald-300 transition-colors shrink-0">
                         <PromptIcon className="h-4 w-4" />
                       </div>
                       <div className="min-w-0">
-                        <p className="text-xs font-bold text-white leading-tight">{prompt.label}</p>
+                        <p className="text-xs font-semibold text-white leading-tight">{prompt.label}</p>
                         <p className="text-[10px] text-zinc-500 group-hover:text-zinc-400 transition-colors truncate mt-1">{prompt.text}</p>
                       </div>
                     </button>
@@ -631,7 +629,7 @@ export default function AdvisorChat({ sharedData, isLoading = false, fullScreen 
                             <Button
                               onClick={() => handleSendMessage('', true)}
                               disabled={loading}
-                              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs h-8 px-3 rounded-lg flex items-center gap-1.5 transition-all"
+                              className="bg-primary hover:bg-primary/90 text-white font-semibold text-xs h-8 px-3 rounded-lg flex items-center gap-1.5 transition-colors"
                             >
                               <RefreshCw className={`h-3 w-3 ${loading ? 'animate-spin' : ''}`} />
                               Retry Request
@@ -657,7 +655,7 @@ export default function AdvisorChat({ sharedData, isLoading = false, fullScreen 
               {loading && (
                 <div className="flex justify-start items-center gap-2 py-2.5 w-full">
                   <Loader2 className="h-4 w-4 animate-spin text-emerald-500" />
-                  <span className="text-xs font-semibold text-zinc-400 animate-pulse">Business Advisor is computing strategic solutions...</span>
+                  <span className="text-xs font-semibold text-zinc-400">Business Advisor is computing strategic solutions...</span>
                 </div>
               )}
               <div ref={messagesEndRef} />
@@ -674,7 +672,7 @@ export default function AdvisorChat({ sharedData, isLoading = false, fullScreen 
                 e.preventDefault();
                 handleSendMessage();
               }}
-              className="bg-[#242424] border border-[#2d2d2d] rounded-2xl p-3 shadow-2xl flex flex-col w-full focus-within:border-emerald-550/40 transition-all"
+              className="bg-[#242424] border border-[#2d2d2d] rounded-2xl p-3 flex flex-col w-full focus-within:border-white/20 transition-colors"
             >
               <textarea
                 value={input}
@@ -692,7 +690,7 @@ export default function AdvisorChat({ sharedData, isLoading = false, fullScreen 
               />
               <div className="flex items-center justify-between border-t border-[#2d2d2d] pt-2 mt-2">
                 <div className="flex items-center gap-2">
-                  <span className="text-emerald-555 hover:bg-emerald-500/10 p-1.5 rounded-lg cursor-pointer transition-colors">
+                  <span className="text-emerald-500 hover:bg-emerald-500/10 p-1.5 rounded-lg cursor-pointer transition-colors">
                     <Plus className="h-4 w-4 text-zinc-400" />
                   </span>
                   
@@ -700,7 +698,7 @@ export default function AdvisorChat({ sharedData, isLoading = false, fullScreen 
                   <select
                     value={selectedModel}
                     onChange={(e) => setSelectedModel(e.target.value)}
-                    className="bg-[#1c1c1c] text-[10px] border border-zinc-800 rounded-lg py-1 px-2 text-zinc-400 font-bold cursor-pointer outline-none focus:ring-1 focus:ring-emerald-500"
+                    className="bg-[#1c1c1c] text-[10px] border border-zinc-800 rounded-lg py-1 px-2 text-zinc-400 font-semibold cursor-pointer outline-none focus:ring-1 focus:ring-emerald-500"
                   >
                     {MODELS.map(m => (
                       <option key={m.id} value={m.id}>
@@ -713,7 +711,7 @@ export default function AdvisorChat({ sharedData, isLoading = false, fullScreen 
                 <Button
                   type="submit"
                   disabled={loading || isLoading || !input.trim()}
-                  className="h-8 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 transition-all disabled:bg-[#1e1e1e] disabled:text-zinc-650"
+                  className="h-8 px-4 rounded-lg bg-primary hover:bg-primary/90 text-white font-semibold text-xs flex items-center gap-1.5 transition-colors disabled:bg-[#1e1e1e] disabled:text-zinc-500"
                 >
                   <span>Send</span>
                   <Send className="h-3 w-3" />

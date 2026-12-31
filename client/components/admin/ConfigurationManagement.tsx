@@ -445,7 +445,7 @@ export default function ConfigurationManagement() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Metadata Configuration</h2>
+          <h2 className="text-2xl font-semibold text-slate-900 dark:text-white">Metadata Configuration</h2>
           <p className="text-slate-600 dark:text-slate-400">Manage global lists for categories and countries used across the system.</p>
         </div>
         <Button variant="outline" onClick={fetchData} disabled={isLoading} className="self-start sm:self-auto">
@@ -456,23 +456,23 @@ export default function ConfigurationManagement() {
 
       <Tabs defaultValue="categories" className="w-full">
         <TabsList className="flex overflow-x-auto w-full max-w-full h-auto gap-1 bg-slate-100 p-1 dark:bg-slate-800 rounded-lg border scrollbar-none">
-          <TabsTrigger value="categories" className="font-bold text-sm py-2.5 px-4 shrink-0 flex items-center gap-2">
+          <TabsTrigger value="categories" className="font-semibold text-sm py-2.5 px-4 shrink-0 flex items-center gap-2">
             <Building className="h-4 w-4" />
             Categories
           </TabsTrigger>
-          <TabsTrigger value="types" className="font-bold text-sm py-2.5 px-4 shrink-0 flex items-center gap-2">
+          <TabsTrigger value="types" className="font-semibold text-sm py-2.5 px-4 shrink-0 flex items-center gap-2">
             <Package className="h-4 w-4" />
             Types
           </TabsTrigger>
-          <TabsTrigger value="countries" className="font-bold text-sm py-2.5 px-4 shrink-0 flex items-center gap-2">
+          <TabsTrigger value="countries" className="font-semibold text-sm py-2.5 px-4 shrink-0 flex items-center gap-2">
             <Globe className="h-4 w-4" />
             Countries
           </TabsTrigger>
-          <TabsTrigger value="plans" className="font-bold text-sm py-2.5 px-4 shrink-0 flex items-center gap-2">
+          <TabsTrigger value="plans" className="font-semibold text-sm py-2.5 px-4 shrink-0 flex items-center gap-2">
             <CreditCard className="h-4 w-4" />
             Plans
           </TabsTrigger>
-          <TabsTrigger value="codes" className="font-bold text-sm py-2.5 px-4 shrink-0 flex items-center gap-2">
+          <TabsTrigger value="codes" className="font-semibold text-sm py-2.5 px-4 shrink-0 flex items-center gap-2">
             <Ticket className="h-4 w-4" />
             License Codes
           </TabsTrigger>
@@ -788,7 +788,7 @@ export default function ConfigurationManagement() {
                 </div>
 
                 {newBillingCycle === 'custom' && (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-3 border rounded-lg bg-blue-50/20 dark:bg-blue-950/10 border-blue-100 dark:border-blue-900/30">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-3 border rounded-lg bg-muted/50">
                     <div className="space-y-2">
                       <Label className="text-blue-700 dark:text-blue-400 font-semibold">Custom Duration Value</Label>
                       <Input 
@@ -888,7 +888,7 @@ export default function ConfigurationManagement() {
                     ) : (
                       plans.map((p) => (
                         <TableRow key={p.id}>
-                          <TableCell className="font-bold">{p.name}</TableCell>
+                          <TableCell className="font-semibold">{p.name}</TableCell>
                           <TableCell>
                             <span className="text-blue-600 font-medium">{p.currency} {p.price.toLocaleString()}</span>
                             <span className="text-slate-500 text-xs ml-1">/{p.billing_cycle}</span>
@@ -1025,7 +1025,7 @@ export default function ConfigurationManagement() {
                         <TableRow key={code.id}>
                           <TableCell>
                             <div className="flex items-center gap-2">
-                              <span className="font-mono font-bold text-blue-600 bg-blue-50 px-2 py-1 rounded">
+                              <span className="font-mono font-semibold text-blue-600 bg-blue-50 px-2 py-1 rounded">
                                 {code.code}
                               </span>
                               {!code.is_used && (
@@ -1141,7 +1141,7 @@ export default function ConfigurationManagement() {
             </div>
 
             {newBillingCycle === 'custom' && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-3 border rounded-lg bg-blue-50/20 dark:bg-blue-950/10 border-blue-100 dark:border-blue-900/30">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-3 border rounded-lg bg-muted/50">
                 <div className="space-y-2">
                   <Label className="text-blue-700 dark:text-blue-400 font-semibold">Custom Duration Value</Label>
                   <Input 
@@ -1224,7 +1224,7 @@ export default function ConfigurationManagement() {
 
       <Alert>
         <AlertCircle className="h-4 w-4" />
-        <AlertTitle className="text-sm font-bold">Important Note</AlertTitle>
+        <AlertTitle className="text-sm font-semibold">Important Note</AlertTitle>
         <AlertDescription className="text-xs">
           Changes made here are global. Deleting a category or country will not remove it from existing schools, 
           but they will no longer be selectable for new registrations or settings updates.

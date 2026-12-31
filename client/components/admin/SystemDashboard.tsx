@@ -203,145 +203,105 @@ export default function SystemDashboard({
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="space-y-8">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">
-            System Overview
+          <h2 className="text-[28px] font-medium leading-tight text-slate-900 dark:text-white">
+            System overview
           </h2>
-          <p className="text-slate-600 dark:text-slate-400">
-            Real-time monitoring of platform health and performance
+          <p className="text-sm text-muted-foreground mt-1">
+            Platform health, school usage and recent activity.
           </p>
         </div>
         <div className="flex flex-wrap gap-2 w-full sm:w-auto">
           <Button variant="outline" onClick={onRefreshShared || fetchDashboardData} className="flex-1 sm:flex-none">
-            <Activity className="h-4 w-4 mr-2" />
+            <RefreshCw className="h-4 w-4 mr-2" strokeWidth={1.5} />
             Refresh
           </Button>
           {onNavigate && (
             <Button 
               variant="outline" 
               onClick={() => onNavigate('database')} 
-              className="border-indigo-200 text-indigo-700 hover:bg-indigo-50 dark:border-indigo-800 dark:text-indigo-400 flex-1 sm:flex-none font-medium"
+              className="flex-1 sm:flex-none"
             >
-              <Zap className="h-4 w-4 mr-2 text-amber-500 fill-amber-500" />
-              Report Cards Cache
+              <Zap className="h-4 w-4 mr-2 text-muted-foreground" strokeWidth={1.5} />
+              Report card cache
             </Button>
           )}
-          <Button className="bg-slate-900 text-white hover:bg-slate-800 dark:bg-slate-700 flex-1 sm:flex-none" onClick={handleProvisionSchool}>
-            <Plus className="h-4 w-4 mr-2" />
-            Provision School
+          <Button className="flex-1 sm:flex-none" onClick={handleProvisionSchool}>
+            <Plus className="h-4 w-4 mr-2" strokeWidth={1.5} />
+            Provision school
           </Button>
         </div>
       </div>
 
-      {/* Stats Overview */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      {/* Stats */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <Card>
-          <CardContent className="p-6">
-            <div className="flex justify-between items-start">
-              <div>
-                <p className="text-sm text-slate-500 dark:text-slate-400">Total Schools</p>
-                <h3 className="text-2xl font-bold mt-2">{stats.totalSchools}</h3>
-              </div>
-              <div className="p-2 bg-blue-100 dark:bg-blue-900/30 text-blue-600 rounded-lg">
-                <Building className="h-5 w-5" />
-              </div>
-            </div>
-            <div className="mt-4 flex items-center text-sm">
-              <CheckCircle className="h-3 w-3 text-green-500 mr-1" />
-              <span className="text-green-600">All Operational</span>
-            </div>
+          <CardContent className="p-5">
+            <p className="text-[13px] text-muted-foreground">Total schools</p>
+            <p className="mt-2 text-[28px] font-medium leading-none tabular-nums text-foreground">{stats.totalSchools}</p>
+            <p className="mt-2 text-[13px] text-muted-foreground">Registered on the platform</p>
           </CardContent>
         </Card>
 
         <Card>
-          <CardContent className="p-6">
-            <div className="flex justify-between items-start">
-              <div>
-                <p className="text-sm text-slate-500 dark:text-slate-400">Active Users</p>
-                <h3 className="text-2xl font-bold mt-2">{stats.activeUsers.toLocaleString()}</h3>
-              </div>
-              <div className="p-2 bg-purple-100 dark:bg-purple-900/30 text-purple-600 rounded-lg">
-                <Users className="h-5 w-5" />
-              </div>
-            </div>
-            <div className="mt-4 flex items-center text-sm">
-              <span className="text-purple-600">Registered Accounts</span>
-            </div>
+          <CardContent className="p-5">
+            <p className="text-[13px] text-muted-foreground">Active users</p>
+            <p className="mt-2 text-[28px] font-medium leading-none tabular-nums text-foreground">{stats.activeUsers.toLocaleString()}</p>
+            <p className="mt-2 text-[13px] text-muted-foreground">Registered accounts</p>
           </CardContent>
         </Card>
 
         <Card>
-          <CardContent className="p-6">
-            <div className="flex justify-between items-start">
-              <div>
-                <p className="text-sm text-slate-500 dark:text-slate-400">Platform Revenue (Lifetime)</p>
-                <h3 className="text-2xl font-bold mt-2">
-                  {new Intl.NumberFormat('en-ZM', { style: 'currency', currency: 'ZMW' }).format(stats.totalRevenue)}
-                </h3>
-              </div>
-              <div className="p-2 bg-blue-100 dark:bg-blue-900/30 text-blue-600 rounded-lg">
-                <DollarSign className="h-5 w-5" />
-              </div>
-            </div>
-            <div className="mt-4 flex items-center text-sm">
-              <span className="text-slate-500">Total contract value from licenses</span>
-            </div>
+          <CardContent className="p-5">
+            <p className="text-[13px] text-muted-foreground">Platform revenue · lifetime</p>
+            <p className="mt-2 text-[28px] font-medium leading-none tabular-nums text-foreground">
+              {new Intl.NumberFormat('en-ZM', { style: 'currency', currency: 'ZMW' }).format(stats.totalRevenue)}
+            </p>
+            <p className="mt-2 text-[13px] text-muted-foreground">Contract value from licenses</p>
           </CardContent>
         </Card>
 
         <Card>
-          <CardContent className="p-6">
-            <div className="flex justify-between items-start">
-              <div>
-                <p className="text-sm text-slate-500 dark:text-slate-400">Online Users</p>
-                <h3 className="text-2xl font-bold mt-2 flex items-center gap-2">
-                  {stats.onlineUsers}
-                  <span className="relative flex h-2.5 w-2.5">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
-                    <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-green-500"></span>
-                  </span>
-                </h3>
-              </div>
-              <div className="p-2 bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 rounded-lg">
-                <Activity className="h-5 w-5" />
-              </div>
-            </div>
-            <div className="mt-4 flex items-center text-sm">
-              <span className="text-slate-500">Active sessions in the last 15 minutes</span>
-            </div>
+          <CardContent className="p-5">
+            <p className="text-[13px] text-muted-foreground">Online users</p>
+            <p className="mt-2 flex items-center gap-2 text-[28px] font-medium leading-none tabular-nums text-foreground">
+              {stats.onlineUsers}
+              <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />
+            </p>
+            <p className="mt-2 text-[13px] text-muted-foreground">Active in the last 15 minutes</p>
           </CardContent>
         </Card>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Recent Tenants */}
         <Card className="lg:col-span-2">
           <CardHeader>
-            <CardTitle className="text-lg">Recent School Tenants</CardTitle>
-            <CardDescription>Newly provisioned schools and their active subscription status.</CardDescription>
+            <CardTitle className="text-base font-medium">Recent school tenants</CardTitle>
+            <CardDescription>Newly provisioned schools and their subscription status</CardDescription>
           </CardHeader>
           <CardContent>
             {recentSchools.length === 0 ? (
-              <div className="text-center text-slate-500 py-8 italic text-sm">
-                No recent school tenants found.
+              <div className="text-center text-muted-foreground py-10 text-sm">
+                No recent school tenants found
               </div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-sm text-left text-slate-500 dark:text-slate-400">
-                  <thead className="text-xs text-slate-700 dark:text-slate-300 uppercase bg-slate-50 dark:bg-slate-800">
+                <table className="w-full text-sm text-left">
+                  <thead className="text-xs text-muted-foreground bg-muted/40">
                     <tr>
-                      <th className="px-4 py-3">School Name</th>
-                      <th className="px-4 py-3">Date Registered</th>
-                      <th className="px-4 py-3">Plan</th>
-                      <th className="px-4 py-3">License Status</th>
+                      <th className="px-3 py-2 font-medium">School</th>
+                      <th className="px-3 py-2 font-medium">Registered</th>
+                      <th className="px-3 py-2 font-medium">Plan</th>
+                      <th className="px-3 py-2 font-medium">License</th>
                     </tr>
                   </thead>
                   <tbody>
                     {recentSchools.map((school) => {
                       const license = school.school_licenses?.[0];
-                      const planName = license?.plan || 'No License';
+                      const planName = license?.plan || 'No license';
                       const status = license?.status || 'inactive';
                       
                       const fiveDaysAgo = new Date();
@@ -353,41 +313,36 @@ export default function SystemDashboard({
                       return (
                         <tr 
                           key={school.id} 
-                          className={`bg-white dark:bg-slate-900 border-b dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 ${
-                            (isLowEnrollment || isUnderstaffed) ? 'border-l-2 border-l-orange-500 bg-orange-50/10 dark:bg-orange-950/5' : ''
-                          }`}
+                          className="border-b border-border last:border-b-0 hover:bg-muted/30 transition-colors"
                         >
-                          <td className="px-4 py-3 font-bold text-slate-900 dark:text-white">
+                          <td className="px-3 py-2.5">
                             <div className="flex flex-col gap-1">
-                              <span>{school.name}</span>
-                              <div className="flex flex-wrap gap-1 mt-0.5">
+                              <span className="font-medium text-foreground">{school.name}</span>
+                              <div className="flex flex-wrap gap-1">
                                 {isLowEnrollment && (
-                                  <Badge variant="outline" className="bg-orange-50 text-orange-700 border-orange-200 text-[9px] py-0 px-1 font-semibold">
-                                    Low Enrollment ({school.student_count} students)
+                                  <Badge variant="outline" className="text-[11px] py-0 px-1.5 font-normal text-muted-foreground">
+                                    Low enrollment ({school.student_count} students)
                                   </Badge>
                                 )}
                                 {isUnderstaffed && (
-                                  <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200 text-[9px] py-0 px-1 font-semibold">
+                                  <Badge variant="outline" className="text-[11px] py-0 px-1.5 font-normal text-muted-foreground">
                                     Understaffed ({school.teacher_count} teachers)
                                   </Badge>
                                 )}
                               </div>
                             </div>
                           </td>
-                          <td className="px-4 py-3 text-xs">{new Date(school.created_at).toLocaleDateString()}</td>
-                          <td className="px-4 py-3">
-                            <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200 font-semibold text-xs">
-                              {planName}
-                            </Badge>
+                          <td className="px-3 py-2.5 text-[13px] text-muted-foreground tabular-nums">
+                            {new Date(school.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
                           </td>
-                          <td className="px-4 py-3">
-                            <Badge variant="outline" className={
-                              status === 'active' 
-                                ? 'bg-green-50 text-green-700 border-green-200 font-bold uppercase text-[9px]' 
-                                : 'bg-slate-50 text-slate-500 border-slate-200 font-bold uppercase text-[9px]'
-                            }>
+                          <td className="px-3 py-2.5">
+                            <span className="text-[13px] text-foreground">{planName}</span>
+                          </td>
+                          <td className="px-3 py-2.5">
+                            <span className="inline-flex items-center gap-1.5 text-[13px] capitalize text-muted-foreground">
+                              <span className={`h-1.5 w-1.5 rounded-full ${status === 'active' ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-600'}`} aria-hidden="true" />
                               {status}
-                            </Badge>
+                            </span>
                           </td>
                         </tr>
                       );
@@ -402,37 +357,35 @@ export default function SystemDashboard({
         {/* Platform Activity Feed */}
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg">Platform Activity Feed</CardTitle>
-            <CardDescription>Real-time audit log of system events</CardDescription>
+            <CardTitle className="text-base font-medium">Platform activity</CardTitle>
+            <CardDescription>Audit log of recent system events</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="space-y-4">
+            <div>
               {activities.length === 0 ? (
-                <div className="text-center text-slate-500 py-8 italic text-sm">
-                  No recent activities recorded.
+                <div className="text-center text-muted-foreground py-10 text-sm">
+                  No recent activity recorded
                 </div>
               ) : (
                 activities.map((activity) => (
-                  <div key={activity.id} className="flex gap-3 items-start p-3 rounded-lg border border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-xs">
+                  <div key={activity.id} className="flex gap-3 items-start py-3 border-b border-border last:border-b-0">
                     {activity.type === 'Warning' ? (
-                      <AlertTriangle className="h-5 w-5 text-orange-500 shrink-0" />
+                      <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" strokeWidth={1.5} />
                     ) : activity.type === 'Error' ? (
-                      <AlertTriangle className="h-5 w-5 text-red-500 shrink-0" />
+                      <AlertTriangle className="h-4 w-4 text-destructive shrink-0 mt-0.5" strokeWidth={1.5} />
                     ) : activity.type === 'Success' ? (
-                      <CheckCircle className="h-5 w-5 text-green-600 shrink-0" />
+                      <CheckCircle className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" strokeWidth={1.5} />
                     ) : (
-                      <CheckCircle className="h-5 w-5 text-blue-500 shrink-0" />
+                      <CheckCircle className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" strokeWidth={1.5} />
                     )}
                     <div className="flex-1 flex justify-between items-start gap-2">
                       <div>
-                        <p className="font-semibold text-slate-950 dark:text-white leading-normal pr-2">
+                        <p className="text-[13px] text-foreground leading-relaxed">
                           {activity.message}
                         </p>
-                        <div className="flex items-center gap-2 mt-1.5">
-                          <Badge variant="secondary" className="text-[9px] py-0 px-1 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
-                            {activity.source}
-                          </Badge>
-                          <span className="text-[10px] text-slate-500">
+                        <div className="flex items-center gap-2 mt-1">
+                          <span className="text-xs text-muted-foreground">{activity.source}</span>
+                          <span className="text-xs text-muted-foreground tabular-nums">
                             {new Date(activity.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                           </span>
                         </div>
@@ -445,10 +398,10 @@ export default function SystemDashboard({
                           }}
                           variant="ghost"
                           size="sm"
-                          className="hover:bg-rose-50 hover:text-rose-600 text-slate-400 dark:text-slate-500 dark:hover:bg-rose-950/30 dark:hover:text-rose-400 h-7 w-7 p-0 shrink-0"
-                          title="Delete Transaction"
+                          className="hover:bg-transparent hover:text-destructive text-muted-foreground h-7 w-7 p-0 shrink-0"
+                          title="Delete transaction"
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
                         </Button>
                       )}
                     </div>
@@ -460,32 +413,32 @@ export default function SystemDashboard({
         </Card>
       </div>
 
-      {/* Onboarding and Usage Analysis Grids */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      {/* Usage tables */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Low Activity Alert Table */}
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg text-orange-600 dark:text-orange-400 flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5" />
-              Low Activity Alerts
+            <CardTitle className="text-base font-medium flex items-center gap-2">
+              <span className="h-1.5 w-1.5 rounded-full bg-amber-500" aria-hidden="true" />
+              Low activity
             </CardTitle>
             <CardDescription>
-              Schools with no login in past 7 days OR less than 20 logins in past 30 days. Max 30 items.
+              Schools with no login in the past 7 days or fewer than 20 logins in the past 30 days
             </CardDescription>
           </CardHeader>
           <CardContent>
             {inactiveSchools.length === 0 ? (
-              <div className="text-center text-slate-500 py-8 italic text-sm">
-                No inactive schools flagged.
+              <div className="text-center text-muted-foreground py-10 text-sm">
+                No inactive schools flagged
               </div>
             ) : (
               <div className="overflow-x-auto max-h-[400px] overflow-y-auto">
-                <table className="w-full text-sm text-left text-slate-500 dark:text-slate-400">
-                  <thead className="text-xs text-slate-700 dark:text-slate-300 uppercase bg-slate-50 dark:bg-slate-800 sticky top-0 z-10">
+                <table className="w-full text-sm text-left">
+                  <thead className="text-xs text-muted-foreground bg-muted/40 sticky top-0 z-10">
                     <tr>
-                      <th className="px-4 py-3 bg-slate-50 dark:bg-slate-800">School Name</th>
-                      <th className="px-4 py-3 bg-slate-50 dark:bg-slate-800 text-center">Active (7d)</th>
-                      <th className="px-4 py-3 bg-slate-50 dark:bg-slate-800 text-center">Active (30d)</th>
+                      <th className="px-3 py-2 font-medium bg-muted/90">School</th>
+                      <th className="px-3 py-2 font-medium bg-muted/90 text-right">Active · 7d</th>
+                      <th className="px-3 py-2 font-medium bg-muted/90 text-right">Active · 30d</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -496,29 +449,29 @@ export default function SystemDashboard({
                       return (
                         <tr 
                           key={school.id} 
-                          className="bg-white dark:bg-slate-900 border-b dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800"
+                          className="border-b border-border last:border-b-0 hover:bg-muted/30 transition-colors"
                         >
-                          <td className="px-4 py-3 font-bold text-slate-900 dark:text-white">
+                          <td className="px-3 py-2.5">
                             <div className="flex flex-col gap-1">
-                              <span>{school.name}</span>
-                              <div className="flex flex-wrap gap-1 mt-0.5">
+                              <span className="font-medium text-foreground">{school.name}</span>
+                              <div className="flex flex-wrap gap-1">
                                 {isNoLogins7d && (
-                                  <Badge variant="outline" className="bg-red-50 text-red-700 border-red-200 text-[8px] py-0 px-1 font-semibold uppercase">
-                                    No Logins (7d)
+                                  <Badge variant="outline" className="text-[11px] py-0 px-1.5 font-normal text-muted-foreground">
+                                    No logins (7d)
                                   </Badge>
                                 )}
                                 {isLowLogins30d && (
-                                  <Badge variant="outline" className="bg-orange-50 text-orange-700 border-orange-200 text-[8px] py-0 px-1 font-semibold uppercase">
-                                    Low Activity ({school.sign_ins_30d} logins/30d)
+                                  <Badge variant="outline" className="text-[11px] py-0 px-1.5 font-normal text-muted-foreground">
+                                    {school.sign_ins_30d} logins (30d)
                                   </Badge>
                                 )}
                               </div>
                             </div>
                           </td>
-                          <td className="px-4 py-3 text-center font-semibold text-slate-700 dark:text-slate-300">
+                          <td className="px-3 py-2.5 text-right font-medium tabular-nums text-foreground">
                             {school.sign_ins_7d}
                           </td>
-                          <td className="px-4 py-3 text-center font-semibold text-slate-700 dark:text-slate-300">
+                          <td className="px-3 py-2.5 text-right font-medium tabular-nums text-foreground">
                             {school.sign_ins_30d}
                           </td>
                         </tr>
@@ -534,27 +487,27 @@ export default function SystemDashboard({
         {/* Top Usage Performance Table */}
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg text-emerald-600 dark:text-emerald-400 flex items-center gap-2">
-              <TrendingUp className="h-5 w-5" />
-              Top Usage Performance
+            <CardTitle className="text-base font-medium flex items-center gap-2">
+              <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden="true" />
+              Top usage
             </CardTitle>
             <CardDescription>
-              Schools ranked by active users in the past 30 days. Max 30 items.
+              Schools ranked by active users in the past 30 days
             </CardDescription>
           </CardHeader>
           <CardContent>
             {topPerformingSchools.length === 0 ? (
-              <div className="text-center text-slate-500 py-8 italic text-sm">
-                No active usage records.
+              <div className="text-center text-muted-foreground py-10 text-sm">
+                No active usage records
               </div>
             ) : (
               <div className="overflow-x-auto max-h-[400px] overflow-y-auto">
-                <table className="w-full text-sm text-left text-slate-500 dark:text-slate-400">
-                  <thead className="text-xs text-slate-700 dark:text-slate-300 uppercase bg-slate-50 dark:bg-slate-800 sticky top-0 z-10">
+                <table className="w-full text-sm text-left">
+                  <thead className="text-xs text-muted-foreground bg-muted/40 sticky top-0 z-10">
                     <tr>
-                      <th className="px-4 py-3 bg-slate-50 dark:bg-slate-800">School Name</th>
-                      <th className="px-4 py-3 bg-slate-50 dark:bg-slate-800 text-center">Active (7d)</th>
-                      <th className="px-4 py-3 bg-slate-50 dark:bg-slate-800 text-center">Active (30d)</th>
+                      <th className="px-3 py-2 font-medium bg-muted/90">School</th>
+                      <th className="px-3 py-2 font-medium bg-muted/90 text-right">Active · 7d</th>
+                      <th className="px-3 py-2 font-medium bg-muted/90 text-right">Active · 30d</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -563,20 +516,20 @@ export default function SystemDashboard({
                       return (
                         <tr 
                           key={school.id} 
-                          className="bg-white dark:bg-slate-900 border-b dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800"
+                          className="border-b border-border last:border-b-0 hover:bg-muted/30 transition-colors"
                         >
-                          <td className="px-4 py-3 font-bold text-slate-900 dark:text-white">
-                            <div className="flex items-center gap-2">
-                              <span className="text-xs font-semibold text-slate-400 w-4">
-                                {rank}.
+                          <td className="px-3 py-2.5">
+                            <div className="flex items-center gap-2.5">
+                              <span className="text-xs text-muted-foreground tabular-nums w-4 text-right">
+                                {rank}
                               </span>
-                              <span>{school.name}</span>
+                              <span className="font-medium text-foreground">{school.name}</span>
                             </div>
                           </td>
-                          <td className="px-4 py-3 text-center font-semibold text-slate-700 dark:text-slate-300">
+                          <td className="px-3 py-2.5 text-right font-medium tabular-nums text-foreground">
                             {school.sign_ins_7d}
                           </td>
-                          <td className="px-4 py-3 text-center font-semibold text-emerald-600 dark:text-emerald-400">
+                          <td className="px-3 py-2.5 text-right font-medium tabular-nums text-foreground">
                             {school.sign_ins_30d}
                           </td>
                         </tr>

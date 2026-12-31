@@ -149,7 +149,7 @@ export default function CommunicationSettings() {
       }
 
       toast({
-        title: '✅ Test SMS Sent',
+        title: 'Test SMS sent',
         description: `SMS dispatched successfully to ${testPhone}.`,
       });
     } catch (error: any) {
@@ -194,7 +194,7 @@ export default function CommunicationSettings() {
       }
 
       toast({
-        title: '✅ Test WhatsApp Sent',
+        title: 'Test WhatsApp sent',
         description: `WhatsApp message dispatched successfully to ${testPhone}.`,
       });
     } catch (error: any) {
@@ -229,7 +229,7 @@ export default function CommunicationSettings() {
         ) : (
           <AlertCircle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
         )}
-        <AlertTitle className={isCredentialsConfigured ? 'text-green-900 dark:text-green-300 font-bold' : 'text-amber-900 dark:text-amber-300 font-bold'}>
+        <AlertTitle className={isCredentialsConfigured ? 'text-green-900 dark:text-green-300 font-semibold' : 'text-amber-900 dark:text-amber-300 font-semibold'}>
           {isCredentialsConfigured ? "Africa's Talking Credentials Configured" : "Action Required: Credentials Missing"}
         </AlertTitle>
         <AlertDescription className={isCredentialsConfigured ? 'text-green-800 dark:text-green-400 text-sm' : 'text-amber-800 dark:text-amber-400 text-sm'}>
@@ -237,8 +237,8 @@ export default function CommunicationSettings() {
             <>
               API connectivity is active. Running in <strong>{isSandbox ? 'Sandbox Mode' : 'Production Mode'}</strong>.
               <ul className="list-disc list-inside mt-2 text-xs opacity-90 space-y-1">
-                <li>SMS Status: <span className={smsEnabled ? 'text-green-600 font-bold' : 'text-slate-500 font-bold'}>{smsEnabled ? 'Enabled' : 'Disabled'}</span></li>
-                <li>WhatsApp Status: <span className={whatsappEnabled ? 'text-green-600 font-bold' : 'text-slate-500 font-bold'}>{whatsappEnabled ? 'Enabled' : 'Disabled'}</span></li>
+                <li>SMS Status: <span className={smsEnabled ? 'text-green-600 font-semibold' : 'text-slate-500 font-semibold'}>{smsEnabled ? 'Enabled' : 'Disabled'}</span></li>
+                <li>WhatsApp Status: <span className={whatsappEnabled ? 'text-green-600 font-semibold' : 'text-slate-500 font-semibold'}>{whatsappEnabled ? 'Enabled' : 'Disabled'}</span></li>
               </ul>
             </>
           ) : (
@@ -334,7 +334,7 @@ export default function CommunicationSettings() {
             <CardContent className="space-y-4">
               <div className="flex items-center justify-between p-3 rounded-lg border border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50">
                 <div className="space-y-0.5">
-                  <Label className="text-sm font-bold">SMS Notifications</Label>
+                  <Label className="text-sm font-semibold">SMS Notifications</Label>
                   <p className="text-xs text-slate-500">Dispatch alerts via standard SMS carrier messaging</p>
                 </div>
                 <Switch 
@@ -346,7 +346,7 @@ export default function CommunicationSettings() {
 
               <div className="flex items-center justify-between p-3 rounded-lg border border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50">
                 <div className="space-y-0.5">
-                  <Label className="text-sm font-bold">WhatsApp Notifications</Label>
+                  <Label className="text-sm font-semibold">WhatsApp Notifications</Label>
                   <p className="text-xs text-slate-500">Dispatch alerts via Africa's Talking WhatsApp channel</p>
                 </div>
                 <Switch 
@@ -369,7 +369,7 @@ export default function CommunicationSettings() {
             </CardHeader>
             <CardContent className="space-y-4">
               <p className="text-[11px] text-amber-600 dark:text-amber-400 font-semibold bg-amber-50 dark:bg-amber-950/20 p-2 rounded border border-amber-100 dark:border-amber-900/30">
-                ⚠️ Note: Tests are executed using your saved settings. If you changed credentials, please click "Save Configurations" first.
+                Tests run with your saved settings. Save configurations first if you changed credentials.
               </p>
               
               <div className="space-y-2">

@@ -105,7 +105,7 @@ export default function InfrastructureSettings() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Infrastructure Status</h2>
+          <h2 className="text-2xl font-semibold text-slate-900 dark:text-white">Infrastructure Status</h2>
           <p className="text-slate-600 dark:text-slate-400">Monitor server performance and resource utilization.</p>
         </div>
         <div className="flex gap-2 w-full sm:w-auto">
@@ -123,7 +123,7 @@ export default function InfrastructureSettings() {
             <Cpu className="h-4 w-4 text-slate-500" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{metrics.cpu}%</div>
+            <div className="text-2xl font-semibold">{metrics.cpu}%</div>
             <Progress value={metrics.cpu} className="h-2 mt-2" />
             <p className="text-xs text-slate-500 mt-2">
               Across all nodes
@@ -136,7 +136,7 @@ export default function InfrastructureSettings() {
             <Activity className="h-4 w-4 text-slate-500" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{metrics.memory}%</div>
+            <div className="text-2xl font-semibold">{metrics.memory}%</div>
             <Progress value={metrics.memory} className="h-2 mt-2" />
             <p className="text-xs text-slate-500 mt-2">
               Stable over last 24h
@@ -149,7 +149,7 @@ export default function InfrastructureSettings() {
             <HardDrive className="h-4 w-4 text-slate-500" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{metrics.disk}%</div>
+            <div className="text-2xl font-semibold">{metrics.disk}%</div>
             <Progress value={metrics.disk} className="h-2 mt-2" />
             <p className="text-xs text-slate-500 mt-2">
               System storage capacity
@@ -162,7 +162,7 @@ export default function InfrastructureSettings() {
             <Globe className="h-4 w-4 text-slate-500" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{metrics.network}</div>
+            <div className="text-2xl font-semibold">{metrics.network}</div>
             <p className="text-xs text-slate-500 mt-2">
               Current throughput
             </p>

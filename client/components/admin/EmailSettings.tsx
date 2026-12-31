@@ -139,7 +139,7 @@ function SmtpSettings() {
       const res = await fetch('/api/admin/email/smtp/test', { method: 'POST', headers, body: JSON.stringify({ target_email: testEmail }) });
       const data = await res.json();
       if (!res.ok) throw new Error(data.message);
-      toast({ title: '✅ Test Email Sent', description: `Check ${testEmail} for the test message.` });
+      toast({ title: 'Test email sent', description: `Check ${testEmail} for the test message.` });
       setShowTestDialog(false);
       fetchConfig();
     } catch (err: any) {
@@ -164,7 +164,7 @@ function SmtpSettings() {
           }
           {config.last_tested_at && (
             <span className="ml-2 text-xs opacity-70">
-              Last test: {config.last_test_status === 'success' ? '✅' : '❌'} {new Date(config.last_tested_at).toLocaleString()}
+              Last test: {config.last_test_status === 'success' ? 'delivered' : 'failed'} · {new Date(config.last_tested_at).toLocaleString()}
             </span>
           )}
         </AlertDescription>
@@ -260,7 +260,7 @@ function SmtpSettings() {
 
             {/* Quick guide */}
             <div className="rounded-lg bg-blue-50 dark:bg-blue-950/20 p-4 space-y-2 mt-2">
-              <p className="text-xs font-bold text-blue-700 dark:text-blue-400 flex items-center gap-1">
+              <p className="text-xs font-semibold text-blue-700 dark:text-blue-400 flex items-center gap-1">
                 <Info className="h-3 w-3" /> Common SMTP Providers
               </p>
               <div className="text-xs text-blue-600 dark:text-blue-400 space-y-1">
@@ -530,7 +530,7 @@ function EmailTemplates() {
               {/* Variables info */}
               {editingTemplate.variables.length > 0 && (
                 <div className="rounded-lg bg-slate-50 dark:bg-slate-800/50 p-3">
-                  <p className="text-xs font-bold text-slate-600 dark:text-slate-400 mb-2">Available Variables:</p>
+                  <p className="text-xs font-semibold text-slate-600 dark:text-slate-400 mb-2">Available Variables:</p>
                   <div className="flex flex-wrap gap-2">
                     {editingTemplate.variables.map((v: any) => (
                       <div key={v.name} className="text-xs bg-white dark:bg-slate-700 border rounded px-2 py-1">
@@ -710,7 +710,7 @@ function AutomationRules() {
               </Card>
             )}
             {rules.map(rule => (
-              <Card key={rule.id} className={`transition-all ${!rule.is_active ? 'opacity-60' : ''}`}>
+              <Card key={rule.id} className={`transition-colors ${!rule.is_active ? 'opacity-60' : ''}`}>
                 <CardContent className="p-4">
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex-1 min-w-0">
@@ -1042,7 +1042,7 @@ export default function EmailSettings() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Email Settings</h2>
+        <h2 className="text-2xl font-semibold text-slate-900 dark:text-white">Email Settings</h2>
         <p className="text-slate-600 dark:text-slate-400 mt-1">
           Configure SMTP, manage email templates for all user types, and automate email workflows.
         </p>

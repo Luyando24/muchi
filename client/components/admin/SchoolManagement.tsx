@@ -641,7 +641,7 @@ export default function SchoolManagement({ sharedData }: { sharedData?: any }) {
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight">Schools Management</h2>
+          <h2 className="text-2xl font-semibold">Schools Management</h2>
           <p className="text-muted-foreground">Manage registered schools and their configurations</p>
         </div>
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
@@ -750,15 +750,15 @@ export default function SchoolManagement({ sharedData }: { sharedData?: any }) {
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full animate-in fade-in duration-300">
           <TabsList className="flex overflow-x-auto w-full max-w-full h-auto gap-1 bg-slate-100 p-1 dark:bg-slate-800 rounded-lg border scrollbar-none">
-            <TabsTrigger value="all" className="font-bold text-sm py-2.5 px-4 shrink-0">All</TabsTrigger>
-            <TabsTrigger value="new" className="font-bold text-sm py-2.5 px-4 shrink-0">Newest</TabsTrigger>
-            <TabsTrigger value="oldest" className="font-bold text-sm py-2.5 px-4 shrink-0">Oldest</TabsTrigger>
-            <TabsTrigger value="paid" className="font-bold text-sm py-2.5 px-4 shrink-0">Paid Subscriptions</TabsTrigger>
-            <TabsTrigger value="overdue" className="font-bold text-sm py-2.5 px-4 shrink-0">Overdue & Grace</TabsTrigger>
-            <TabsTrigger value="unpaid" className="font-bold text-sm py-2.5 px-4 shrink-0">Unpaid</TabsTrigger>
-            <TabsTrigger value="active" className="font-bold text-sm py-2.5 px-4 shrink-0">Onboarded</TabsTrigger>
-            <TabsTrigger value="in-progress" className="font-bold text-sm py-2.5 px-4 shrink-0">In Progress</TabsTrigger>
-            <TabsTrigger value="pending" className="font-bold text-sm py-2.5 px-4 shrink-0">Pending Setup</TabsTrigger>
+            <TabsTrigger value="all" className="font-semibold text-sm py-2.5 px-4 shrink-0">All</TabsTrigger>
+            <TabsTrigger value="new" className="font-semibold text-sm py-2.5 px-4 shrink-0">Newest</TabsTrigger>
+            <TabsTrigger value="oldest" className="font-semibold text-sm py-2.5 px-4 shrink-0">Oldest</TabsTrigger>
+            <TabsTrigger value="paid" className="font-semibold text-sm py-2.5 px-4 shrink-0">Paid Subscriptions</TabsTrigger>
+            <TabsTrigger value="overdue" className="font-semibold text-sm py-2.5 px-4 shrink-0">Overdue & Grace</TabsTrigger>
+            <TabsTrigger value="unpaid" className="font-semibold text-sm py-2.5 px-4 shrink-0">Unpaid</TabsTrigger>
+            <TabsTrigger value="active" className="font-semibold text-sm py-2.5 px-4 shrink-0">Onboarded</TabsTrigger>
+            <TabsTrigger value="in-progress" className="font-semibold text-sm py-2.5 px-4 shrink-0">In Progress</TabsTrigger>
+            <TabsTrigger value="pending" className="font-semibold text-sm py-2.5 px-4 shrink-0">Pending Setup</TabsTrigger>
           </TabsList>
         </Tabs>
       </div>
@@ -829,7 +829,7 @@ export default function SchoolManagement({ sharedData }: { sharedData?: any }) {
                       return (
                         <div className="flex flex-col gap-0.5">
                           <span className="text-sm font-semibold">{new Date(latestContact.contacted_at).toLocaleDateString()}</span>
-                          <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">{latestContact.channel}</span>
+                          <span className="text-[10px] text-muted-foreground font-semibold">{latestContact.channel}</span>
                         </div>
                       );
                     })()}
@@ -1090,10 +1090,10 @@ export default function SchoolManagement({ sharedData }: { sharedData?: any }) {
                     return (
                       <>
                         <div>
-                          Rate: <span className="font-bold text-foreground">{plan.currency} {price.toLocaleString()} ({plan.billing_cycle === 'termly' ? 'per Term' : plan.billing_cycle === 'yearly' ? 'per Year' : plan.billing_cycle === 'monthly' ? 'per Month' : `per ${plan.duration_value} ${plan.duration_unit}`})</span>
+                          Rate: <span className="font-semibold text-foreground">{plan.currency} {price.toLocaleString()} ({plan.billing_cycle === 'termly' ? 'per Term' : plan.billing_cycle === 'yearly' ? 'per Year' : plan.billing_cycle === 'monthly' ? 'per Month' : `per ${plan.duration_value} ${plan.duration_unit}`})</span>
                         </div>
                         <div>
-                          Total Cost: <span className="font-bold text-foreground">{plan.currency} {totalCost.toLocaleString()}</span>
+                          Total Cost: <span className="font-semibold text-foreground">{plan.currency} {totalCost.toLocaleString()}</span>
                         </div>
                         <div>
                           Expires on: <span className="font-semibold text-foreground">{expDate.toLocaleDateString()}</span>

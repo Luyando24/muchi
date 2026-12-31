@@ -730,7 +730,7 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
       <div className="flex flex-col gap-4 bg-white dark:bg-slate-900 p-6 rounded-xl border shadow-sm">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
-            <h2 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">{schoolName}</h2>
+            <h2 className="text-3xl font-semibold text-slate-900 dark:text-white">{schoolName}</h2>
             <div className="flex items-center gap-2 mt-2">
               {(() => {
                 const onboardingStatusDisplay = getDisplayOnboardingStatus();
@@ -779,7 +779,7 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
 
         {isDeleting && (
           <div className="space-y-2 pt-4 border-t border-slate-100 dark:border-slate-800 animate-in slide-in-from-top-2">
-            <div className="flex justify-between text-sm font-bold text-slate-700 dark:text-slate-300">
+            <div className="flex justify-between text-sm font-semibold text-slate-700 dark:text-slate-300">
               <span className="flex items-center gap-2">
                 <Loader2 className="h-4 w-4 animate-spin text-red-500" />
                 Purging accounts...
@@ -794,17 +794,17 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
 
       <Tabs defaultValue="directory" className="space-y-6">
         <TabsList className="grid w-full grid-cols-3 bg-slate-100 dark:bg-slate-800 p-1 rounded-lg h-auto">
-          <TabsTrigger value="directory" className="rounded-md font-bold text-sm py-2.5">
+          <TabsTrigger value="directory" className="rounded-md font-semibold text-sm py-2.5">
             <Users className="h-4 w-4 mr-1.5 shrink-0" />
             <span className="hidden sm:inline">Staff Directory</span>
             <span className="sm:hidden">Staff</span>
           </TabsTrigger>
-          <TabsTrigger value="project" className="rounded-md font-bold text-sm py-2.5">
+          <TabsTrigger value="project" className="rounded-md font-semibold text-sm py-2.5">
             <Briefcase className="h-4 w-4 mr-1.5 shrink-0" />
             <span className="hidden sm:inline">Onboarding & Tasks</span>
             <span className="sm:hidden">Onboarding</span>
           </TabsTrigger>
-          <TabsTrigger value="engagement" className="rounded-md font-bold text-sm py-2.5">
+          <TabsTrigger value="engagement" className="rounded-md font-semibold text-sm py-2.5">
             <MessageSquare className="h-4 w-4 mr-1.5 shrink-0" />
             <span className="hidden sm:inline">CRM & Engagement</span>
             <span className="sm:hidden">CRM</span>
@@ -866,7 +866,7 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
                         <TableCell colSpan={7} className="h-64 text-center">
                           <div className="flex flex-col items-center justify-center space-y-3">
                             <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
-                            <p className="text-slate-500 animate-pulse">Loading staff directory...</p>
+                            <p className="text-slate-500">Loading staff directory...</p>
                           </div>
                         </TableCell>
                       </TableRow>
@@ -889,15 +889,15 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
                               onCheckedChange={() => handleToggleSelect(teacher.id)}
                             />
                           </TableCell>
-                          <TableCell className="font-bold text-slate-900 dark:text-white">{teacher.full_name}</TableCell>
-                          <TableCell className="text-slate-650 dark:text-slate-400 font-medium hidden sm:table-cell">{teacher.email || 'N/A'}</TableCell>
+                          <TableCell className="font-semibold text-slate-900 dark:text-white">{teacher.full_name}</TableCell>
+                          <TableCell className="text-muted-foreground dark:text-slate-400 font-medium hidden sm:table-cell">{teacher.email || 'N/A'}</TableCell>
                           <TableCell>
-                            <code className="bg-slate-100 dark:bg-slate-800 text-blue-600 dark:text-blue-400 px-2 py-1 rounded text-xs font-bold font-mono border border-blue-100 dark:border-blue-900/50">
+                            <code className="bg-slate-100 dark:bg-slate-800 text-blue-600 dark:text-blue-400 px-2 py-1 rounded text-xs font-semibold font-mono border border-blue-100 dark:border-blue-900/50">
                               {teacher.staff_number || 'PENDING'}
                             </code>
                           </TableCell>
                           <TableCell>
-                            <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold ring-1 ring-inset ${
+                            <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold ring-1 ring-inset ${
                               teacher.employment_status === 'Active' 
                                 ? 'bg-green-50 text-green-700 ring-green-600/20 dark:bg-green-900/30 dark:text-green-400'
                                 : 'bg-red-50 text-red-700 ring-red-600/20 dark:bg-red-900/30 dark:text-red-400'
@@ -991,7 +991,7 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
                       <Button 
                         onClick={handleUpdateProjectDetails} 
                         disabled={isUpdatingProject}
-                        className="bg-blue-600 hover:bg-blue-700 text-white font-semibold"
+                        className="bg-primary hover:bg-primary/90 text-white font-semibold"
                       >
                         {isUpdatingProject && <Loader2 className="mr-2 h-4 w-4 animate-spin text-white" />}
                         Save Project Details
@@ -1017,29 +1017,29 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
                   ) : stats ? (
                     <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
                       <div className="bg-slate-50 dark:bg-slate-800 p-4 rounded-xl text-center border">
-                        <Users className="h-5 w-5 text-indigo-505 mx-auto mb-2 text-indigo-600" />
-                        <span className="text-2xl font-black text-slate-850 dark:text-slate-100">{stats.studentCount}</span>
-                        <p className="text-xs text-muted-foreground font-bold uppercase tracking-wider mt-1">Students</p>
+                        <Users className="h-5 w-5 text-indigo-600 mx-auto mb-2 text-indigo-600" />
+                        <span className="text-2xl font-semibold text-slate-900 dark:text-slate-100">{stats.studentCount}</span>
+                        <p className="text-xs text-muted-foreground font-semibold mt-1">Students</p>
                       </div>
                       <div className="bg-slate-50 dark:bg-slate-800 p-4 rounded-xl text-center border">
-                        <Users className="h-5 w-5 text-blue-505 mx-auto mb-2 text-blue-600" />
-                        <span className="text-2xl font-black text-slate-850 dark:text-slate-100">{stats.teacherCount}</span>
-                        <p className="text-xs text-muted-foreground font-bold uppercase tracking-wider mt-1">Teachers</p>
+                        <Users className="h-5 w-5 text-blue-500 mx-auto mb-2 text-blue-600" />
+                        <span className="text-2xl font-semibold text-slate-900 dark:text-slate-100">{stats.teacherCount}</span>
+                        <p className="text-xs text-muted-foreground font-semibold mt-1">Teachers</p>
                       </div>
                       <div className="bg-slate-50 dark:bg-slate-800 p-4 rounded-xl text-center border">
-                        <Building className="h-5 w-5 text-amber-505 mx-auto mb-2 text-amber-600" />
-                        <span className="text-2xl font-black text-slate-855 dark:text-slate-100">{stats.classCount}</span>
-                        <p className="text-xs text-muted-foreground font-bold uppercase tracking-wider mt-1">Classes</p>
+                        <Building className="h-5 w-5 text-amber-500 mx-auto mb-2 text-amber-600" />
+                        <span className="text-2xl font-semibold text-slate-900 dark:text-slate-100">{stats.classCount}</span>
+                        <p className="text-xs text-muted-foreground font-semibold mt-1">Classes</p>
                       </div>
                       <div className="bg-slate-50 dark:bg-slate-800 p-4 rounded-xl text-center border">
-                        <CheckCircle2 className="h-5 w-5 text-emerald-505 mx-auto mb-2 text-emerald-600" />
-                        <span className="text-2xl font-black text-slate-850 dark:text-slate-100">{stats.active7d}</span>
-                        <p className="text-xs text-muted-foreground font-bold uppercase tracking-wider mt-1">7d Active</p>
+                        <CheckCircle2 className="h-5 w-5 text-emerald-500 mx-auto mb-2 text-emerald-600" />
+                        <span className="text-2xl font-semibold text-slate-900 dark:text-slate-100">{stats.active7d}</span>
+                        <p className="text-xs text-muted-foreground font-semibold mt-1">7d Active</p>
                       </div>
                       <div className="bg-slate-50 dark:bg-slate-800 p-4 rounded-xl text-center border col-span-2 md:col-span-1">
-                        <Clock className="h-5 w-5 text-pink-505 mx-auto mb-2 text-pink-600" />
-                        <span className="text-2xl font-black text-slate-850 dark:text-slate-100">{stats.active30d}</span>
-                        <p className="text-xs text-muted-foreground font-bold uppercase tracking-wider mt-1">30d Active</p>
+                        <Clock className="h-5 w-5 text-pink-500 mx-auto mb-2 text-pink-600" />
+                        <span className="text-2xl font-semibold text-slate-900 dark:text-slate-100">{stats.active30d}</span>
+                        <p className="text-xs text-muted-foreground font-semibold mt-1">30d Active</p>
                       </div>
                     </div>
                   ) : (
@@ -1061,7 +1061,7 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
                   {/* Task Form */}
                   <form onSubmit={handleAddTask} className="space-y-3 bg-slate-50 dark:bg-slate-800 p-3 rounded-lg border">
                     <div className="space-y-1">
-                      <Label htmlFor="task-title" className="text-xs font-bold">New Task Title</Label>
+                      <Label htmlFor="task-title" className="text-xs font-semibold">New Task Title</Label>
                       <Input 
                         id="task-title"
                         placeholder="e.g. Upload timetables"
@@ -1072,7 +1072,7 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                       <div className="space-y-1">
-                        <Label htmlFor="task-category" className="text-xs font-bold">Category</Label>
+                        <Label htmlFor="task-category" className="text-xs font-semibold">Category</Label>
                         <Select value={taskCategory} onValueChange={setTaskCategory}>
                           <SelectTrigger id="task-category" className="h-8 text-xs">
                             <SelectValue placeholder="Category" />
@@ -1086,7 +1086,7 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
                         </Select>
                       </div>
                       <div className="space-y-1">
-                        <Label htmlFor="task-due" className="text-xs font-bold">Due Date</Label>
+                        <Label htmlFor="task-due" className="text-xs font-semibold">Due Date</Label>
                         <Input 
                           id="task-due"
                           type="date"
@@ -1099,7 +1099,7 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
                     <Button 
                       type="submit" 
                       disabled={isAddingTask || !taskTitle}
-                      className="w-full h-8 bg-blue-600 hover:bg-blue-700 font-bold text-xs text-white"
+                      className="w-full h-8 bg-primary hover:bg-primary/90 font-semibold text-xs text-white"
                     >
                       {isAddingTask ? 'Adding...' : 'Add Task'}
                     </Button>
@@ -1122,7 +1122,7 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
                         <div 
                           key={task.id} 
                           className={cn(
-                            "flex items-start justify-between gap-2 p-2.5 rounded-lg border text-sm transition-all",
+                            "flex items-start justify-between gap-2 p-2.5 rounded-lg border text-sm transition-colors",
                             task.status === 'completed' 
                               ? "bg-slate-50 dark:bg-slate-800/30 border-slate-100 text-slate-400 line-through" 
                               : "bg-white dark:bg-slate-900 border-slate-200 text-slate-700"
@@ -1135,10 +1135,10 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
                               className="mt-0.5"
                             />
                             <div className="min-w-0">
-                              <p className="font-bold leading-tight break-words text-xs">{task.title}</p>
+                              <p className="font-semibold leading-tight break-words text-xs">{task.title}</p>
                               <div className="flex items-center gap-1.5 mt-1 flex-wrap">
                                 <span className={cn(
-                                  "text-[9px] px-1.5 py-0.5 rounded font-bold uppercase tracking-wider",
+                                  "text-[9px] px-1.5 py-0.5 rounded font-semibold",
                                   task.category === 'onboarding' ? 'bg-blue-100 text-blue-800' :
                                   task.category === 'billing' ? 'bg-amber-100 text-amber-800' :
                                   task.category === 'support' ? 'bg-purple-100 text-purple-800' :
@@ -1209,10 +1209,10 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
                   ) : (
                     <div className="space-y-2 overflow-y-auto max-h-[300px] pr-1">
                       {contacts.map((contact) => (
-                        <div key={contact.id} className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-xl border flex flex-col gap-1.5 relative group hover:border-slate-300 transition-all">
+                        <div key={contact.id} className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-xl border flex flex-col gap-1.5 relative group hover:border-slate-300 transition-colors">
                           <div className="flex items-start justify-between pr-14">
                             <div>
-                              <p className="font-bold text-slate-900 dark:text-white text-sm">{contact.name}</p>
+                              <p className="font-semibold text-slate-900 dark:text-white text-sm">{contact.name}</p>
                               <p className="text-xs text-muted-foreground font-semibold">{contact.role || 'Representative'}</p>
                             </div>
                           </div>
@@ -1265,7 +1265,7 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
                   <form onSubmit={handleLogContact} className="space-y-4">
                     <div className="grid grid-cols-2 gap-3">
                       <div className="space-y-1">
-                        <Label htmlFor="log-contact" className="text-xs font-bold">Contacted Person</Label>
+                        <Label htmlFor="log-contact" className="text-xs font-semibold">Contacted Person</Label>
                         <Select value={logContactedWith} onValueChange={setLogContactedWith}>
                           <SelectTrigger id="log-contact" className="h-9">
                             <SelectValue placeholder="Select contact" />
@@ -1279,7 +1279,7 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
                         </Select>
                       </div>
                       <div className="space-y-1">
-                        <Label htmlFor="log-channel" className="text-xs font-bold">Channel</Label>
+                        <Label htmlFor="log-channel" className="text-xs font-semibold">Channel</Label>
                         <Select value={logChannel} onValueChange={setLogChannel}>
                           <SelectTrigger id="log-channel" className="h-9">
                             <SelectValue placeholder="Select channel" />
@@ -1295,7 +1295,7 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
                     </div>
 
                     <div className="space-y-1">
-                      <Label htmlFor="log-summary" className="text-xs font-bold">Discussion Summary</Label>
+                      <Label htmlFor="log-summary" className="text-xs font-semibold">Discussion Summary</Label>
                       <Textarea 
                         id="log-summary"
                         placeholder="What did you discuss? What issues did they mention?"
@@ -1308,7 +1308,7 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
 
                     <div className="grid grid-cols-2 gap-3">
                       <div className="space-y-1">
-                        <Label htmlFor="log-outcome" className="text-xs font-bold">Outcome Status</Label>
+                        <Label htmlFor="log-outcome" className="text-xs font-semibold">Outcome Status</Label>
                         <Input 
                           id="log-outcome"
                           placeholder="e.g. Satisfied, Promised payment"
@@ -1318,7 +1318,7 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
                         />
                       </div>
                       <div className="space-y-1">
-                        <Label htmlFor="log-next" className="text-xs font-bold">Next Action Steps</Label>
+                        <Label htmlFor="log-next" className="text-xs font-semibold">Next Action Steps</Label>
                         <Input 
                           id="log-next"
                           placeholder="e.g. Call back on Monday"
@@ -1332,7 +1332,7 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
                     <Button 
                       type="submit" 
                       disabled={isLoggingContact || !logSummary} 
-                      className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold"
+                      className="w-full bg-primary hover:bg-primary/90 text-white font-semibold"
                     >
                       {isLoggingContact ? 'Saving Record...' : 'Log Engagement'}
                     </Button>
@@ -1357,7 +1357,7 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
                   ) : contactLogs.length === 0 ? (
                     <div className="text-center py-16 text-muted-foreground border border-dashed rounded-lg">
                       <FileText className="h-12 w-12 text-slate-300 mx-auto mb-3" />
-                      <p className="text-lg font-bold">No engagement logs recorded.</p>
+                      <p className="text-lg font-semibold">No engagement logs recorded.</p>
                       <p className="text-sm">Use the form on the left to record the first communication detail.</p>
                     </div>
                   ) : (
@@ -1373,12 +1373,12 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
                             'bg-indigo-500'
                           )} />
 
-                          <div className="bg-slate-50 dark:bg-slate-800/40 p-4 rounded-xl border relative group hover:border-slate-300 transition-all">
+                          <div className="bg-slate-50 dark:bg-slate-800/40 p-4 rounded-xl border relative group hover:border-slate-300 transition-colors">
                             {/* Header */}
                             <div className="flex justify-between items-start gap-4">
                               <div>
                                 <span className={cn(
-                                  "text-[10px] px-2 py-0.5 rounded font-black uppercase tracking-wider text-white",
+                                  "text-[10px] px-2 py-0.5 rounded font-semibold text-white",
                                   log.channel === 'Call' ? 'bg-blue-500' :
                                   log.channel === 'Email' ? 'bg-amber-500' :
                                   log.channel === 'WhatsApp' ? 'bg-emerald-500' :
@@ -1386,17 +1386,17 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
                                 )}>
                                   {log.channel}
                                 </span>
-                                <h4 className="text-sm font-bold text-slate-800 dark:text-slate-100 mt-1.5 flex items-center gap-1.5 flex-wrap">
+                                <h4 className="text-sm font-semibold text-slate-800 dark:text-slate-100 mt-1.5 flex items-center gap-1.5 flex-wrap">
                                   <span>Logged by {log.contacted_by_profile?.full_name || 'System Admin'}</span>
                                   {log.school_contacts && (
                                     <>
                                       <span className="text-slate-400 font-medium">with</span>
-                                      <span className="underline decoration-indigo-300 font-extrabold">{log.school_contacts.name}</span>
+                                      <span className="underline decoration-indigo-300 font-semibold">{log.school_contacts.name}</span>
                                     </>
                                   )}
                                 </h4>
                               </div>
-                              <span className="text-xs text-muted-foreground font-bold shrink-0">
+                              <span className="text-xs text-muted-foreground font-semibold shrink-0">
                                 {new Date(log.contacted_at).toLocaleDateString(undefined, {
                                   month: 'short',
                                   day: 'numeric',
@@ -1416,13 +1416,13 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
                               <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 mt-3 pt-3 border-t">
                                 {log.status_outcome && (
                                   <div className="text-xs">
-                                    <span className="text-muted-foreground font-bold uppercase tracking-wider block text-[9px]">Outcome Status</span>
+                                    <span className="text-muted-foreground font-semibold block text-[9px]">Outcome Status</span>
                                     <span className="font-semibold text-slate-800 dark:text-slate-200">{log.status_outcome}</span>
                                   </div>
                                 )}
                                 {log.next_step && (
                                   <div className="text-xs">
-                                    <span className="text-muted-foreground font-bold uppercase tracking-wider block text-[9px]">Next Action Step</span>
+                                    <span className="text-muted-foreground font-semibold block text-[9px]">Next Action Step</span>
                                     <span className="font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-1">
                                       <ArrowUpRight className="h-3.5 w-3.5 text-blue-500 shrink-0" /> {log.next_step}
                                     </span>
@@ -1510,7 +1510,7 @@ export default function SchoolDetails({ schoolId, schoolName, onBack }: SchoolDe
               <Button 
                 type="submit" 
                 disabled={isAddingContact || !contactName}
-                className="bg-blue-600 hover:bg-blue-700 text-white font-semibold"
+                className="bg-primary hover:bg-primary/90 text-white font-semibold"
               >
                 {isAddingContact && <Loader2 className="mr-2 h-4 w-4 animate-spin text-white" />}
                 {editingContact ? 'Save Changes' : 'Create Contact'}
