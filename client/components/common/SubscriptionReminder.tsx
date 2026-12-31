@@ -258,7 +258,7 @@ export default function SubscriptionReminder({
               </Button>
               <p className="text-xs text-slate-500 text-center">
                 {extensionAvailable
-                  ? 'Dismisses this reminder for 30 minutes. Can be used once every 30 days.'
+                  ? 'Dismisses this reminder for 30 minutes. Can be used once every day.'
                   : `Extension already used. Available again on ${formatExtensionAvailableDate(extensionNextAvailableAt)}.`}
               </p>
             </div>

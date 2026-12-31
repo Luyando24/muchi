@@ -364,7 +364,7 @@ export default function SchoolAdminPortal() {
                 setSubscriptionVariant(hasEverHadLicense || isOnboarded ? 'renew' : 'onboarding');
 
                 // The payment reminder cannot be dismissed indefinitely. A school
-                // can extend it by 30 minutes once every 30 days.
+                // can extend it by 30 minutes once every day.
                 const extensionState = getSubscriptionReminderExtensionState(schoolId);
                 setSubscriptionExtensionAvailable(extensionState.canExtend);
                 setSubscriptionNextExtendAt(extensionState.nextExtendAt);
@@ -700,7 +700,7 @@ export default function SchoolAdminPortal() {
       setSubscriptionNextExtendAt(state.nextExtendAt);
       toast({
         title: "Extension unavailable",
-        description: `Extensions can be used once every 30 days. Available again on ${formatExtensionAvailableDate(state.nextExtendAt)}.`,
+        description: `Extensions can be used once every day. Available again on ${formatExtensionAvailableDate(state.nextExtendAt)}.`,
       });
       return;
     }

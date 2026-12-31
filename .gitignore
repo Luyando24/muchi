@@ -25,3 +25,8 @@ dist-ssr
 
 .config/
 .env
+
+# Migration secrets, backups and generated artifacts (never commit)
+migration/backups/
+migration/env/*.env
+migration/artifacts/

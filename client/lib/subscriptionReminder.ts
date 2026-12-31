@@ -1,6 +1,6 @@
 const STORAGE_PREFIX = "school_license_reminder_extension_v1_";
 export const SUBSCRIPTION_EXTENSION_MS = 30 * 60 * 1000;
-export const SUBSCRIPTION_EXTENSION_COOLDOWN_MS = 30 * 24 * 60 * 60 * 1000;
+export const SUBSCRIPTION_EXTENSION_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 
 type ExtensionRecord = {
   lastExtendedAt: number;
@@ -78,9 +78,12 @@ export function extendSubscriptionReminder(
 
 export function formatExtensionAvailableDate(timestamp: number | null | undefined): string {
   if (!timestamp) return "a later date";
-  return new Date(timestamp).toLocaleDateString("en-GB", {
+  return new Date(timestamp).toLocaleString("en-GB", {
     day: "numeric",
     month: "short",
     year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
   });
 }
